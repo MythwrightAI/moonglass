@@ -10,6 +10,7 @@
 //     onChange={(next) => setColumns(next)} />
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useSentText } from './savedtext.ts';
 import type { Pills } from '../core/pillbox.ts';
 import type { TypedWords } from '../core/field.ts';
 import { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillsTyped, pillToggled } from '../core/pillbox.ts';
@@ -93,32 +94,41 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
   useEffect(() => {
     if (focused) input.current?.focus();
   }, []);
+  // What was chosen last and not refused stays until the app says something else, so that a next choice made before the
+  // first has come back is made from it (moonglass-383).
+  const latest = useRef(pills);
+  latest.current = pills;
+  const holds = JSON.stringify(chosen);
+  const sent = useSentText(holds, (value) => JSON.stringify(pillsChosen(latest.current)) === value, true);
+  /** These shown as chosen: their order first, the rest kept after it. */
+  const showing = (now: Pills, value: string) => (JSON.stringify(pillsChosen(now)) === value ? now : pillsBegun(JSON.parse(value), now.options));
   // What the app offers may change while it is open; what it says is chosen, when it says another.
   const offered = options.join('\u0000');
-  const given = chosen.join('\u0000');
-  const was = useRef({ offered, given });
+  const was = useRef({ offered, holds });
   useEffect(() => {
     const before = was.current;
-    was.current = { offered, given };
+    was.current = { offered, holds };
+    const write = before.holds === holds ? null : sent.hear(holds).write;
     setPills((now) => {
-      // What the app says is chosen, where it is other than what is shown: its order first, the rest kept after it.
-      const kept = pillsChosen(now).join('\u0000') === given ? now : pillsBegun(chosen, now.options);
+      const kept = write === null ? now : showing(now, write);
       return before.offered === offered ? kept : pillsOffered(kept, options);
     });
-  }, [offered, given]);
+  }, [offered, holds]);
 
   /** Asks the app: null where it keeps the change, or its sentence, what was chosen back as it was. */
   const change = async (next: Pills): Promise<string | null> => {
-    const was = pills;
+    const before = latest.current;
+    const answered = sent.send(JSON.stringify(pillsChosen(next)));
+    latest.current = next;
     setPills(next);
     setSaid(null);
     const answer = await onChange(pillsChosen(next));
-    if (typeof answer === 'string' && answer) {
-      setPills(was);
-      setSaid(answer);
-      return answer;
-    }
-    return null;
+    const refused = typeof answer === 'string' && answer ? answer : null;
+    const done = answered(refused !== null);
+    const to = done.write ?? (refused && done.newest ? sent.latest() : null);
+    if (to !== null) setPills((now) => showing(JSON.stringify(pillsChosen(before)) === to ? before : now, to));
+    if (refused) setSaid(refused);
+    return refused;
   };
   useTyped(typed, onTyped, async () => {
     const next = pillsTyped(pills, typed, makes);
@@ -191,7 +201,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
       grip.removeEventListener('pointercancel', onUp);
       setDragged(null);
       if (now !== begun) {
-        setPills(begun);
+        latest.current = begun;
         void change(now);
       }
     };

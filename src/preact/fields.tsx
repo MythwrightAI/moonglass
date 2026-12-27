@@ -6,7 +6,9 @@
 //
 //   <Field label="Due" problem={problem}><DateField value={due} onChange={setDue} onProblem={setProblem} /></Field>
 
+import { useSentText } from './savedtext.ts';
 import { useTextChange } from './textchange.ts';
+import { ask } from '../core/cells.ts';
 import type { ComponentChildren, VNode } from 'preact';
 import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -93,8 +95,11 @@ export function TextBox({ value, onInput, rows = 2, placeholder, id, spellcheck 
  */
 export function TitleField({ value, label, onDone, placeholder, size = 'larger', spellcheck = false }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string; /** The browser's own spell check, off until an app asks for it. */ spellcheck?: boolean; /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */ size?: 'larger' | 'place' }) {
   // The words are the field's own while they are written (an uncontrolled field), so no draw in between puts back a
-  // letter just typed; what the app holds is written into it as it changes, and on Esc or a refusal.
-  const title = useTextChange<HTMLInputElement>(value, true);
+  // letter just typed; what the app holds is written into it as it changes, and on Esc or a refusal. News of what the
+  // box itself sent leaves the letters typed since (moonglass-383).
+  const says = (words: string) => title.ref.current?.value.trim() === words;
+  const sent = useSentText(value, says);
+  const title = useTextChange<HTMLInputElement>(value, true, (next) => sent.hear(next).write);
   const box = title.ref;
   const [refused, setRefused] = useState<string | null>(null);
   const putBack = useRef(false);
@@ -107,11 +112,15 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
   };
   useLayoutEffect(() => void (box.current && fit(box.current)));
   const keep = async (words: string) => {
-    if (words === value) return (show(value), setRefused(null));
-    const said = await onDone(words);
-    const no = typeof said === 'string' && said ? said : null;
-    setRefused(no);
-    if (no) show(value);
+    if (words === sent.latest()) return (show(words), setRefused(null));
+    const answered = sent.send(words);
+    const { why } = await ask(async () => (await onDone(words)) || undefined);
+    const done = answered(why !== undefined);
+    if (done.write !== null) show(done.write);
+    if (!done.newest) return;
+    setRefused(why ?? null);
+    // A refused title goes back, but not over what was typed since.
+    if (why !== undefined && says(words)) show(sent.latest());
   };
   return (
     <div class="mg-titlefield" data-problem={refused ? '' : undefined} data-size={size === 'place' ? 'place' : undefined}>
@@ -130,14 +139,14 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
             event.preventDefault();
             event.stopPropagation();
             putBack.current = true;
-            show(value);
+            show(sent.latest());
             setRefused(null);
             event.currentTarget.blur();
           }
         }}
         onBlur={(event) => {
           if (putBack.current) return void (putBack.current = false);
-          void keep(event.currentTarget.value.trim() || value);
+          void keep(event.currentTarget.value.trim() || sent.latest());
         }}
       />
       {refused && (
@@ -340,18 +349,49 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   const box = useRef<HTMLDivElement>(null);
   const people = look === 'people';
   const faceOf = face && ((tag: string) => face(tag) ?? null);
-  const offers = faceOf ? offeredFaces(all, tags, words, faceOf) : offered(all, tags, words, people ? Infinity : 8);
-  const full = most !== undefined && tags.length >= most;
+  // What was chosen last and not refused, shown until the app says something else, so that a next choice made before the
+  // first has come back is made from it (moonglass-383).
+  const holds = JSON.stringify(tags);
+  const [shown, setShown] = useState<readonly string[]>(tags);
+  const chosen = useRef(shown);
+  const show = (next: readonly string[]) => setShown((chosen.current = next));
+  const sent = useSentText(holds, (value) => JSON.stringify(chosen.current) === value, true);
+  useLayoutEffect(() => {
+    const { write } = sent.hear(holds);
+    if (write !== null) show(JSON.parse(write));
+  }, [holds]);
+  /** The app told of the tags as chosen now: what it answers, a sentence where it refuses. */
+  const put = (next: readonly string[]) => {
+    const answered = sent.send(JSON.stringify(next));
+    show(next);
+    const taken = (answer: string | null | void) => {
+      const done = answered(Boolean(answer));
+      if (done.write !== null) show(JSON.parse(done.write));
+      else if (answer && done.newest) show(JSON.parse(sent.latest()));
+      return answer;
+    };
+    const result = onChange([...next]);
+    if (!(result instanceof Promise)) return taken(result);
+    return result.then(taken, (failed: unknown) => {
+      taken(String(failed));
+      throw failed;
+    });
+  };
+  const offers = faceOf ? offeredFaces(all, shown, words, faceOf) : offered(all, shown, words, people ? Infinity : 8);
+  // Its line comes back as soon as one is taken off, and goes once the app says it is full.
+  const full = most !== undefined && Math.min(tags.length, shown.length) >= most;
   // Its line gone as it is full, the keyboard is on what takes the last off.
   const kept = (count: number) => void (most !== undefined && count >= most && focusLater(() => [...(box.current?.querySelectorAll<HTMLElement>('.mg-card-tag-off, .mg-tag button') ?? [])].at(-1)));
   const listId = `${id ?? label}-offers`;
   /** The tags as they would be with one more: kept by the app, or why not. */
-  const ask = async (next: readonly string[], after = '') => {
-    const result = next.length === tags.length ? null : onChange([...next]);
+  const choose = async (next: readonly string[], after = '') => {
+    const had = chosen.current.length;
+    if (most !== undefined && next.length > had && had >= most) return null;
+    const result = next.length === had ? null : put(next);
     const answer = result instanceof Promise ? await result : result;
     if (answer) return answer;
     // An answer that came later must not erase the next word being typed.
-    if (input.current?.value === words) {
+    if (!input.current || input.current.value === words) {
       setWords(after);
       setAt(-1);
     }
@@ -359,15 +399,15 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
     return null;
   };
   const add = (tag: string) => {
-    const next = tagKey(tags, tag, 'Enter');
-    if (next) void ask(next.tags);
+    const next = tagKey(chosen.current, tag, 'Enter');
+    if (next) void choose(next.tags);
   };
   /** What stands typed as Enter reads it: a title typed whole is the thing it names. */
   const meant = () => (faceOf && faceNamed(all, words, faceOf)) || words;
   useTyped(words, onTyped, async () => {
-    const next = tagKey(tags, meant(), 'Enter');
-    const refused = next && await ask(next.tags);
-    return { tags: [...(refused || !next ? tags : next.tags)], refused: refused || null };
+    const next = tagKey(chosen.current, meant(), 'Enter');
+    const refused = next && await choose(next.tags);
+    return { tags: [...(refused || !next ? chosen.current : next.tags)], refused: refused || null };
   });
   const onKeyDown = (event: KeyboardEvent) => {
     if (open && offers.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -378,10 +418,10 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
     if (event.key === 'Escape' && open && !people) return (event.preventDefault(), event.stopPropagation(), setOpen(false));
     // A title may have a comma in it; and one typed whole is the thing it names, not another made beside it.
     if (faceOf && event.key === ',') return;
-    const next = tagKey(tags, event.key === 'Enter' ? meant() : words, event.key);
+    const next = tagKey(chosen.current, event.key === 'Enter' ? meant() : words, event.key);
     if (!next) return;
     event.preventDefault();
-    void ask(next.tags, next.words);
+    void choose(next.tags, next.words);
   };
   const lines = offers.map((one, index) => (
     <li key={one} id={`${listId}-${index}`} class={faceOf ? 'mg-tagbox-face' : undefined} role="option" aria-selected={index === at} data-current={index === at || undefined} onPointerDown={(event) => event.preventDefault()} onPointerMove={people ? () => setAt(index) : undefined} onClick={() => add(one)}>
@@ -392,11 +432,11 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   return (
     <>
     <div ref={box} class={`mg-tagbox${people ? ' is-people' : ''}${faceOf ? ' is-faced' : ''}`} role={faceOf ? 'group' : undefined} aria-label={faceOf ? label : undefined} onClick={() => input.current?.focus()}>
-      {faceOf && tags.map((tag) => <CardTag key={tag} face={faceOf(tag) ?? { title: tag }} onOpen={onOpen && (() => onOpen(tag))} onRemove={() => (onChange(tags.filter((one) => one !== tag)), focusLater(() => input.current))} />)}
-      {!faceOf && tags.map((tag) => (
+      {faceOf && shown.map((tag) => <CardTag key={tag} face={faceOf(tag) ?? { title: tag }} onOpen={onOpen && (() => onOpen(tag))} onRemove={() => (void put(chosen.current.filter((one) => one !== tag)), focusLater(() => input.current))} />)}
+      {!faceOf && shown.map((tag) => (
         <span key={tag} class="mg-tag" data-tone={people ? undefined : toneOf(tag)}>
           {tag}
-          <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(tags.filter((one) => one !== tag))}>
+          <button type="button" aria-label={`Remove ${tag}`} onClick={() => void put(chosen.current.filter((one) => one !== tag))}>
             <svg viewBox="0 0 12 12" aria-hidden="true">
               <path d="M3 3l6 6M9 3l-6 6" />
             </svg>
@@ -410,7 +450,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
         id={id}
         class="mg-tagbox-input"
         value={words}
-        placeholder={tags.length && !faceOf ? '' : placeholder}
+        placeholder={shown.length && !faceOf ? '' : placeholder}
         aria-label={label}
         role="combobox"
         aria-expanded={people ? offers.length > 0 : open && offers.length > 0}
@@ -487,12 +527,23 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
   const grid = useRef<HTMLDivElement>(null);
   // The words last read, so that leaving the box after Enter says the same thing no second time.
   const told = useRef<string | null>(null);
+  // Used alone it has no answer, so a day told counts as answered, and its news leaves what was typed since
+  // (moonglass-383). With `onTyped` whoever holds the field does that itself.
+  const saying = useRef(words);
+  saying.current = words;
+  const sent = useSentText(value ?? '', (day) => saying.current === day);
+  const tell = (day: Day | null) => {
+    if (!onTyped) sent.send(day ?? '')();
+    onChange(day);
+  };
   // Apply Clear before the next keystroke. A passive effect can overwrite the first edit.
   // A day taken back after a refusal: where the box still says the day sent, it says what was typed for it again, and
   // leaving does not tell that a second time (moonglass-382).
   useLayoutEffect(() => {
+    const write = onTyped ? value ?? '' : sent.hear(value ?? '').write;
+    if (write === null) return;
     told.current = takenBack?.typed ?? null;
-    setWords((now) => (!takenBack ? value ?? '' : now === takenBack.said ? takenBack.typed : now));
+    setWords((now) => (!takenBack ? write : now === takenBack.said ? takenBack.typed : now));
   }, [value, takenBack]);
   // The keyboard on the day chosen, before the next key: at once where the calendar is drawn (a month moved under the
   // keyboard), else as it first opens.
@@ -507,11 +558,11 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
     else focusLater(() => grid.current?.querySelector<HTMLElement>('[data-at]'));
   }, [open, at]);
   const read = () => {
-    if (words.trim() === (value ?? '').trim()) return onProblem?.(null);
+    if (words.trim() === (value ?? '').trim() && words.trim() === sent.latest().trim()) return onProblem?.(null);
     if (must && !words.trim()) return onProblem?.('Choose a day.');
     if (words === told.current) return;
     told.current = words;
-    if (!words.trim()) return (onProblem?.(null), (onTyped ?? onChange)(null));
+    if (!words.trim()) return (onProblem?.(null), (onTyped ?? tell)(null));
     const got = readDay(time && words.endsWith(time) ? words.slice(0, -time.length) : words, today);
     if ('problem' in got) return onProblem?.(got.problem);
     onProblem?.(null);
@@ -521,7 +572,7 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
     if (onTyped && next !== value) return onTyped(next);
     told.current = next;
     setWords(next);
-    if (!onTyped) onChange(next);
+    if (!onTyped) tell(next);
   };
   const choose = (day: Day | null) => {
     const reason = day && unavailable?.(day);
@@ -530,7 +581,7 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
     onProblem?.(null);
     told.current = next ?? '';
     setWords(next ?? '');
-    onChange(next);
+    tell(next);
     setOpen(false);
     input.current?.focus();
   };
@@ -582,7 +633,7 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
           if (event.key === 'Enter') (event.preventDefault(), read());
           if (event.key === 'ArrowDown' && event.altKey) (event.preventDefault(), setAt(begins), setOpen(true));
           // Esc puts back what it said; with nothing to put back it is left to whatever holds the field.
-          if (event.key === 'Escape' && words !== (value ?? '')) (event.preventDefault(), event.stopPropagation(), (told.current = null), setWords(value ?? ''), onProblem?.(null));
+          if (event.key === 'Escape' && words !== sent.latest()) (event.preventDefault(), event.stopPropagation(), (told.current = null), setWords(sent.latest()), onProblem?.(null));
         }}
       />
       <button type="button" class="mg-field-button" aria-label={`Choose ${label.toLowerCase()} in a calendar`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (setAt(begins), setOpen(!open))}>
@@ -665,7 +716,16 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
   const holder = useRef<HTMLDivElement>(null);
   const square = useRef<HTMLDivElement>(null);
   const picked = usePicked(value, onChange, alpha);
-  useEffect(() => setWords(value), [value]);
+  // While the box has the keyboard, news of the colour it sent itself leaves the letters as typed (moonglass-383).
+  const input = useRef<HTMLInputElement>(null);
+  const saying = useRef(words);
+  saying.current = words;
+  const sent = useSentText(value, (colour) => saying.current === colour);
+  useLayoutEffect(() => {
+    const { write } = sent.hear(value);
+    if (input.current !== document.activeElement) setWords(value);
+    else if (write !== null) setWords(write);
+  }, [value]);
   useLayoutEffect(() => {
     if (open) focusLater(() => square.current);
   }, [open]);
@@ -674,6 +734,7 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
     <div ref={holder} class="mg-colourfield">
       <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} />
       <input
+        ref={input}
         id={id}
         class="mg-input"
         value={words}
@@ -684,7 +745,10 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
         onInput={(event) => {
           setWords(event.currentTarget.value);
           const now = readColourAlpha(event.currentTarget.value);
-          if (now) onChange(alpha ? colourWritten(now.rgb, now.a, now.written) : hexOf(now.rgb));
+          if (!now) return;
+          const colour = alpha ? colourWritten(now.rgb, now.a, now.written) : hexOf(now.rgb);
+          sent.send(colour)();
+          onChange(colour);
         }}
         onBlur={() => setWords(value)}
         onKeyDown={(event) => event.key === 'ArrowDown' && event.altKey && (event.preventDefault(), setOpen(true))}

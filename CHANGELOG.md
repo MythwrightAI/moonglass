@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.403.0 (2026-12-27)
+
+- What you type or choose in the other boxes that save by themselves now stays while the change before it is still being
+  saved: a title written in place, what a choice means, a day and a number in a form, tags and a list chosen in order. A
+  colour written by hand is no longer written out in full halfway through, so six letters stay six letters. In a table,
+  keys pressed while a cell is being saved wait and are done in the next cell. An app has nothing to change.
+
 ## 0.401.0 (2026-12-27)
 
 - In a thing's details, what you type in a box while the change before it is still being saved now stays, however slowly

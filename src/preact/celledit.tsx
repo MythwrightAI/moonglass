@@ -67,11 +67,13 @@ export function CellEdit({ field, text, busy, onText, onKey, onLeave, tags = fal
       </select>
     );
   }
-  if (field.kind === 'date') return <input {...common} type="date" value={text} onInput={(event) => onText(event.currentTarget.value)} />;
+  // Being saved, the box takes no more: what is typed waits for the next one (moonglass-383).
+  if (field.kind === 'date') return <input {...common} readOnly={busy} type="date" value={text} onInput={(event) => onText(event.currentTarget.value)} />;
   return (
     <input
       {...common}
       type="text"
+      readOnly={busy}
       inputMode={field.kind === 'number' ? 'decimal' : undefined}
       spellcheck={spellcheck}
       value={text}

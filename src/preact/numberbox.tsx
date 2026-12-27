@@ -4,7 +4,8 @@
 //
 //   <Field label="Threads" problem={wrong}><NumberBox value={threads} onChange={setThreads} onProblem={setWrong} min={1} max={64} /></Field>
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useSentText } from './savedtext.ts';
 import type { NumberLimits } from '../core/numberbox.ts';
 import { numberRead, numberStep } from '../core/numberbox.ts';
 
@@ -47,9 +48,20 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
     setProblem(why);
     onProblem?.(why);
   };
-  // The app's number is written whenever it is another, over what was wrong.
-  useEffect(() => {
-    setWords(written);
+  // It has no answer, so a number told counts as answered (moonglass-383).
+  const saying = useRef(words);
+  saying.current = words;
+  const sent = useSentText(written, (number) => saying.current === number);
+  const give = (number: number) => {
+    sent.send(String(number))();
+    now.current.onChange(number);
+  };
+  // The app's number is written whenever it is another, over what was wrong; news of the box's own leaves what was typed
+  // since.
+  useLayoutEffect(() => {
+    const { write } = sent.hear(written);
+    if (write === null) return;
+    setWords(write);
     if (problem) tell(null);
   }, [written]);
 
@@ -57,9 +69,14 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
     const read = numberRead(words, limits, unit);
     if ('problem' in read) return tell(read.problem);
     tell(null);
-    if (read.value === null) return value === null ? undefined : onEmpty ? onEmpty() : setWords(written);
+    if (read.value === null) {
+      if (!sent.latest()) return;
+      if (!onEmpty) return setWords(sent.latest());
+      sent.send('')();
+      return onEmpty();
+    }
     setWords(String(read.value));
-    if (read.value !== value) onChange(read.value);
+    if (read.value !== value || String(read.value) !== sent.latest()) give(read.value);
   };
   const by = (way: 1 | -1, far = false) => {
     const read = numberRead(words, limits, unit);
@@ -68,9 +85,9 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
     const to = numberStep(from, way, far, limits);
     tell(null);
     setWords(String(to));
-    if (to !== now.current.value) {
+    if (to !== now.current.value || String(to) !== sent.latest()) {
       now.current.value = to;
-      now.current.onChange(to);
+      give(to);
     }
   };
   const going = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -131,8 +148,8 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
           if (event.key === 'ArrowUp' || event.key === 'ArrowDown') by(event.key === 'ArrowUp' ? 1 : -1, event.shiftKey);
           else if (event.key === 'PageUp' || event.key === 'PageDown') by(event.key === 'PageUp' ? 1 : -1, true);
           else if (event.key === 'Enter') take();
-          else if (event.key === 'Escape' && words !== written) {
-            setWords(written);
+          else if (event.key === 'Escape' && words !== sent.latest()) {
+            setWords(sent.latest());
             tell(null);
           } else return;
           // Enter sends a form still; Esc closes nothing while it puts a number back.

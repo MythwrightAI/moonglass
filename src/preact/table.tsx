@@ -35,6 +35,7 @@ import type { Cell, Field, Room, Row } from '../core/windowed.ts';
 import { useBands } from './tablebands.tsx';
 import { columnWidths, firstWhole, layWidths, scrollIn, spaced, stripesOf, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit, initialText } from './celledit.tsx';
+import { useCellKeys } from './cellwaiting.ts';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
 import { heldAt, heldClass, heldStyle } from './heldcells.ts';
@@ -436,7 +437,7 @@ export function TableView(props: TableViewProps) {
       if (how === 'stay') return setEditing(null);
       edit.current = null;
       setBusy(true);
-      const answer = await ask(() => source.add!(next));
+      const answer = await cellKeys.hold(ask(() => source.add!(next)));
       setBusy(false);
       if (!answer.ok) {
         edit.current = was;
@@ -462,7 +463,7 @@ export function TableView(props: TableViewProps) {
     // Held while the app answers, so the caret leaving asks nothing twice.
     edit.current = null;
     setBusy(true);
-    const answer = await ask(() => source.change!(was.row, field.id, read.value));
+    const answer = await cellKeys.hold(ask(() => source.change!(was.row, field.id, read.value)));
     setBusy(false);
     if (!answer.ok) {
       edit.current = how === 'stay' ? null : was;
@@ -541,12 +542,7 @@ export function TableView(props: TableViewProps) {
     // Typing on a cell that may be changed begins editing it with what was typed.
     if (chosen !== null && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey && begin(chosen, col, event.key)) event.preventDefault();
   };
-  const onEditKey = (event: KeyboardEvent): boolean => {
-    if (event.isComposing) return false;
-    const press = pressOf(event);
-    const command = press && tableAction(bindings(), press, true, mac);
-    return command ? act(command) : false;
-  };
+  const cellKeys = useCellKeys({ box, edit, bindings, act, write: (text) => setEditing({ ...edit.current!, text }), begin: (letter) => { const { chosen, col } = keyboardCell(); if (chosen !== null) begin(chosen, col, letter); } });
   const at = turns.printing ? {first: 0, last: count, height: space.height} : windowIn(space, scrollTop, height, ROW, total);
   const striped = stripesOf(source);
   const drawn: { index: number; row: Row | null }[] = source.read(at.first, Math.min(at.last, count)).map((row, offset) => ({ index: at.first + offset, row }));
@@ -716,6 +712,7 @@ export function TableView(props: TableViewProps) {
       style={{ '--mg-turn-room': turningPages || groups.enabled || props.bandsAs ? `${boxWidth}px` : undefined, ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
       onBlur={press.clear}
       onKeyDown={onKeyDown}
+      {...cellKeys.on}
       onFocus={() => {
         // Reached by the keys, its first row in sight is where they are.
         if (chosen === null && asked === undefined && !follow && box.current?.matches(':focus-visible')) setChosen(groups.entry(firstWhole(space, box.current.scrollTop, count)));
@@ -901,7 +898,7 @@ export function TableView(props: TableViewProps) {
                 if (open) {
                   return (
                     <div key={field.id} id={cellId(index, column)} class={classes} style={heldAt(column, held)} role="gridcell" data-label={asCards ? field.name : undefined}>
-                      <CellEdit field={field} text={editing.text} busy={busy} onText={(text) => setEditing({ ...editing, text })} onKey={onEditKey} onLeave={() => void save('stay')} tags={tags} onPressed={() => !isNew && void save('here')} />
+                      <CellEdit field={field} text={editing.text} busy={busy} onText={(text) => setEditing({ ...editing, text })} onKey={cellKeys.onEditKey} onLeave={() => void save('stay')} tags={tags} onPressed={() => !isNew && void save('here')} />
                     </div>
                   );
                 }

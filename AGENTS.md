@@ -589,7 +589,8 @@ a title, the list and inbox searches and a filter’s value (moonglass-323),
 a backward selection, scrolling, room below, refused input, opening and reopening, interrupted composition and undo),
 `node test/savedwhile.mjs` (a thing's details written in while the change before is being saved, the app's answers and news
 let go by hand: letters kept on one line, many lines and a day in every order, refusals and throws, Esc, Enter and leaving,
-an undo still shown, a colour dragged),
+an undo still shown, a colour dragged; and the same in a title, an option's About, a day, a number, a written colour, tags,
+a list chosen in order and a table's cell, moonglass-383),
 `node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, its Remove plain at rest and in the error ink pointed at or with
@@ -737,6 +738,9 @@ never a deletion.
 
 ## How the code is written
 
+- **A box that saves by itself takes nothing from what comes next** (moonglass-382, 383): it keeps what it sent with
+  `useSentText` (the rule in `core/textchange.ts`), so that news of its own change leaves the letters typed since and a
+  next choice is made from the last; a table's keys wait while a cell is saved (`useCellKeys`).
 - **A box leaves function keys to the app** unless it answers them with `preventDefault()`.
   Every app has `not-typing`. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button.
   A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open.
