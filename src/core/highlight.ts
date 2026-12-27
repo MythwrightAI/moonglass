@@ -64,6 +64,13 @@ export function knowsLanguage(lang: string): boolean {
 
 const PUNCT = /^[{}()[\];,.:=<>+\-*/%!&|^~?@]+/;
 const NUMBER = /^(?:0[xX][\da-fA-F_]+|0[bB][01_]+|(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)[a-zA-Z]*/;
+// In the family of C the kind written after a number takes digits too: 1u8, 2.5f64.
+const KINDED_NUMBER = /^(?:0[xX][\da-fA-F_]+|0[bB][01_]+|(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:[a-zA-Z][a-zA-Z\d]*)?/;
+// C and C++ also take a ' between two digits, as in 100'000 or 0xFF'FF.
+const SPACED_NUMBER = /^(?:0[xX](?:[\da-fA-F_]|(?<=[\da-fA-F])'(?=[\da-fA-F]))+|0[bB](?:[01_]|(?<=[01])'(?=[01]))+|(?:\d(?:[\d_]|(?<=\d)'(?=\d))*\.?(?:\d|(?<=\d)'(?=\d))*|\.\d(?:\d|(?<=\d)'(?=\d))*)(?:[eE][+-]?\d(?:\d|(?<=\d)'(?=\d))*)?)(?:[a-zA-Z][a-zA-Z\d]*)?/;
+const SPACED = new Set(['c', 'h', 'cpp', 'c++']);
+// A Rust lifetime or label: a ' and a name, the ' not closed after its first character as a letter's is.
+const LIFETIME = /^'(?=[\p{ID_Start}_])(?!.')\p{ID_Continue}+/u;
 const WORD = /^[A-Za-z_$][\w$-]*/;
 
 /** Markup: tags, their attributes and quoted values, comments; the words between plain. */
@@ -166,11 +173,15 @@ function shellBoundary(code: string, at: number): boolean {
 
 /** Code read into tokens by its language's rules; a language not known is one plain token. */
 export function highlight(code: string, lang: string): CodeToken[] {
-  const family = LANGUAGES[lang.toLowerCase()];
+  const name = lang.toLowerCase();
+  const family = LANGUAGES[name];
   if (!family) return code ? [{ kind: 'plain', text: code }] : [];
   if (family === 'asm') return assembly(code);
   if (family === 'markup') return merged(markup(code));
   const rules = RULES[family]!;
+  // Said by the language's name: the others of its family share the rules but not these two ways of writing.
+  const rust = name === 'rust' || name === 'rs';
+  const numbered = SPACED.has(name) ? SPACED_NUMBER : family === 'c' ? KINDED_NUMBER : NUMBER;
   const out: CodeToken[] = [];
   let at = 0;
   while (at < code.length) {
@@ -192,6 +203,12 @@ export function highlight(code: string, lang: string): CodeToken[] {
       continue;
     }
     const quote = rest[0]!;
+    const lifetime = rust && quote === "'" ? LIFETIME.exec(rest) : null;
+    if (lifetime) {
+      out.push({ kind: 'plain', text: lifetime[0] });
+      at += lifetime[0].length;
+      continue;
+    }
     if (rules.quotes.includes(quote)) {
       let to = at + 1;
       while (to < code.length && code[to] !== quote && (quote === '`' || code[to] !== '\n')) to += code[to] === '\\' ? 2 : 1;
@@ -202,7 +219,7 @@ export function highlight(code: string, lang: string): CodeToken[] {
       at = to;
       continue;
     }
-    const number = /[\d.]/.test(quote) && (at === 0 || !/[\w$]/.test(code[at - 1]!)) ? NUMBER.exec(rest) : null;
+    const number = /[\d.]/.test(quote) && (at === 0 || !/[\w$]/.test(code[at - 1]!)) ? numbered.exec(rest) : null;
     if (number && /\d/.test(number[0])) {
       out.push({ kind: 'number', text: number[0] });
       at += number[0].length;

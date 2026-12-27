@@ -189,3 +189,84 @@ test('an unfinished comment still stops at a blank line, even with many more ope
   assert.deepEqual(doc.blocks[0], { kind: 'html', text: '<!-- open\nmore' });
   assert.deepEqual(doc.blocks.at(-1), one('# Next'));
 });
+
+/** Each letter but the ' with the kind it is coloured as, so a line can be held beside the same line without its '. */
+const inks = (code: string, lang: string) => highlight(code, lang)
+  .flatMap((token) => [...token.text].map((letter) => `${letter} ${token.kind}`)).filter((one) => !one.startsWith("' "));
+const numbers = (code: string, lang: string) => highlight(code, lang).filter((token) => token.kind === 'number').map((token) => token.text);
+const strings = (code: string, lang: string) => highlight(code, lang).filter((token) => token.kind === 'string').map((token) => token.text);
+const whole = (code: string, lang: string) => assert.equal(highlight(code, lang).map((token) => token.text).join(''), code, `${lang}: ${code}`);
+
+test("in C and C++ a ' between two digits belongs to the number", () => {
+  for (const lang of ['c', 'h', 'cpp', 'c++', 'C++']) {
+    for (const number of ["100'000", "0xFF'FF", "0b1010'1010", "1'000'000", "1'000.5'5", "1e1'0", ".5'5", "1'000u"]) {
+      assert.deepEqual(highlight(number, lang), [{ kind: 'number', text: number }], `${lang}: ${number}`);
+      const line = `int n = ${number}; return n; // done`;
+      assert.deepEqual(numbers(line, lang), [number], `${lang}: ${line}`);
+      assert.deepEqual(inks(line, lang), inks(line.replaceAll("'", ''), lang), `${lang}: ${line}`);
+      whole(line, lang);
+    }
+    const two = "f(100'000, 0xFF'FF); return 1;";
+    assert.deepEqual(numbers(two, lang), ["100'000", "0xFF'FF", '1'], lang);
+    assert.deepEqual(inks(two, lang), inks(two.replaceAll("'", ''), lang), lang);
+    whole(two, lang);
+  }
+});
+
+test("a ' with no digit after it is not the number's, and a letter in quotes after a number stays a text", () => {
+  assert.deepEqual(numbers("x = 1';", 'cpp'), ['1']);
+  assert.deepEqual(numbers("x = 0x'F';", 'cpp'), ['0x']);
+  for (const lang of ['js', 'cpp']) {
+    assert.deepEqual(numbers("f(1,'a')", lang), ['1'], lang);
+    assert.deepEqual(strings("f(1,'a')", lang), ["'a'"], lang);
+    whole("f(1,'a')", lang);
+  }
+});
+
+test("a ' in a number is the start of a text in the languages that do not write numbers so", () => {
+  for (const lang of ['js', 'ts', 'java', 'go', 'rust', 'cs', 'swift', 'zig']) {
+    assert.deepEqual(highlight("100'000; x", lang), [{ kind: 'number', text: '100' }, { kind: 'string', text: "'000; x" }], lang);
+  }
+});
+
+test("in Rust a ' before a name that is not closed after its first letter is a lifetime or a label, and plain", () => {
+  for (const lang of ['rust', 'rs', 'Rust']) {
+    for (const name of ["'a", "'static", "'_", "'outer", "'long_1", "'é"]) {
+      assert.deepEqual(highlight(name, lang), [{ kind: 'plain', text: name }], `${lang}: ${name}`);
+      const line = `&${name}; let n = 1; "s" // done`;
+      assert.deepEqual(highlight(line, lang).slice(0, 2), [{ kind: 'punct', text: '&' }, { kind: 'plain', text: name }], line);
+      assert.deepEqual(highlight(line, lang).slice(2), highlight(line.slice(1 + name.length), lang), `${lang}: ${line}`);
+      whole(line, lang);
+    }
+    for (const line of ["fn f<'a>(x: &'a str) -> &'a str { x }", "'outer: loop { break 'outer; }", "impl Foo<'_> for &'static str {}"]) {
+      assert.deepEqual(strings(line, lang), [], `${lang}: ${line}`);
+      whole(line, lang);
+    }
+    assert.deepEqual(highlight("x: &'a str) {", lang).map((token) => `${token.kind}:${token.text}`),
+      ['plain:x', 'punct::', 'plain: ', 'punct:&', "plain:'a str", 'punct:)', 'plain: ', 'punct:{']);
+  }
+});
+
+test('in Rust a letter in quotes is still a text', () => {
+  for (const text of ["'x'", "'_'", "'é'", "'😀'", "'\\n'", "'\\''", "'\\u{1F600}'", "b'a'"]) {
+    const quoted = text.replace(/^b/, '');
+    assert.deepEqual(strings(text, 'rust'), [quoted], text);
+    const line = `let c = ${text}; let d = 1;`;
+    assert.deepEqual(strings(line, 'rs'), [quoted], line);
+    assert.deepEqual(numbers(line, 'rs'), ['1'], line);
+    whole(line, 'rs');
+  }
+});
+
+test('the kind written after a number takes digits, in every language written like C', () => {
+  for (const lang of ['rust', 'rs', 'c', 'cpp', 'js', 'go', 'zig', 'wgsl']) {
+    for (const number of ['1u8', '10i32', '2.5f64', '0xFFu16', '1_000i64']) {
+      assert.deepEqual(highlight(number, lang), [{ kind: 'number', text: number }], `${lang}: ${number}`);
+      const line = `a = ${number} + b;`;
+      assert.deepEqual(numbers(line, lang), [number], `${lang}: ${line}`);
+      whole(line, lang);
+    }
+    assert.deepEqual(numbers('1u8, 2.5f64', lang), ['1u8', '2.5f64'], lang);
+  }
+  assert.deepEqual(numbers('x = 1u8', 'py'), ['1u'], 'another family reads numbers as it did');
+});

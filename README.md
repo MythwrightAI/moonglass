@@ -54,7 +54,7 @@ toolchain and the window's crates already fetched; without them the `window` lin
 ./check
 ```
 
-The last line shows it worked: `check passed in 12 s: ledger, sizes, budget, version, types, outside, parts, tests, window`.
+The last line shows it worked: `check passed in 161 s: ledger, sizes, budget, version, types, outside, parts, tests, notes, options, old app, window`.
 
 **3. Run the demo.** This builds it, then leaves a server running in the background on port 7791, for this machine only.
 

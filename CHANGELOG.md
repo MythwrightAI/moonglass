@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.395.0 (2026-12-27)
+
+- Code reads right where it was coloured as the start of a text: a number such as 100'000 in C and C++, and a lifetime or
+  a loop's name such as 'a in Rust. A number with its kind after it, such as 1u8, is now coloured as one number.
+
 ## 0.394.0 (2026-12-27)
 
 - In Grid iron, where the keyboard is now shows in grey at every drawing level, dark and light: the frame round a table's

@@ -637,7 +637,8 @@ and leaving a letter in a box reached first, two quick presses along lists, and 
 sign under 1 px from its middle on both axes, hover-only ones shown), `node test/layout-upgrade.mjs` (a layout saved with 0.202.0
 in each editor template reopened as it was saved, saved again, reloaded, and another template's refused; it needs `./build`),
 `node test/stays.mjs` (one panel kept open by pointer and keys, its menus, and the commands by name in that app,
-the demo and all five templates, with `--before` for the old build),
+the demo and all five templates, with `--before` for the old build; a card that adds a view to the demo adds it to
+`test/stays-after.json` and runs it),
 `node test/templateframe.mjs` (the frame at four text sizes, the single scrolling line of tool options and its faded edges,
 Search and the menu names giving way as the bar narrows, the keys through Menu and focus as it changes over),
 `node test/templatekeys.mjs` (the same keys in each editor template: a menu, typing and undo, Space on a button, a key after a

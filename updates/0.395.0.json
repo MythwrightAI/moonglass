@@ -1,0 +1,15 @@
+{
+  "version": "0.395.0",
+  "changes": [
+    {
+      "id": "code-numbers-and-lifetimes",
+      "kind": "looks",
+      "says": "Code is coloured as it reads: in C and C++ a number such as 100'000, and in Rust a lifetime or label such as 'a, no longer turn the rest of the line into a text, and in the languages written like C a number with its kind, such as 1u8, is one number. An app has nothing to do.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}
