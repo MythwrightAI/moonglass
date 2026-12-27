@@ -4,7 +4,7 @@
 // is only its address and words, which the app resolves or not. Pure, with its cases (`test/markdown.test.ts`).
 
 import type { Inline, References } from './inline.ts';
-import { labelOf, parseInline, plainOf } from './inline.ts';
+import { DEEPEST, labelOf, parseInline, plainOf } from './inline.ts';
 
 export type { Inline } from './inline.ts';
 export { parseInline, plainOf, safeHref } from './inline.ts';
@@ -104,16 +104,22 @@ function cells(line: string): string[] {
   return out;
 }
 
-/** Whether a line begins a block that ends a paragraph before it. */
-function interrupts(line: string): boolean {
-  if (FENCE.test(line) || ATX.test(line) || RULE.test(line) || QUOTE.test(line) || HTML.test(line)) return true;
+/** Whether a line begins a block that ends a paragraph before it; where `full`, a quote's or a list's mark is words. */
+function interrupts(line: string, full = false): boolean {
+  if (FENCE.test(line) || ATX.test(line) || RULE.test(line) || HTML.test(line)) return true;
+  if (full) return false;
+  if (QUOTE.test(line)) return true;
   const item = ITEM.exec(line);
   // An ordered item interrupts a paragraph only from 1, and an empty item never does.
   return Boolean(item && item[4] && (!/\d/.test(item[2]!) || /^1[.)]$/.test(item[2]!)));
 }
 
-/** The blocks of some lines, references and footnotes gathered as they are met. */
-function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): Raw[] {
+/**
+ * The blocks of some lines, references and footnotes gathered as they are met. `depth` counts the quotes, lists and
+ * footnotes these lines stand in: at `DEEPEST` no more of them begin, and their marks are words (moonglass-377).
+ */
+function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0, depth = 0): Raw[] {
+  const full = depth >= DEEPEST;
   // Once a search for --> reaches the end, later openers in this container cannot close either.
   let noCloser = false;
   const out: Raw[] = [];
@@ -146,18 +152,17 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): 
       at += 1;
       continue;
     }
-    if (QUOTE.test(line)) {
+    if (!full && QUOTE.test(line)) {
       const inner: string[] = [];
       while (at < lines.length && !blank(lines[at]!) && (QUOTE.test(lines[at]!) || !interrupts(lines[at]!))) {
         inner.push(lines[at]!.replace(QUOTE, ''));
         at += 1;
       }
-      out.push({ kind: 'quote', children: blocksOf(inner, gathered, firstLine + at - inner.length) });
+      out.push({ kind: 'quote', children: blocksOf(inner, gathered, firstLine + at - inner.length, depth + 1) });
       continue;
     }
-    const item = ITEM.exec(line);
-    if (item) {
-      const [list, next] = listFrom(lines, at, gathered, firstLine);
+    if (!full && ITEM.test(line)) {
+      const [list, next] = listFrom(lines, at, gathered, firstLine, depth);
       out.push(list);
       at = next;
       continue;
@@ -169,7 +174,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): 
       out.push({ kind: 'code', lang: '', text: body.join('\n') });
       continue;
     }
-    const note = NOTE.exec(line);
+    const note = full ? null : NOTE.exec(line);
     if (note) {
       const body = [note[2]!];
       at += 1;
@@ -178,7 +183,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): 
         at += 1;
       }
       const label = labelOf(note[1]!);
-      if (!gathered.notes.has(label)) gathered.notes.set(label, blocksOf(body, gathered, firstLine + at - body.length));
+      if (!gathered.notes.has(label)) gathered.notes.set(label, blocksOf(body, gathered, firstLine + at - body.length, depth + 1));
       continue;
     }
     const ref = REF.exec(line);
@@ -208,7 +213,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): 
       if (align.length === head.length) {
         at += 2;
         const rows: string[][] = [];
-        while (at < lines.length && !blank(lines[at]!) && lines[at]!.includes('|') && !interrupts(lines[at]!)) {
+        while (at < lines.length && !blank(lines[at]!) && lines[at]!.includes('|') && !interrupts(lines[at]!, full)) {
           const row = cells(lines[at++]!);
           rows.push(head.map((_, column) => row[column] ?? ''));
         }
@@ -227,7 +232,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): 
         at += 1;
         break;
       }
-      if (interrupts(lines[at]!)) break;
+      if (interrupts(lines[at]!, full)) break;
       text.push(lines[at]!);
       at += 1;
     }
@@ -238,7 +243,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): 
 }
 
 /** A list from the item at `from`: its items, how they are spaced, and the line after it. */
-function listFrom(lines: readonly string[], from: number, gathered: Gathered, firstLine: number): [Raw, number] {
+function listFrom(lines: readonly string[], from: number, gathered: Gathered, firstLine: number, depth: number): [Raw, number] {
   const first = ITEM.exec(lines[from]!)!;
   const ordered = /\d/.test(first[2]!);
   const mark = ordered ? first[2]!.slice(-1) : first[2]!;
@@ -287,7 +292,7 @@ function listFrom(lines: readonly string[], from: number, gathered: Gathered, fi
     }
     // Containers strip prefixes. Count back from the untouched end of the line to the mark in [ ].
     const offset = checked && gathered.lineEnds ? gathered.lineEnds[lineNumber]! - item[4]!.length + 1 : undefined;
-    items.push({ task, offset, children: blocksOf(body, gathered, lineNumber) });
+    items.push({ task, offset, children: blocksOf(body, gathered, lineNumber, depth + 1) });
     // A blank line between two items makes the list loose.
     if (sawBlank && at < lines.length && ITEM.test(lines[at]!)) tight = false;
   }

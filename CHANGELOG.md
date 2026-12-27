@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.396.0 (2026-12-27)
+
+- A message with thousands of quote or list marks in a row no longer stops the page that shows it. Quotes, lists and
+  footnotes stand in each other up to 100 deep, and so do links and bold or slanted words; a mark past that is shown as
+  it is written. Long runs of marks that are never closed are read at once.
+
 ## 0.395.0 (2026-12-27)
 
 - Code reads right where it was coloured as the start of a text: a number such as 100'000 in C and C++, and a lifetime or

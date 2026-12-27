@@ -23,6 +23,12 @@ export type References = ReadonlyMap<string, { href: string; title?: string }>;
 export const labelOf = (label: string): string => label.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /**
+ * How deep things may stand in each other (moonglass-377): quotes, lists and footnotes together, and links and emphasis
+ * together. A mark past it is words, so that nothing anybody writes is more than the reader or the page can hold.
+ */
+export const DEEPEST = 100;
+
+/**
  * An address a link may lead to, or null: http, https and mailto, an address on the same site (`/a`, `./a`, `a/b`) or
  * a place on the page (`#a`). Anything that would run (`javascript:`, `data:`, `vbscript:`) or another scheme is not.
  */
@@ -52,33 +58,60 @@ function unescape(text: string): string {
   return text.replace(/\\(.)/g, (all, one: string) => (ESCAPABLE.includes(one) ? one : all));
 }
 
-/** Where the bracket opened at `from` closes, minding nesting, escapes and code spans; -1 where it does not. */
-function closing(text: string, from: number, open = '[', close = ']'): number {
-  let depth = 0;
-  for (let at = from; at < text.length; at += 1) {
-    const one = text[at];
-    if (one === '\\') {
-      at += 1;
-      continue;
+/**
+ * Where the bracket of one kind opened at a place closes, minding nesting, escapes and code spans; -1 where it does not.
+ * One look answers for every opener it passes, and they are kept, so that none is looked from again.
+ */
+function bracketsIn(text: string, open: string, close: string): (from: number) => number {
+  const found = new Map<number, number>();
+  return (from) => {
+    const kept = found.get(from);
+    if (kept !== undefined) return kept;
+    const opened: number[] = [];
+    for (let at = from; at < text.length; at += 1) {
+      const one = text[at];
+      if (one === '\\') {
+        at += 1;
+        continue;
+      }
+      if (one === '`') {
+        const run = /^`+/.exec(text.slice(at))![0];
+        const end = text.indexOf(run, at + run.length);
+        if (end > 0) at = end + run.length - 1;
+        continue;
+      }
+      if (one === open) {
+        const known = found.get(at);
+        if (known === undefined) opened.push(at);
+        // One that never closes keeps those round it open; one that does is passed over whole.
+        else if (known < 0) break;
+        else at = known;
+      } else if (one === close) {
+        found.set(opened.pop()!, at);
+        if (!opened.length) return at;
+      }
     }
-    if (one === '`') {
-      const run = /^`+/.exec(text.slice(at))![0];
-      const end = text.indexOf(run, at + run.length);
-      if (end > 0) at = end + run.length - 1;
-      continue;
-    }
-    if (one === open) depth += 1;
-    else if (one === close) {
-      depth -= 1;
-      if (depth === 0) return at;
-    }
-  }
-  return -1;
+    for (const one of opened) found.set(one, -1);
+    return -1;
+  };
 }
 
+/** What one text's marks have been found to have, kept so that no opener looks for it again. */
+function lookedIn(text: string) {
+  return {
+    bracket: bracketsIn(text, '[', ']'),
+    parenthesis: bracketsIn(text, '(', ')'),
+    /** The marks an opener has found no closer for. */
+    spent: new Set<string>(),
+    /** The last run of each mark's character that was counted. */
+    runs: new Map<string, { from: number; to: number }>(),
+  };
+}
+type Looked = ReturnType<typeof lookedIn>;
+
 /** `(address "title")` read from `at` (the opening parenthesis): the address, its title and where it ends. */
-function destination(text: string, at: number): { href: string; title?: string; end: number } | null {
-  const end = closing(text, at, '(', ')');
+function destination(text: string, at: number, looked: Looked): { href: string; title?: string; end: number } | null {
+  const end = looked.parenthesis(at);
   if (end < 0) return null;
   const inside = text.slice(at + 1, end).trim();
   const said = /^(<[^>]*>|\S+)(?:\s+("[^"]*"|'[^']*'|\([^)]*\)))?$/.exec(inside);
@@ -89,7 +122,7 @@ function destination(text: string, at: number): { href: string; title?: string; 
 }
 
 /** Emphasis by `*` and `_`, strong by two, struck by `~~`, underlined by `++`, the inner text read again. */
-function delimited(text: string, at: number, refs: References): { node: Inline; end: number } | null {
+function delimited(text: string, at: number, refs: References, depth: number, looked: Looked): { node: Inline; end: number } | null {
   const marks = ['**', '__', '~~', '++', '*', '_'] as const;
   for (const mark of marks) {
     if (!text.startsWith(mark, at)) continue;
@@ -102,27 +135,42 @@ function delimited(text: string, at: number, refs: References): { node: Inline; 
     let from = at + mark.length;
     while (from < text.length) {
       const end = text.indexOf(char, from);
-      if (end < 0) break;
-      let run = 1;
-      while (text[end + run] === char) run += 1;
+      // A run further on fits or not whoever opened before it. Where an earlier opener found none, only the run this
+      // opener's own mark begins, which is cut short and so may yet fit, is left to try.
+      if (end < 0 || (looked.spent.has(mark) && end !== from)) break;
+      let counted = looked.runs.get(char);
+      if (!counted || end < counted.from || end >= counted.to) {
+        let stop = end + 1;
+        while (text[stop] === char) stop += 1;
+        counted = { from: end, to: stop };
+        looked.runs.set(char, counted);
+      }
+      const run = counted.to - end;
       const close = end + run - mark.length;
       const fits = mark === '~~' || mark === '++' ? run === 2 : mark.length === 2 ? run >= 2 : run !== 2;
       const before = text[end - 1]!;
       const next = text[end + run];
       const inWord = char === '_' && next !== undefined && /[\p{L}\p{N}]/u.test(next);
       if (fits && close > at + mark.length && !/\s/.test(before) && before !== '\\' && !inWord) {
-        const children = parseInline(text.slice(at + mark.length, close), refs);
+        const children = read(text.slice(at + mark.length, close), refs, depth + 1);
         const kind = mark === '~~' ? 'del' : mark === '++' ? 'ins' : mark.length === 2 ? 'strong' : 'em';
         return { node: { kind, children }, end: close + mark.length };
       }
       from = end + run;
     }
+    looked.spent.add(mark);
   }
   return null;
 }
 
 /** A line's inline parts, with the reference links the document defines. */
 export function parseInline(text: string, refs: References = new Map()): Inline[] {
+  return read(text, refs, 0);
+}
+
+/** `parseInline`, for words that stand in `depth` links and emphasis. */
+function read(text: string, refs: References, depth: number): Inline[] {
+  const looked = lookedIn(text);
   const out: Inline[] = [];
   let plain = '';
   const flush = () => {
@@ -194,24 +242,25 @@ export function parseInline(text: string, refs: References = new Map()): Inline[
         continue;
       }
     }
-    if (one === '[' || (one === '!' && text[at + 1] === '[')) {
+    if ((one === '[' && depth < DEEPEST) || (one === '!' && text[at + 1] === '[')) {
       const image = one === '!';
       const open = at + (image ? 1 : 0);
-      const close = closing(text, open);
+      const close = looked.bracket(open);
       if (close > 0) {
         const label = text.slice(open + 1, close);
         let target: { href: string; title?: string } | null = null;
         let end = close + 1;
         if (text[close + 1] === '(') {
-          const said = destination(text, close + 1);
+          const said = destination(text, close + 1, looked);
           if (said) {
             target = said;
             end = said.end + 1;
           }
         } else {
           const ref = /^\[([^\]]*)\]/.exec(text.slice(close + 1));
-          const key = labelOf(ref && ref[1] ? ref[1] : label);
-          const found = refs.get(key);
+          const name = ref && ref[1] ? ref[1] : label;
+          // No reference's label has a `]` in it, so words that do are not made into one, however long they are.
+          const found = name.lastIndexOf(']') < 0 ? refs.get(labelOf(name)) : undefined;
           if (found) {
             target = found;
             end = close + 1 + (ref ? ref[0].length : 0);
@@ -220,7 +269,7 @@ export function parseInline(text: string, refs: References = new Map()): Inline[
         if (target) {
           if (image) push({ kind: 'image', src: target.href, alt: unescape(label.replace(/[*_`~]/g, '')), ...(target.title !== undefined ? { title: target.title } : {}) });
           else {
-            const children = parseInline(label, refs);
+            const children = read(label, refs, depth + 1);
             const href = safeHref(target.href);
             // A link to an address a page may not follow keeps its words, and nothing more.
             if (href === null) {
@@ -233,8 +282,8 @@ export function parseInline(text: string, refs: References = new Map()): Inline[
         }
       }
     }
-    if (one === '*' || one === '_' || one === '~' || (one === '+' && text[at + 1] === '+')) {
-      const found = delimited(text, at, refs);
+    if (depth < DEEPEST && (one === '*' || one === '_' || one === '~' || (one === '+' && text[at + 1] === '+'))) {
+      const found = delimited(text, at, refs, depth, looked);
       if (found) {
         push(found.node);
         at = found.end;
