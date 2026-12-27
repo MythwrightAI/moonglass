@@ -58,12 +58,12 @@ try {
   // Typed: how many, each found with its kind, title, where and its words marked; the arrows and Enter open one.
   await page.locator(`${view} .mg-search-page-box`).focus();
   await page.keyboard.type('coupe');
-  await page.waitForSelector(`${view} .mg-search-page-hit`, { timeout: 3000 }).catch(() => {});
+  await page.locator(view + ' .mg-search-page-title mark').filter({ hasText: /^Coupe$/ }).first().waitFor({ timeout: 3000 });
   const found = await page.evaluate((view) => {
     const hits = [...document.querySelectorAll(`${view} .mg-search-page-hit`)];
     const first = hits[0];
     return {
-      count: document.querySelector(`${view} .mg-search-page-count`)?.textContent,
+      count: document.querySelector(`${view} .mg-search-count`)?.textContent,
       hits: hits.length,
       kind: first?.querySelector('.mg-badge')?.textContent,
       dot: first ? getComputedStyle(first.querySelector('.mg-badge'), '::before').content : null,
@@ -97,11 +97,39 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
   await page.locator(`${view} .mg-search-page-box`).focus();
   await page.keyboard.type('frame');
-  await page.waitForSelector(`${view} .mg-search-page-hit`, { timeout: 3000 }).catch(() => {});
+  await page.locator(view + ' .mg-search-page-hit mark').filter({ hasText: /^frame$/i }).first().waitFor({ timeout: 3000 });
   await page.mouse.move(700, 845);
   await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
   await pictures.look(page, 'start-page', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
+  const field = page.locator(view + ' .mg-search-page-box');
+  said(await page.locator('.mg-search-page .mg-overlay-foot').evaluate(el => el.textContent.endsWith('clear')), 'Esc says clear in the page');
+  said(await field.evaluate(el => ['ArrowDown', 'ArrowUp', 'Tab', 'Enter', 'Escape'].every(key => el.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })))) && await field.inputValue() === 'frame', 'the page leaves keys to the word being composed');
+  await field.fill('kind:part state:"Painting" frame');
+  await field.evaluate(el => el.setSelectionRange(5, 5));
+  await page.getByRole('button', { name: 'Remove State: Painting' }).click();
+  said(await field.inputValue() === 'kind:part frame' && await field.evaluate(el => el.selectionStart === 5 && el === document.activeElement), 'removing a quoted filter leaves the other chip and the caret');
+  await page.locator(view + ' .mg-search-kinds button').first().click();
+  said(await field.inputValue() === 'frame', 'All takes the typed kind out of the page search');
+  await page.evaluate(() => {
+    window.moonglassDemo.app.searches.add({
+      id: 'later', name: 'Later',
+      find(asked) {
+        if (asked.words.includes('ge')) return new Promise(resolve => { window.answerSearch = resolve; });
+        return asked.words.includes('g') ? [{ id: 'green', title: 'Green', open() {} }] : [];
+      },
+    });
+  });
+  await field.fill('g');
+  await page.locator('.mg-search-page-title').filter({ hasText: /^Green$/ }).waitFor();
+  const answer = () => page.locator('.mg-search-count,.mg-search-page-hit').allTextContents();
+  const firstAnswer = await answer();
+  await page.keyboard.type('e');
+  await page.waitForFunction(() => window.answerSearch);
+  said(firstAnswer.length > 1 && (await answer()).join() === firstAnswer.join() && !await page.locator('.mg-search-page .mg-palette-none').count(), 'the second letter leaves the first answer and count while a searcher is reading');
+  await page.evaluate(() => window.answerSearch([]));
+  await field.fill('zzzzmissing');
+  said(await page.locator('.mg-search-page .mg-palette-none').waitFor({ timeout: 1500 }).then(() => true, () => false), 'the page says when nothing is found');
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

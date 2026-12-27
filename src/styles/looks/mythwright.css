@@ -31,6 +31,7 @@
   --mg-palette-max: 52vh;
   --mg-palette-gap: 10px;
   --mg-palette-ink: var(--mg-text);
+  --mg-search-tools-pad: 0 10px 10px 14px;
   --mg-search-line-pad: 8px 10px;
   --mg-search-line-least: 38px;
   --mg-sheet-width: min(620px, 94vw);
@@ -630,4 +631,8 @@
 
 :root[data-theme='tokyo-midnight'][data-light] .mg-row[aria-selected='true'] {
   background: var(--mg-own-row-chosen, rgba(46, 125, 233, 0.1));
+}
+
+:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) .mg-search-page-box {
+  --mg-radius: calc(10px * var(--mg-round));
 }

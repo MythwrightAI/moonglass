@@ -214,6 +214,17 @@ try {
   });
   said(marked, 'the peek edge has its own mark in the look’s focus ink');
   await peek.close();
+  for (const tier of ['full', 'reduced']) {
+    const search = await opened({}, '?still&tier=' + tier);
+    await search.keyboard.press('Control+Shift+f');
+    await search.locator('.mg-search-all input').fill('kind:order state:Painting gear');
+    for (const key of ['Tab', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Tab', 'Tab']) {
+      await search.keyboard.press(key);
+      const { focused, resting, name } = await drawn(search);
+      said(focused.visible && focused.shadow !== resting.shadow && (name.includes('×') || focused.shadow.includes('inset')), tier + ' search marks ' + name);
+    }
+    await search.close();
+  }
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
 } finally {

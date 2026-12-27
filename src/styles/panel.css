@@ -173,6 +173,7 @@
 }
 
 .mg-search-page-box.mg-input {
+  border-radius: var(--mg-radius);
   width: 100%;
   height: calc(40px * var(--mg-tall));
   padding: 0 14px;

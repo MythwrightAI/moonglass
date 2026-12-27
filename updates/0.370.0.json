@@ -1,0 +1,12 @@
+{
+  "version": "0.370.0",
+  "changes": [
+    {
+      "id": "search-chips",
+      "kind": "choice",
+      "says": "Both searches offer a remove button on each filter and wait for answers before reporting no matches. Each button adds a Tab stop. The page now shows filters as chips and replaces its default count with a message when nothing is found. Styles on .mg-views-chip no longer reach search chips. Double quotes keep spaces inside a filter value.",
+      "decide": "Check the Tab order around search and move any custom search chip styles to .mg-search-chip.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

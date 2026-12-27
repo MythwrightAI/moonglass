@@ -828,7 +828,7 @@ function Shell() {
       {petals && <Backdrop scene={PETALS} frames={app.frames} tokens={app.tokens} />}
       <BackdropControls app={app} turnOn={(what) => (what === 'backdrop' ? setPetals(true) : app.setMotion('on'))} />
       <Palette app={app} ids keysAs="caps" foot="Find by name or ID" />
-      <SearchEverything app={app} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} />
+      <SearchEverything kinds={[{ value: 'order', name: 'Orders' }, { value: 'part', name: 'Parts' }]} count over="Production records" foot="Search orders and parts" app={app} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} />
       <ShortcutsSheet app={app} keysAs="caps" unbound={false} order={['anywhere', 'table']}
         foot="Change keys in Help and settings."
         more={[{ title: 'Notes composer', rows: [

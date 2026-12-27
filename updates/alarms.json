@@ -1,6 +1,11 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/search#SearchBase.today": "as before",
+    "src/preact/search#SearchOptions.kinds": "as before",
+    "src/preact/search#SearchOptions.count": "as before",
+    "src/preact/search#SearchOptions.over": "as before",
+    "src/preact/search#SearchOptions.foot": "as before",
     "src/preact/shortcuts#ShortcutsSheet.keysAs": "as before",
     "src/preact/shortcuts#ShortcutsSheet.more": "as before",
     "src/preact/shortcuts#ShortcutsSheet.unbound": "as before",

@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.370.0 (2026-12-26)
+
+- Search filters can be removed from their chips. Both searches wait for answers before saying nothing was found.
+  Apps can offer kinds, a count, a line above results and a footer. Quoted filter values can include spaces.
+
 ## 0.369.0 (2026-12-26)
 
 - The shortcuts sheet shows each command under every context where it has keys, with just those keys.

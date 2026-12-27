@@ -60,8 +60,14 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** What was typed read into words, phrases and filters; `today` is the date `today:` and `after:today` mean. */
 export function readSearch(typed: string, filters: readonly FilterSpec[], today: string): Asked {
+  return parseSearch(typed, filters, today);
+}
+
+type Span = { start: number; end: number };
+
+function parseSearch(typed: string, filters: readonly FilterSpec[], today: string, spans?: Span[], kindsOnly = false): Asked {
   const asked: Asked = { words: [], phrases: [], filters: [], problems: [] };
-  for (const found of typed.matchAll(/"([^"]*)"?|(\S+)/g)) {
+  for (const found of typed.matchAll(/"([^"]*)"?|(\S+?:"[^"]*"?|\S+)/g)) {
     if (found[1] !== undefined) {
       if (found[1].trim()) asked.phrases.push(found[1].trim().toLowerCase());
       continue;
@@ -73,7 +79,14 @@ export function readSearch(typed: string, filters: readonly FilterSpec[], today:
       asked.words.push(word.toLowerCase());
       continue;
     }
+    const span = { start: found.index, end: found.index + word.length };
+    // A kind choice can also finish a partial token, which has no chip yet.
+    if (kindsOnly && spec.key === 'kind') spans?.push(span);
     let value = word.slice(colon + 1);
+    if (value.startsWith('"')) {
+      if (value.length === 1 || !value.endsWith('"')) continue;
+      value = value.slice(1, -1);
+    }
     if (!value) continue;
     if (spec.date) {
       if (value.toLowerCase() === 'today') value = today;
@@ -91,22 +104,56 @@ export function readSearch(typed: string, filters: readonly FilterSpec[], today:
       }
       value = known;
     }
+    if (!kindsOnly) spans?.push(span);
     asked.filters.push({ key: spec.key, value });
   }
   return asked;
 }
 
+/** A chip index removes that occurrence. A kind replaces all kind filters, with the empty string choosing All.
+ * Work backwards through the original ranges so repeated values and resolved dates need no text lookup. */
+export function editSearch(text: string, caret: number, filters: readonly FilterSpec[], choice: number | string) {
+  const spans: Span[] = [];
+  const kinds = typeof choice === 'string';
+  parseSearch(text, filters, '2000-01-01', spans, kinds);
+  const targets = kinds ? spans : spans.slice(choice, choice + 1);
+  const insert = kinds && choice ? 'kind:' + choice.replace(/\s/g, '-') : '';
+  if (insert && !targets.length) {
+    const prefix = insert + ' ';
+    return { text: prefix + text, caret: caret + prefix.length };
+  }
+  for (let i = targets.length - 1; i >= 0; i--) {
+    let { start, end } = targets[i]!;
+    const replacement = i === 0 ? insert : '';
+    if (!replacement) {
+      if (end < text.length) while (/\s/.test(text.charAt(end))) end++;
+      else while (/\s/.test(text.charAt(start - 1))) start--;
+    }
+    text = text.slice(0, start) + replacement + text.slice(end);
+    if (caret > start) caret = Math.max(start, caret - (end - start)) + replacement.length;
+  }
+  return { text, caret };
+}
+
 /** What to offer as the word at the caret is typed: filters whose key it begins, or a filter's values after its colon. */
 export function filterOffers(typed: string, caret: number, filters: readonly FilterSpec[]): { label: string; insert: string; start: number }[] {
   const before = typed.slice(0, caret);
-  const start = before.search(/\S*$/);
+  const quoted = before.search(/(?:^|(?<=\s))[^\s:"]+:"[^"]*$/);
+  const start = quoted < 0 ? before.search(/\S*$/) : quoted;
   const word = before.slice(start).toLowerCase();
   if (!word) return [];
   const colon = word.indexOf(':');
   if (colon < 0) return filters.filter((one) => one.key.startsWith(word)).map((one) => ({ label: `${one.key}: ${one.name}`, insert: `${one.key}:`, start }));
   const spec = filters.find((one) => one.key === word.slice(0, colon));
-  const part = word.slice(colon + 1);
+  const part = word.slice(colon + 1).replace(/^"/, '');
   return (spec?.values ?? []).filter((one) => one.toLowerCase().startsWith(part)).map((one) => ({ label: one, insert: `${spec!.key}:${/\s/.test(one) ? one.replace(/\s/g, '-') : one} `, start }));
+}
+
+/** What is typed once an offer is taken: the whole word at the caret goes, and a value in quotes up to its closing quote. */
+export function takeOffer(typed: string, caret: number, offer: { insert: string; start: number }): { text: string; caret: number } {
+  const quoted = typed.slice(offer.start, caret).includes('"');
+  const rest = typed.slice(caret).replace(quoted ? /^(?:[^"]*"|\S*)/ : /^\S*/, '');
+  return { text: typed.slice(0, offer.start) + offer.insert + rest, caret: offer.start + offer.insert.length };
 }
 
 /** Whether a thing's words hold every word and phrase asked. */

@@ -14,7 +14,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) 0;
+  padding: 0 14px 8px;
+  order: -1;
 }
 
 .mg-search-problem {
@@ -133,4 +134,131 @@
   --mg-radius: calc(4px * var(--mg-round));
   font: max(var(--mg-least, 12px), calc(11px * var(--mg-size))) var(--mg-mono);
   color: inherit;
+}
+
+.mg-search-controls {
+  display: flex;
+  flex-direction: column;
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+  color: var(--mg-faint);
+}
+
+.mg-search-controls:empty {
+  display: none;
+}
+
+.mg-search-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(30px * var(--mg-tall));
+  padding: var(--mg-search-tools-pad, 0 10px 10px 14px);
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-search-kinds {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--mg-raised-solid);
+}
+
+.mg-search-kinds button,
+.mg-search-chip button {
+  flex: none;
+  border: 0;
+  padding: 0 8px;
+  height: calc(22px * var(--mg-tall));
+  color: var(--mg-dim);
+  background: transparent;
+  border-radius: var(--mg-radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-search-kinds button[aria-pressed='true'],
+.mg-search-chip button:hover {
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  box-shadow: 0 0 0 1px var(--mg-line-strong);
+}
+
+.mg-search-count {
+  flex: none;
+}
+
+.mg-search-over,
+.mg-search-problem {
+  padding: 4px 14px;
+}
+
+.mg-search-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: calc(22px * var(--mg-tall));
+  padding: 0 2px 0 8px;
+  border-radius: var(--mg-radius-pill);
+  color: var(--mg-text);
+  background: var(--mg-raised-solid);
+}
+
+.mg-search-chip > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-search-chip button {
+  height: calc(18px * var(--mg-tall));
+  width: calc(18px * var(--mg-tall));
+  padding: 0;
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1;
+}
+
+.mg-search-all .mg-palette-list li > .mg-badge {
+  flex: none;
+}
+
+.mg-search-all .mg-search-controls {
+  padding-top: calc(8px * var(--mg-tall));
+}
+
+.mg-search-kinds button:hover {
+  color: var(--mg-text);
+}
+
+.mg-search-kinds button[aria-pressed='true']:focus-visible {
+  box-shadow: 0 0 0 1px var(--mg-line-strong), var(--mg-focus-glow-inset, 0 0 #0000);
+}
+
+@media (pointer: coarse) {
+  .mg-search-filters {
+    row-gap: 22px;
+    padding-block: 11px;
+  }
+
+  .mg-search-chip button {
+    position: relative;
+  }
+
+  .mg-search-chip button::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  .mg-search-kinds button {
+    min-height: 44px;
+  }
 }

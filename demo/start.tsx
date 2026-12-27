@@ -20,7 +20,7 @@ function Start({ app }: { app: MoonGlass }) {
   return (
     <div class="demo-start">
       <div class="demo-start-column">
-        <SearchInPage app={app} today="2026-12-13" />
+        <SearchInPage kinds={[{ value: 'order', name: 'Orders' }, { value: 'part', name: 'Parts' }]} count over="Production records" foot="Search orders and parts" app={app} today="2026-12-13" />
         <Panel title="Setup guide" end={<span>1 of 5 done</span>}>
           {STEPS.map((one) => (
             <PanelLine

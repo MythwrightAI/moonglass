@@ -596,6 +596,7 @@ app.searches.add({
 });
 <Palette app={app} recent={kept} onRecent={keep} />
 <SearchEverything app={app} />
+<SearchEverything app={app} kinds={[{ value: "part", name: "Parts" }]} count over="Inventory" foot="Local records" />
 <ShortcutsSheet app={app} keysAs="caps" order={['table']} unbound={false}
   more={[{ title: 'Notes', rows: [{ name: 'Post note', keys: ['Enter'] }] }]}
   foot="Change keys in Help and settings." />
@@ -1607,6 +1608,9 @@ grid whose tools are pinned.
 
 ```tsx
 <SearchInPage app={app} />                                   // the searchers of app.searches; Found's kind and where said
+// Both searches take kinds (values of the registered kind filter), count, over and foot.
+// All clears kind. Tab reaches the choices, then left and right select. With kinds the dialog shows Found.kind too.
+// The page counts by default. Pass count to put it beside the kinds, or false to hide it.
 <Panel title="Setup guide" end="1 of 5 done">
   <PanelLine badge={<Badge tone="good">done</Badge>} title="Install" said="It is on this machine." action={<button …>Open</button>} />
 </Panel>

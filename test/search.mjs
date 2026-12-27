@@ -90,7 +90,7 @@ try {
   const chip = await page.locator('.mg-search-chip').allTextContents();
   const typed = await page.locator('.mg-search-all .mg-palette-field').inputValue();
   const found = await options();
-  said(keyOffer.join(',') === 'kind: Kind' && valueOffer.join(',') === 'part' && typed === 'kind:part gear' && chip.join(',') === 'Kind: part' && found[0] === '[Parts · 1]' && found[1] === 'Gearbox', `a filter offered and taken with Tab (${typed}), a chip for it, the parts found (${found.join(' ')})`);
+  said(keyOffer.join(',') === 'kind: Kind' && valueOffer.join(',') === 'part' && typed === 'kind:part gear' && chip.join(',') === 'Kind: part×' && found[0] === '[Parts · 1]' && found[1] === 'Gearbox', `a filter offered and taken with Tab (${typed}), a chip for it, the parts found (${found.join(' ')})`);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
   said(/^Gearbox: \d+ held$/.test((await toast()) ?? ''), `Enter opens what was found (${await toast()})`);
@@ -106,6 +106,50 @@ try {
   const heading = (await options())[0];
   await pictures.look(page, 'search-found', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   said(/^\[Orders · \d+\]$/.test(heading) && orders.length > 0 && orders.every((one) => /^Shipped, due .*, Lyon$/.test(one)) && /Due after: "monday" is not a date/.test(problem ?? ''), `orders found by a state and a word (${heading}); a filter that cannot be is said (${problem})`);
+  const box = page.locator('.mg-search-all input');
+  await box.fill('gear');
+  const kinds = page.locator('.mg-search-kinds button');
+  said(await kinds.count() === 3, 'All and both kinds are offered');
+  if (await kinds.count()) {
+    const gap = selector => page.locator(selector).evaluate(el => el.getBoundingClientRect().top - document.querySelector('.mg-search-all input').getBoundingClientRect().bottom);
+    said(await gap('.mg-search-kinds') >= 8, 'eight pixels before the kinds');
+    await kinds.last().click();
+    said(await gap('.mg-search-chip') >= 8, 'eight pixels before the chip');
+    await page.waitForSelector('.mg-search-count');
+    await kinds.last().hover();
+    said(await box.inputValue() === 'kind:part gear' && await box.evaluate(el => el === document.activeElement && el.selectionStart === el.value.length), 'a press leaves the caret with the words');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowLeft');
+    said(await box.inputValue() === 'kind:order gear' && await kinds.nth(1).evaluate(el => el === document.activeElement && el.matches('[aria-pressed=true]')), 'Tab reaches the chosen kind and the arrows change it');
+    said(await kinds.last().evaluate(el => el.matches(':hover') && getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)'), 'the pointer leaves the ground to the chosen kind');
+    await box.fill('kind:part gear');
+    await page.waitForSelector('.mg-search-said');
+    const row = page.locator('.mg-search-tools');
+    said(await kinds.last().getAttribute('aria-pressed') === 'true' && await page.locator('.mg-search-count').innerText() === '1 found' && await page.locator('.mg-search-all .mg-badge').innerText() === 'part', 'the typed kind, count and badge agree');
+    said(await row.evaluate(el => el.offsetHeight >= 30 && getComputedStyle(el).padding === '0px 10px 10px 14px') && await kinds.last().evaluate(el => el.offsetHeight === 22 && getComputedStyle(el).fontSize === '12px') && await page.locator('.mg-search-chip').evaluate(el => el.offsetHeight === 22) && await page.locator('.mg-overlay-foot').evaluate(el => getComputedStyle(el).padding === '8px 14px'), 'the kinds, chip and foot have their measured sizes and insets');
+    await page.keyboard.press('Shift+Tab');
+    const remove = page.getByRole('button', { name: 'Remove Kind: part' });
+    const back = await remove.evaluate(el => el === document.activeElement);
+    await remove.focus();
+    await page.keyboard.press('Tab');
+    said(back && await box.evaluate(el => el === document.activeElement), 'Tab wraps both ways between the last chip and the search box');
+    await remove.click();
+    said(await box.inputValue() === 'gear', 'the chip removes its own filter');
+  }
+  await page.evaluate(() => {
+    window.calls = 0;
+    window.moonglassDemo.app.searches.add({ id: 'counter', name: 'Counter', find: () => { window.calls++; return []; } });
+  });
+  await page.waitForFunction(() => window.calls >= 1);
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => window.moonglassDemo.app.run('order.new'));
+    const order = page.getByRole('dialog', { name: 'New order' });
+    await order.getByText('Cancel', { exact: true }).evaluate(el => el.click());
+    await order.waitFor({ state: 'detached' });
+  }
+  said(await page.evaluate(() => window.calls === 1), 'drawing the parent again with identical kinds asks only once');
+  await box.focus();
+  said(await box.evaluate(el => ['ArrowDown', 'ArrowUp', 'Tab', 'Enter', 'Escape'].every(key => el.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })))), 'the dialog leaves keys to the word being composed');
   await page.keyboard.press('Escape');
   const closed = await page.waitForSelector('.mg-search-all', { state: 'detached', timeout: 3000 }).then(() => true, () => false);
   said(closed, 'Esc closes the search');
@@ -131,6 +175,28 @@ try {
   await page.waitForSelector('.mg-palette-field:focus');
   const plain = await page.locator('.mg-palette-list li > kbd').allTextContents();
   said(plain.includes('Alt+1') && await page.locator('.mg-palette-id, .mg-overlay-foot, .mg-palette .mg-keychoices').count() === 0, 'the starter keeps plain shortcuts and the original list');
+  const touch = await browser.newPage({ viewport: { width: 390, height: 760 }, hasTouch: true });
+  await touch.goto(address + '/?still&tier=full');
+  await waitForBadge(touch, '.line-badge');
+  await touch.evaluate(() => {
+    const app = window.moonglassDemo.app;
+    app.run('theme.grid-iron');
+    app.run('search.everything');
+  });
+  const strip = touch.locator('.mg-search-kinds');
+  await strip.waitFor();
+  said(await strip.locator('button').first().evaluate(el => el.offsetHeight >= 44), 'a kind is a finger tall');
+  await touch.locator('.mg-search-all input').fill('kind:part state:Painting gear');
+  said(await touch.locator('.mg-search-chip button').evaluateAll(buttons => buttons.length === 2 && buttons.every(el => {
+    const r = el.getBoundingClientRect();
+    return el.parentElement.offsetHeight === 22 && [-21, 21].every(d => document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2 + d) === el);
+  })), 'both chips keep a separate finger target 44 pixels tall');
+  await strip.evaluate(el => { el.style.width = '95px'; });
+  await touch.waitForSelector('.mg-search-kinds[data-fade-right]', { timeout: 3000 });
+  await strip.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await touch.waitForSelector('.mg-search-kinds[data-fade-left]:not([data-fade-right])', { timeout: 3000 });
+  said(await strip.evaluate(el => getComputedStyle(el).maskImage !== 'none'), 'the cut edge fades as the row scrolls');
+  await touch.close();
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } finally {
   await browser.close();

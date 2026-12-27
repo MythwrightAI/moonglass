@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fits } from '../src/core/commands.ts';
 import type { FilterSpec } from '../src/core/finding.ts';
-import { filterOffers, foundCount, holds, markedFound, paletteOrder, readSearch, used } from '../src/core/finding.ts';
+import { editSearch, filterOffers, foundCount, holds, markedFound, paletteOrder, readSearch, takeOffer, used } from '../src/core/finding.ts';
 
 const commands = [
   { id: 'a', name: 'Open view: Board' },
@@ -80,4 +80,34 @@ test('a name beats an ID alone, equal ID fits prefer recent commands and an ID d
   assert.deepEqual(order('map', true), ['show', 'map.two', 'map.one']);
   assert.deepEqual(order('map.one', true), ['map.one']);
   assert.deepEqual(order('', true), order(''));
+});
+
+test('choosing a kind replaces typed kinds and leaves a quoted phrase and the caret alone', () => {
+  const text = '"kind:note" gear kind:part kind:order';
+  assert.deepEqual(editSearch(text, 14, filters, 'note'), { text: '"kind:note" gear kind:note', caret: 14 });
+  assert.deepEqual(editSearch(text, 14, filters, ''), { text: '"kind:note" gear', caret: 14 });
+});
+
+test('removing the second filter takes its quoted value and preserves unrelated spaces and the caret', () => {
+  const text = 'after:today  gear state:"On hold" box';
+  assert.equal(readSearch(text, filters, '2026-12-13').filters[1]?.value, 'On hold');
+  assert.deepEqual(editSearch(text, text.length, filters, 1), { text: 'after:today  gear box', caret: 21 });
+});
+
+test('a choice replaces an unfinished kind without leaving a second kind at the caret', () => {
+  assert.deepEqual(editSearch('gear kind:pa', 12, filters, 'part'), { text: 'gear kind:part', caret: 14 });
+});
+
+test('an open quote keeps its spaces and offers a value without a premature refusal', () => {
+  for (const text of ['state:"On', 'state:"On h']) {
+    assert.deepEqual(readSearch(text, filters, '').problems, []);
+    assert.deepEqual(filterOffers(text, text.length, filters).map(one => one.label), ['On hold']);
+  }
+});
+
+test('an offer taken inside a value in quotes takes the place of the whole value, and an open quote keeps the words after it', () => {
+  const taken = (typed: string, caret: number) => takeOffer(typed, caret, filterOffers(typed, caret, filters)[0]!);
+  assert.deepEqual(taken('state:"On hold" gear', 9), { text: 'state:On-hold  gear', caret: 14 });
+  assert.deepEqual(taken('state:"On gear', 9), { text: 'state:On-hold  gear', caret: 14 });
+  assert.deepEqual(taken('gear state:que box', 14), { text: 'gear state:Queued  box', caret: 18 });
 });
