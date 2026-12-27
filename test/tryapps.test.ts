@@ -11,6 +11,10 @@ const version = JSON.parse(execFileSync('git', ['show', commit + ':package.json'
 const pin = `commit = "${commit}"\nmoonglass = "${version}"\n`;
 const update = await import(new URL('../scripts/update.mjs', import.meta.url).href);
 const notes = await import(new URL('../scripts/updates.mjs', import.meta.url).href);
+// The apps here are pinned to HEAD, so a note not committed yet would count as work of theirs.
+const ownNotesOnly = (kit: string) => {
+  for (const name of readdirSync(join(kit, 'updates'))) if (/^\d.*\.json$/.test(name)) rmSync(join(kit, 'updates', name));
+};
 const going = { id: 'closing', kind: 'going', after: '2030-02-01', says: 'Open will go.', decide: 'Leave it out.',
   kept: ['kept/checked-with.toml'], typescript: { find: { refuse: ['src/preact/tree.tsx#TreeProps.open'] } } };
 const note = { file: '0.350.0.json', version: '0.350.0', changes: [going] };
@@ -79,6 +83,7 @@ test('try three apps, remove open in a copy, move the fault and restore it', () 
     assert.equal(apps.apps.length, 3);
     assert.ok(apps.apps[2].faults.some((fault: { version: string }) => fault.version));
     assert.equal(run('starter', '--last', 'starter/history').status, 2);
+    ownNotesOnly(kit);
     const tree = 'src/preact/tree.tsx';
     writeFileSync(join(kit, tree), read(tree).replace('open?: readonly string[];', ''));
     const again = () => run('missing', 'starter', '--last', 'last.json');
@@ -108,6 +113,7 @@ function smallApp() {
   mkdirSync(join(root, 'test/out'), { recursive: true });
   const kit = mkdtempSync(join(root, 'test/out/night-'));
   for (const dir of ['src', 'scripts', 'updates', 'package.json']) cpSync(join(root, dir), join(kit, dir), { recursive: true });
+  ownNotesOnly(kit);
   symlinkSync(join(root, 'node_modules'), join(kit, 'node_modules'), 'dir');
   const app = join(kit, 'app');
   mkdirSync(app);
@@ -136,7 +142,7 @@ export const its: tree.TreeNode = mine;`);
   assert.match(first, /import\("moonglass\/src\/core\/tree"\)/);
   assert.ok(first.includes(app + '  own.ts'));
   assert.equal(first.match(/own.ts/g)?.length, 1);
-  assert.match(first, /1 new fault since/);
+  assert.match(first, /  1 fault since/);
 });
 
 test('a warning becomes work once and another place disappears without a compiler fault', t => {

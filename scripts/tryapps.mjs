@@ -114,7 +114,7 @@ function report(run) {
     const going = app.going.filter(one => !one.overdue).map(one => `${one.id} after ${one.after} (${one.places.length})`).join(', ');
     const summary = [app.folder, `newest ${app.newest}`];
     if (app.from) {
-      summary.push(`${count(app.faults.length, 'new fault')} since ${app.from.version}`);
+      summary.push(`${count(app.faults.length, 'fault')} since ${app.from.version}`);
       if (run.new) {
         const fresh = run.new.filter(one => !one.type && one.app === resolve(app.folder)).length;
         summary.push(count(app.faults.length - fresh, 'standing fault'));

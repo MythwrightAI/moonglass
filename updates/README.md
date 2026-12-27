@@ -138,7 +138,7 @@ node scripts/tryapps.mjs ../editor ../shop ../reader --last ../state/tryapps.jso
 
 Each folder is an app with its own checked-with.toml and tsconfig.json. The command only types temporary
 copies. It runs no app code and writes nothing inside an app, even temporarily. It cannot see what an app
-does at runtime. Each line compares the recorded version with this checkout. New faults are compiler
+does at runtime. Each line compares the recorded version with this checkout. Its faults are compiler
 complaints absent with the recorded commit. Each shows its location and the explaining note's version,
 or “no note explains it”. The exit code is the highest of the apps' 0, 1 and 2 described above.
 
