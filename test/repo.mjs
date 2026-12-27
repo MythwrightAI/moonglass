@@ -8,8 +8,9 @@
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const pictures = baselines('repo', said);
 const browser = await launch();

@@ -3,8 +3,9 @@
 import { launch, reporter, viewOpened } from '../src/check/browser.mjs';
 import { readPng } from '../src/check/png.mjs';
 import { signs, restore, offsets, picturesReady, changed } from './signink.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const browser = await launch();
 const found = new Map();

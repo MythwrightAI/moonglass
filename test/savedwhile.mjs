@@ -6,9 +6,10 @@
 //   node test/savedwhile.mjs [address] [only]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
-const only = process.argv[3];
+const address = await ownPage();
+const only = process.argv.slice(2).filter((one) => !one.startsWith('--'))[1];
 const { said, end } = reporter();
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 780, height: 620 } });

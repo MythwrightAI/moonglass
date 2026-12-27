@@ -1,7 +1,8 @@
 // Open at each width, then narrow and widen the same window. Check hit targets before Tab can scroll anything.
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const browser = await launch();
 const size = width => ({ width, height: 760 });

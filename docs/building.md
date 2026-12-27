@@ -14,12 +14,23 @@ It needs node (24 is what it is worked on with, and it must run TypeScript as it
 
 ```sh
 ./build          # bundles the demo, the starter, the templates and the simulation example into dist/
-./serve          # builds, then serves dist/ on http://127.0.0.1:7791 in the background (MOONGLASS_PORT names another port)
+./serve          # builds, then serves dist/ on http://127.0.0.1:7791 in the background (--port 7793 or MOONGLASS_PORT names another port)
 ./serve --stop   # stops it (its process id is kept in .serve.pid)
 ./check          # the gate: the ledger, sizes, the budget, the version, the types (here and as an app outside sees
                  # them), the list of parts, the tests, and the desktop window's crate where there is a cargo
 ./check --fast   # the first four, which build nothing
 ```
+
+Several lanes work at once, each with a port of its own: `./serve --port 7793` (or `MOONGLASS_PORT=7793 ./serve`), then
+`node test/frames.mjs http://127.0.0.1:7793` (or `MOONGLASS_PORT=7793 node test/frames.mjs`). A port that is taken is said,
+and nothing is served.
+
+Each build leaves a mark beside the page, `dist/built.json`: the version, an id new every time and when it was built.
+Before a check opens the page it compares the mark served with its own folder's, and stops where the page was built by
+another folder or an earlier build, or where a file under `src`, `demo`, `starter`, `examples` or `build` is newer than
+it (not held under `./build --watch`). `--any-page` lets it go on and says which version it is looking at, to compare
+with an older build on purpose (`test/ownpage.mjs`; an app's own check, which imports `src/check/browser.mjs`, is not
+stopped).
 
 The browser checks, `test/*.mjs`, drive the built demo in a headless Chromium, so they are not part of `./check`.
 [AGENTS.md](../AGENTS.md) says what each of them holds. The first is a short frame check: a paused line asks for no

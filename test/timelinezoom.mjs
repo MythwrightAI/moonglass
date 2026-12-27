@@ -1,6 +1,7 @@
 // Dense timeline geometry through wheel reversals. Run after ./serve with node test/timelinezoom.mjs.
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+import { ownPage } from './ownpage.mjs';
+const address = await ownPage();
 const browser = await launch();
 const MACHINE = '[data-timeline="machine"]';
 const { said, end } = reporter();

@@ -10,9 +10,10 @@
 //   node test/tiers.mjs [address] [--copies N]   the address defaults to http://127.0.0.1:7791 (./serve first); 6 copies
 
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
 const args = process.argv.slice(2);
-const address = args.find((one) => !one.startsWith('--') && !/^\d+$/.test(one)) ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const copies = Number(args[args.indexOf('--copies') + 1]) || 6;
 const { said, end } = reporter();
 

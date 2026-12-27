@@ -1,9 +1,11 @@
-// ./serve then node test/stays.mjs [address] [--before] (compare the original build).
+// ./serve then node test/stays.mjs [address] [--before --any-page] (compare the original build,
+// which is not this folder's page).
 import assert from 'node:assert/strict';
 import { launch, viewOpened } from '../src/check/browser.mjs';
 import { readFileSync } from 'node:fs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const browser = await launch();
 const before = process.argv.includes('--before');
 const file = new URL('./stays-' + (before ? 'before' : 'after') + '.json', import.meta.url);

@@ -8,8 +8,9 @@
 
 import { framesAsked, launch, reporter, unreachable } from '../src/check/browser.mjs';
 import { baselines } from '../src/check/baseline.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const browser = await launch();
 const { said, end } = reporter();
 // Each shot held to its baseline (decision 0024), the word a command says left out.

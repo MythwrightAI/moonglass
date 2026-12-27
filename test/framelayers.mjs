@@ -9,8 +9,9 @@
 
 import { framesAsked, launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { readPng } from '../src/check/png.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const STAGE = '[data-view="boards"] .mg-framecanvas-stage';
 const LAYER = `${STAGE} canvas.mg-framecanvas-layer`;

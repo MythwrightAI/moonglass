@@ -12,9 +12,10 @@
 //                                                   24 copies by default, six at a time
 
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
 const args = process.argv.slice(2);
-const address = (args.find((one) => !one.startsWith('--') && !/^\d+$/.test(one)) ?? 'http://127.0.0.1:7791') + '/bubbles/';
+const address = (await ownPage()) + '/bubbles/';
 const copies = Number(args[args.indexOf('--copies') + 1]) || 24;
 const { said, end } = reporter();
 const HOLD = 1500;

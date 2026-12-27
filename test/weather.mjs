@@ -13,9 +13,9 @@
 
 import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
 import { baselines } from '../src/check/baseline.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const args = process.argv.slice(2);
-const root = args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const root = await ownPage();
 const { said, end } = reporter();
 const pictures = baselines('weather', said);
 

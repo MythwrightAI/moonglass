@@ -15,9 +15,9 @@
 import { readFileSync } from 'node:fs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const args = process.argv.slice(2);
-const address = args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const pictures = baselines('desktop', said);
 const browser = await launch();

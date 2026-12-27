@@ -22,10 +22,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
 import { baselines } from '../src/check/baseline.mjs';
+import { ownPage } from './ownpage.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const address = (args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
+const address = (await ownPage()) + '/bubbles/';
 const shots = args.includes('--shots');
 const { said, end } = reporter();
 // Each shot held to its baseline, the canvas (the scene, which moves) and the controls' running figures left out.

@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { launch } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     import { h, render } from 'preact';

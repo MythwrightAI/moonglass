@@ -1,20 +1,80 @@
 #!/bin/sh
 # Serves the built demo on http://127.0.0.1:7791 (Python's http.server, this machine only), in the background, and
 # writes its process id to .serve.pid. From Windows under WSL, open the same address: WSL forwards localhost.
+# Several folders may be at work at once, each with a port of its own: --port, else MOONGLASS_PORT, else 7791.
 #
-#   ./serve           build, then serve in the background
-#   ./serve --stop    stop the server this script started
+#   ./serve               build, then serve in the background
+#   ./serve --port 7793   the same, on another port
+#   ./serve --stop        stop the server this script started
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 port=${MOONGLASS_PORT:-7791}
+stop=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --stop) stop=1 ;;
+    --port)
+      [ $# -gt 1 ] || { echo "serve: --port needs a number, as in ./serve --port 7793" >&2; exit 1; }
+      port=$2
+      shift ;;
+    *) echo "serve: $1 is not known; ./serve takes --port <number> and --stop" >&2; exit 1 ;;
+  esac
+  shift
+done
 pidfile=$here/.serve.pid
+log=$here/.serve.log
 if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
-  if [ "${1:-}" = --stop ]; then kill "$(cat "$pidfile")" && rm -f "$pidfile" && echo "stopped"; exit 0; fi
-  echo "already serving on http://127.0.0.1:$port (process $(cat "$pidfile")); ./serve --stop stops it"
+  pid=$(cat "$pidfile")
+  if [ "$stop" ]; then kill "$pid" && rm -f "$pidfile" && echo "stopped"; exit 0; fi
+  # The port that server was started with, which may not be the one asked for now.
+  has=$(ps -p "$pid" -o args= | sed -n 's/.*http\.server \([0-9][0-9]*\).*/\1/p')
+  # It serves the folder as it stands, so the folder is built again.
+  "$here/build"
+  echo "already serving on http://127.0.0.1:${has:-$port} (process $pid), built again; ./serve --stop stops it"
   exit 0
 fi
-[ "${1:-}" = --stop ] && { rm -f "$pidfile"; echo "nothing was being served"; exit 0; }
+[ "$stop" ] && { rm -f "$pidfile"; echo "nothing was being served"; exit 0; }
 "$here/build"
-nohup python3 -m http.server "$port" --bind 127.0.0.1 --directory "$here/dist" >"$here/.serve.log" 2>&1 &
-echo $! > "$pidfile"
-echo "serving on http://127.0.0.1:$port (process $!); ./serve --stop stops it"
+nohup python3 -u -m http.server "$port" --bind 127.0.0.1 --directory "$here/dist" >"$log" 2>&1 &
+server=$!
+echo "$server" >"$pidfile"
+# Served only once this server says it listens and this folder's own mark comes back from the address, within a few
+# seconds. Ends with 3 where something else has the address, with 4 where the server did not start.
+failed=0
+python3 -I - "$port" "$here/dist/built.json" "$log" <<'PY' || failed=$?
+import sys, time, urllib.error, urllib.request
+
+port, mark, log = sys.argv[1:]
+own = open(mark, "rb").read()
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+until = time.monotonic() + 5
+answered = False
+while time.monotonic() < until:
+    said = open(log, errors="replace").read()
+    try:
+        with opener.open(f"http://127.0.0.1:{port}/built.json", timeout=1) as answer:
+            answered = True
+            if "Serving HTTP" in said and answer.read() == own:
+                sys.exit(0)
+    except urllib.error.HTTPError:
+        answered = True
+    except Exception:
+        pass
+    # A server that ended with an error will not come back: stop waiting.
+    if "Traceback" in said:
+        break
+    time.sleep(0.1)
+sys.exit(3 if answered or "Address already in use" in open(log, errors="replace").read() else 4)
+PY
+if [ "$failed" != 0 ]; then
+  kill "$server" 2>/dev/null || true
+  rm -f "$pidfile"
+  other="choose another port: ./serve --port <another> (or MOONGLASS_PORT=<another> ./serve)"
+  if [ "$failed" = 3 ]; then
+    echo "serve: something else answers on http://127.0.0.1:$port, so this folder is not served there; $other" >&2
+  else
+    echo "serve: the server did not start on port $port ($(tail -n 1 "$log")); $other" >&2
+  fi
+  exit 1
+fi
+echo "serving on http://127.0.0.1:$port (process $server); ./serve --stop stops it"

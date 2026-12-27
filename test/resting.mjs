@@ -8,8 +8,9 @@
 //   node test/resting.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = (process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
+const address = (await ownPage()) + '/bubbles/';
 const { said, end } = reporter();
 
 /** On one axis, a move one way, then back the other by more than 2 px from the furthest point. */

@@ -16,8 +16,9 @@
 //   MOONGLASS_NO_WEBGPU=1 leaves the WebGPU rung out, for a browser that cannot offer it.
 
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = (process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
+const address = (await ownPage()) + '/bubbles/';
 const { said, end } = reporter();
 const RUNGS = [
   { title: 'WebGPU', query: '', rung: 'webgpu' },

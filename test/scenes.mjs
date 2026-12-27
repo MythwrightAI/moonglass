@@ -1,8 +1,9 @@
 // ./serve, then node test/scenes.mjs [address] [--shots]
 import assert from 'node:assert/strict';
 import { launch, framesAsked } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2]?.startsWith('http') ? process.argv[2] : 'http://127.0.0.1:7791';
+const address = await ownPage();
 const url = address+'/examples/simulation/?stage=';
 const browser = await launch();
 try {

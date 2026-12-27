@@ -8,8 +8,9 @@
 
 import { launch, reporter, unreachable } from '../src/check/browser.mjs';
 import { standInDrive } from './standin-drive.ts';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const drive = await standInDrive();
 const browser = await launch();
 const { said, end } = reporter();

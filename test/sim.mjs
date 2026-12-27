@@ -5,8 +5,9 @@
 //   node test/sim.mjs [address]     the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 // Any word does: it is the host's, given as data.
 const WORD = 'host';
 const browser = await launch();

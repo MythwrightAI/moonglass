@@ -1,10 +1,11 @@
 // ./serve then node test/templatekeys.mjs [local address]. Expectations always describe next.
-// To compare an older build, pass its address. All mismatches are reported before exit.
+// To compare an older build, pass its address and --any-page. All mismatches are reported before exit.
 import { launch } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
 // --visibility runs only the image layer keyboard regression.
 const visibilityOnly = process.argv.includes('--visibility');
-const address = process.argv.slice(2).find(arg => arg !== '--visibility') ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const browser = await launch();
 console.log('Chromium', browser.version(), address);
 const fields = {

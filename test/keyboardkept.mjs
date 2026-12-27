@@ -1,8 +1,9 @@
 // moonglass-182. Run after ./serve. Mount the templates ourselves so even their first frame can be interrupted.
 import { build } from 'esbuild';
 import { launch, viewOpened } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     import * as kit from './src/preact/index.ts';

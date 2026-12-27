@@ -1,7 +1,9 @@
 import { build } from 'esbuild';
 import { launch, reporter, waitForBadge, viewOpened } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
 const { said, end } = reporter();
+const address = await ownPage();
 const browser = await launch();
 try {
   const page = await browser.newPage({viewport:{width:720,height:400}});
@@ -142,7 +144,7 @@ try {
 
   const demo = await browser.newPage({viewport:{width:1440,height:860}});
   demo.setDefaultTimeout(5000);
-  await demo.goto((process.argv[2] ?? 'http://127.0.0.1:7791')+'/?still&tier=full');
+  await demo.goto(address+'/?still&tier=full');
   await waitForBadge(demo,'.line-badge');
   await demo.evaluate(()=>window.moonglassDemo.app.openView('inspections'));
   await viewOpened(demo);

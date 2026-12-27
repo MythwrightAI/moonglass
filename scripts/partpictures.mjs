@@ -9,12 +9,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launch, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from '../test/ownpage.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'docs/shots/parts');
 const given = process.argv.slice(2);
-const address = given.find((one) => one.startsWith('http')) ?? 'http://127.0.0.1:7791';
-const only = new Set(given.filter((one) => !one.startsWith('http')));
+const address = await ownPage(given.filter((one) => one.startsWith('http')));
+const only = new Set(given.filter((one) => !one.startsWith('http') && !one.startsWith('--')));
 /** What stands over a page is there once it is opened: the view it is in (none for what a command opens), what is done,
  * and the parts whose picture is this one before any other, being empty elsewhere. */
 const OPENED = [

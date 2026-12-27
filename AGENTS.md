@@ -43,6 +43,9 @@ It runs:
 - **window**: the desktop window's crate (`desktop/`): `cargo fmt --check`, clippy with every warning an error, and its
   tests, offline. Where there is no cargo, it says so and passes.
 
+Several lanes work at once, each with a port of its own (`./serve --port 7793`, then the check given
+`http://127.0.0.1:7793`); a check stops on a page not built from its own folder as it stands, unless `--any-page` (moonglass-387).
+
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
 navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys; where the keyboard is in grid iron, grey at every tier on the cell, its row and the lit line of each short list, a ticked row in the accent; switches in a row in grid iron, dark and light, turned at once by a press and
 by Space, refused and put back, no row opened, one that may not be turned faint; the shots `cell-switches` and `cell-switches-light`),
@@ -643,7 +646,7 @@ and leaving a letter in a box reached first, two quick presses along lists, and 
 sign under 1 px from its middle on both axes, hover-only ones shown), `node test/layout-upgrade.mjs` (a layout saved with 0.202.0
 in each editor template reopened as it was saved, saved again, reloaded, and another template's refused; it needs `./build`),
 `node test/stays.mjs` (one panel kept open by pointer and keys, its menus, and the commands by name in that app,
-the demo and all five templates, with `--before` for the old build; a card that adds a view to the demo adds it to
+the demo and all five templates, with `--before --any-page` for the old build; a card that adds a view to the demo adds it to
 `test/stays-after.json` and runs it),
 `node test/templateframe.mjs` (the frame at four text sizes, the single scrolling line of tool options and its faded edges,
 Search and the menu names giving way as the bar narrows, the keys through Menu and focus as it changes over),

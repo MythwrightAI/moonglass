@@ -2,9 +2,10 @@
 //   node test/twowriters.mjs [address]
 import assert from 'node:assert/strict';
 import { launch } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
 const browser = await launch();
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const errors = [];
 
 function mount({ kind, initial, room }) {

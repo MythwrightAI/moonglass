@@ -1,7 +1,8 @@
 // The starter remembers the dock across reloads and offers a way back through the palette.
 import { launch, reporter, viewOpened } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const browser = await launch();
 try {

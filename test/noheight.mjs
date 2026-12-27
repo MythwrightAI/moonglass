@@ -1,14 +1,16 @@
 // A source larger than the page must still be windowed when its parent has no height.
 // node test/noheight.mjs [address]
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
 const { said, end } = reporter();
+const address = await ownPage();
 const browser = await launch({ args: ['--js-flags=--max-old-space-size=384'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto((process.argv[2] ?? 'http://127.0.0.1:7791') + '/?still&tier=flat');
+  await page.goto(address + '/?still&tier=flat');
   await waitForBadge(page, '.line-badge');
   await page.evaluate(() => {
     const { preact, jsx, kit } = window.moonglassParts;

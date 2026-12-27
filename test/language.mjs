@@ -1,14 +1,16 @@
 // Run against ./serve. The editor keeps the keyboard and the browser's undo.
 import assert from 'node:assert/strict';
 import { launch, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
+const address = await ownPage();
 const browser = await launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto((process.argv[2] ?? 'http://127.0.0.1:7791') + '/?still&tier=full');
+  await page.goto(address + '/?still&tier=full');
   await waitForBadge(page, '.line-badge');
   await page.evaluate(() => window.moonglassDemo.app.openView('lamps'));
   const root = page.locator('[data-view="lamps"]');

@@ -1,6 +1,8 @@
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 import { launch, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
+const address = await ownPage();
 const browser = await launch();
 try {
  const js = await build({entryPoints:['test/tablepagecase.tsx'], bundle:true, write:false, format:'iife'});
@@ -114,7 +116,7 @@ try {
   const page = await browser.newPage({viewport:{width:1280,height:820}});
   page.setDefaultTimeout(6000);
   page.on('pageerror', e=>console.error(e));
-  await page.goto((process.argv[2] ?? 'http://127.0.0.1:7791')+'/?still&pages&tier=full');
+  await page.goto(address+'/?still&pages&tier=full');
   await waitForBadge(page,'.line-badge');
   if(remote) await page.keyboard.press('Alt+h');
   else await page.click('[data-group="main"] .mg-tab:has-text("Orders")');

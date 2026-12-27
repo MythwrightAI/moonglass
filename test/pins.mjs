@@ -8,8 +8,9 @@
 //   node test/pins.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const browser = await launch();
 const view = '.mg-view:not([hidden]) .demo-pins';

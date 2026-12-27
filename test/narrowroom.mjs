@@ -1,8 +1,9 @@
 // ./serve then node test/narrowroom.mjs [address]. A first fit must see the panels already narrowed.
 import { launch, reporter, viewOpened } from '../src/check/browser.mjs';
 import { isDeepStrictEqual } from 'node:util';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const browser = await launch();
 const viewport = width => ({ width, height: 730 });

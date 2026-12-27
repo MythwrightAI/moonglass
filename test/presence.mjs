@@ -6,8 +6,9 @@
 //   node test/presence.mjs [address]     the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const KINDS = ['pop', 'fade', 'scale', 'slide-left', 'slide-right', 'slide-up', 'slide-down'];
 const ENTER = 180;
 const LEAVE = 130;

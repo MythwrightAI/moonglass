@@ -18,6 +18,10 @@ for need in .bin/esbuild preact three/build/three.webgpu.js; do
   fi
 done
 mkdir -p "$here/dist"
+# The mark of this build (moonglass-387), written near the end: taken away now, so that a build that fails on the way
+# leaves none, and its time that of the start, so that a file changed while it builds counts as newer.
+rm -f "$here/dist/built.json"
+started=$(node -e 'console.log(Date.now())')
 cp "$here/demo/index.html" "$here/dist/index.html"
 # A page the demo loads at an address of its own into a frame of no origin (moonglass-98).
 cp "$here/demo/framedsim.html" "$here/dist/framedsim.html"
@@ -67,6 +71,16 @@ cp "$here/examples/stays/index.html" "$here/dist/examples/stays/index.html"
 [ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/examples/stays/main.tsx" "$here/examples/stays/main.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --outdir="$here/dist/examples/stays" --entry-names='[name]' --log-level=warning --minify
+# What a browser check compares with its own folder's before it opens the page (test/ownpage.mjs). The file is served,
+# so it names no path: the version, an id that is new every time, when the build began and whether it watches.
+node --input-type=module -e "
+import { randomUUID } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+const [here, started, watch] = process.argv.slice(1);
+const { version } = JSON.parse(readFileSync(here + '/package.json', 'utf8'));
+const mark = { version, id: randomUUID(), time: Number(started), ...(watch === '--watch' ? { watch: true } : {}) };
+writeFileSync(here + '/dist/built.json', JSON.stringify(mark) + '\n');
+" "$here" "$started" "${1:-}"
 NODE_PATH=$modules exec "$modules/.bin/esbuild" "$here/demo/main.tsx" "$here/demo/demo.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --splitting --chunk-names='chunks/[name]-[hash]' \

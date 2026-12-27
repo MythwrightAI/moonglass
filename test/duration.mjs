@@ -1,6 +1,7 @@
 // Run node test/duration.mjs against ./serve. The app keeps seconds, including the fraction hidden by the display.
 import assert from 'node:assert/strict';
 import { launch } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
 function fixture() {
   const { preact, jsx, kit } = window.moonglassParts;
@@ -35,12 +36,13 @@ function fixture() {
   preact.render(jsx.jsx(kit.TableViews, { app, source, views, onViews: (next) => { window.saved = next[0]; }, label: 'Steps', bar: 'icons', table: { look: 'grid' } }), stage);
 }
 
+const address = await ownPage();
 const browser = await launch();
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(6000);
   page.on('pageerror', console.error);
-  await page.goto(process.argv[2] ?? 'http://127.0.0.1:7791');
+  await page.goto(address);
   await page.waitForFunction(() => window.moonglassParts && window.moonglassDemo?.app);
   await page.evaluate(fixture);
   const table = page.locator('#lengths');

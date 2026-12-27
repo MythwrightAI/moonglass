@@ -1,7 +1,8 @@
 // The example simulation and the demo's notices, with and without the app's words.
 import { launch, reporter } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const browser = await launch();
 const { said, end } = reporter();
 try {

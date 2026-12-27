@@ -1,8 +1,9 @@
 // The demo’s Sessions in grid iron, in a wide panel and a narrow one.
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+import { ownPage } from './ownpage.mjs';
 
-const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const address = await ownPage();
 const { said, end } = reporter();
 const pictures = baselines('sessions', said);
 const browser = await launch();
