@@ -33,11 +33,11 @@ function stoneLines(app: MoonGlass, field: Field, kit: readonly MenuItem[], figu
   ];
 }
 
+import { TableViews } from './pageviews.tsx';
 import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { MenuItem } from '../src/core/menu.ts';
 import type { Field, TableSource } from '../src/core/windowed.ts';
-import { TableViews } from '../src/preact/index.ts';
 
 const CARTS: Record<string, string> = { 'yard-carts-1': 'The red cart', 'yard-carts-2': 'The blue cart' };
 const STONES = [

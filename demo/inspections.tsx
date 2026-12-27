@@ -5,12 +5,13 @@
 // a faint line, and a station's own shifts under its band's heading (gap 54), as the client puts a project's team there;
 // its mark before its title and each line's icon buttons before its menu (gap 59); as cards where it is narrow (gap 56).
 
+import { TableViews } from './pageviews.tsx';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { propertiesShown, shownSaid, ViewEditing } from '../src/core/viewparts.ts';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { Row, TableSource } from '../src/core/windowed.ts';
-import { Field, Glyph, IconButton, PageHead, Select, TableView, TableViews, TextBox, TitleField, viewedSource } from '../src/preact/index.ts';
+import { Field, Glyph, IconButton, PageHead, Select, TableView, TextBox, TitleField, viewedSource } from '../src/preact/index.ts';
 
 const STATIONS = ['Frame jig', 'Body weld', 'Paint booth', 'Final check'];
 const FIRST: Row[] = [

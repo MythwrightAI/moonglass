@@ -5,10 +5,11 @@
 // grouped by the page each is of, a rule between one group and the next as Mythwright's mockups have (gap 235); the groups
 // are the app's (`card.bandOf`, moonglass-105), so no "Grouped by" stands among the view's chips.
 
+import { TableViews } from './pageviews.tsx';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { Row, TableSource } from '../src/core/windowed.ts';
-import { Badge, PageHead, TableViews } from '../src/preact/index.ts';
+import { Badge, PageHead } from '../src/preact/index.ts';
 
 const SKETCHES = [
   { title: 'Order page', heading: 'Three trims', variant: false, stage: 'draft', of: 'Order page' },

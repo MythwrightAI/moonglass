@@ -6,7 +6,7 @@
 //   node test/views.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -71,6 +71,14 @@ try {
   await page.waitForTimeout(250);
   said(bands.length > 0 && /· \d+$/.test(bands[0]) && (await draftBar()) === 0 && (await page.locator('.mg-views-chip:has-text("Grouped by State")').count()) === 1, `a column's menu groups the rows into bands with their counts, and Save for everyone keeps it (${bands[0]})`);
 
+  const reload = async () => {
+    await page.reload();
+    await page.waitForSelector('.mg-views-tab');
+    await viewOpened(page);
+  };
+  await reload();
+  said(await page.locator('.mg-views-table .mg-band').count() > 0 && !await draftBar(), 'Save for everyone keeps the grouping after reload');
+
   // + Filter adds a rule; its chip's × takes it away.
   await page.click('.mg-views-filter');
   await page.waitForTimeout(250);
@@ -111,6 +119,37 @@ try {
   await page.waitForTimeout(250);
   const tabs = await page.locator('.mg-views-tab').allTextContents();
   said(tabs.some((one) => one.startsWith('States')) && tabs.some((one) => one.startsWith('States copy')), `a view is renamed and duplicated from its tab's menu (${tabs.join(', ')})`);
+  const names = () => page.locator('.mg-views-tab').allTextContents();
+  await reload();
+  said((await names()).includes('States'), 'the renamed view stays renamed after reload');
+  await page.click('.mg-views-add');
+  await reload();
+  said((await names()).includes('View 7'), 'the new view survives reload');
+  await page.click('.mg-views-tab:has-text("View 7")', { button: 'right' });
+  await page.click('.mg-menu-item:has-text("Remove")');
+  await reload();
+  const remaining = await names();
+  said(!remaining.includes('View 7') && remaining.includes('States copy'), 'only the removed view is gone after reload');
+
+  for (const broken of ['{', '[{"id":"bad","name":"Broken","shared":true,"sorts":[null]}]']) {
+    await page.evaluate(value => localStorage.setItem('moonglass-demo-orders', value), broken);
+    await reload();
+    said((await names()).includes('By state') && await count() === all, 'broken saved views give the starting Orders');
+  }
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  await reload();
+  await page.click('.mg-views-add');
+  said((await names()).includes('View 6'), 'a view can be added with storage full');
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('refused'); } }));
+  await page.reload();
+  await page.click('[data-group="main"] [role="tab"]:has-text("Orders")');
+  await page.click('.mg-views-add');
+  said((await names()).includes('View 6'), 'a view can be added with storage refused');
+  await page.keyboard.press('Alt+h');
+  await page.waitForSelector('.mg-views-tab:has-text("Over 30")');
+  await viewOpened(page);
+  await page.click('.mg-view:not([hidden]) .mg-views-add');
+  said(await page.locator('.mg-toasts').getByText('Changes to these views last only until the page closes.').isVisible(), 'Ledger tells you its views last only for this page');
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 } finally {

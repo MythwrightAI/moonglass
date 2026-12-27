@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.390.0 (2026-12-27)
+
+- The starter remembers panel sizes and closed panels. Use Reset the layout in the command palette to start over.
+  The demo keeps saved Orders views in this browser between visits (moonglass-367).
+
 ## 0.389.0 (2026-12-27)
 
 SearchButton shows the first current key for All commands and leaves it out when unbound. The demo uses TopBar's

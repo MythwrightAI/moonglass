@@ -2,6 +2,7 @@
 // binding, and the line shown twice, in 2D on the graphics ladder and in 3D on the three.js module, both drawn by the
 // one frame scheduler, both following the one selection with the tree, the inspector and the tables.
 
+import { TableViews } from './pageviews.tsx';
 import { render } from 'preact';
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { MoonGlass } from '../src/core/app.ts';
@@ -20,7 +21,7 @@ import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
 import { flowers } from '../src/backdrop/flowers/index.ts';
-import { Backdrop, BackdropControls, booted, ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, ownFromJson, ownToJson, pagedSource, Palette, SearchEverything, shareParts, ShortcutsSheet, TableViews, takePart, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
+import { Backdrop, BackdropControls, booted, ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, ownFromJson, ownToJson, pagedSource, Palette, SearchEverything, shareParts, ShortcutsSheet, takePart, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
 import * as kit from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
@@ -155,6 +156,10 @@ import { addStart } from './start.tsx';
 import { ledgerServer as serverOfLedger } from './ledgerserver.ts';
 import type { EffectsHook } from './effects.ts';
 
+import { keptStore } from '../src/core/kept.ts';
+import { orderViews } from './orderviews.ts';
+
+const storage = keptStore();
 const LAYOUT_KEY = 'moonglass-demo-layout-8';
 const startLayout = (): Dock =>
   dock(
@@ -174,7 +179,7 @@ const startLayout = (): Dock =>
   );
 const saved = (): Dock | null => {
   try {
-    const kept = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null') as Dock | null;
+    const kept = JSON.parse(storage.read(LAYOUT_KEY) ?? 'null') as Dock | null;
     return kept && kept.root && Array.isArray(kept.closed) ? kept : null;
   } catch {
     return null;
@@ -184,7 +189,7 @@ const saved = (): Dock | null => {
 const app = new MoonGlass(saved() ?? startLayout());
 // The demo is a dense app: each part's words are the size the part has, some under the 12 px that an app's are as it comes.
 app.tokens.apply({ 'least-words': 0 });
-app.listen(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(app.dock)));
+app.listen(() => storage.write(LAYOUT_KEY, JSON.stringify(app.dock)));
 
 const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
 let tier: Tier = 'full';
@@ -331,7 +336,8 @@ const ORDER_VIEWS: View[] = [
   { id: 'cards', name: 'Cards', shared: false, layout: 'gallery', title: 'order', group: 'model', colours: ORDER_COLOURS },
   { id: 'due', name: 'Due', shared: false, layout: 'calendar', date: 'due', title: 'order', colours: ORDER_COLOURS },
 ];
-app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} layoutLook={{ card: { fields: 'tags' } }} pages={new URLSearchParams(location.search).has("pages")} label="Orders" rowKey={(row) => String(row.order)} called={['order', 'orders']} views={ORDER_VIEWS} table={{ cards: 560 }} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} onOpen={(row) => app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)} /> } });
+const savedOrders = orderViews(storage, ORDER_VIEWS);
+app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} layoutLook={{ card: { fields: 'tags' } }} pages={new URLSearchParams(location.search).has("pages")} label="Orders" rowKey={(row) => String(row.order)} called={['order', 'orders']} {...savedOrders} table={{ cards: 560 }} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} onOpen={(row) => app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)} /> } });
 // What may be done with orders chosen (decision 0034): shipped, or put on hold, which a shipped order refuses.
 app.rowActions.add({ id: 'orders.ship', name: 'Mark shipped', tables: ['Orders'], run: (_rows, at) => changeOrders(at, { state: 'Shipped' }) });
 app.rowActions.add({
@@ -485,7 +491,7 @@ app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower'
 const file = new OpenFile();
 app.views.add({ id: 'files', title: 'Files', glyph: 'folder', home: 'drawer-lower', body: { kind: 'custom', component: () => <DemoFiles app={app} file={file} /> } });
 app.views.add({ id: 'extensions', title: 'Extensions', glyph: 'plug', home: 'drawer-lower', body: { kind: 'custom', component: () => <ExtensionsView app={app} empty="No extensions are offered here. One is added in the app's own code: docs/extensions.md says how." /> } });
-app.extensions.useStore(storageStore(localStorage, 'moonglass-demo-extensions'));
+app.extensions.useStore(storageStore({ getItem: storage.read, setItem: storage.write }, 'moonglass-demo-extensions'));
 app.extensions.available.add(googleDrive());
 
 // The dealers and their orders as places with addresses, and two workspaces each with its own tabs (decision 0046):
@@ -601,11 +607,11 @@ addWorkshops(app);
 addStart(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
-  app.places.restore(JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null'));
+  app.places.restore(JSON.parse(storage.read(PLACES_KEY) ?? 'null'));
 } catch {
   // Nothing kept, or what was kept is not read: the workspaces start as they would the first time.
 }
-app.places.listen(() => localStorage.setItem(PLACES_KEY, JSON.stringify(app.places.saved())));
+app.places.listen(() => storage.write(PLACES_KEY, JSON.stringify(app.places.saved())));
 
 // The menu, a drawer from the left: Alt+G, the rail's Menu button, or the palette (decision 0011).
 registerMenu(app);
@@ -859,9 +865,9 @@ if (new URLSearchParams(location.search).get('booting') !== 'hold') requestAnima
 hearVim(app);
 queueMicrotask(() => {
   try {
-    const kept = localStorage.getItem('moonglass-demo-keys');
+    const kept = storage.read('moonglass-demo-keys');
     if (kept) app.setOwnKeys(ownFromJson(kept, [], [], false).own);
-    app.listen(() => localStorage.setItem('moonglass-demo-keys', ownToJson(app.ownKeys())));
+    app.listen(() => storage.write('moonglass-demo-keys', ownToJson(app.ownKeys())));
   } catch {
     // A browser that keeps nothing keeps the keys for this page only.
   }

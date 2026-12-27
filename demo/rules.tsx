@@ -3,11 +3,12 @@
 // The rules are kept as the builder hands them back, and the orders they keep are counted and listed under them, newest
 // first by their Created, a column of times (gap 109) shown as how long ago and sorted by the moment.
 
+import { TableViews } from './pageviews.tsx';
 import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { RuleClause, RuleJoin, ThreeBoxes } from '../src/core/rulegroups.ts';
 import type { TableSource } from '../src/core/windowed.ts';
-import { FilterBuilder, RuleBoxes, rulesHold, TableViews } from '../src/preact/index.ts';
+import { FilterBuilder, RuleBoxes, rulesHold } from '../src/preact/index.ts';
 import type { RuleOp } from '../src/preact/index.ts';
 
 const STATIONS = ['Frame', 'Drivetrain', 'Body', 'Paint', 'Wheels'];

@@ -4,12 +4,13 @@
 // only, its icon part of its line. The table of the pages has Choose icon… at the top of each column's menu, opening the
 // picker under the column's head; the head draws the icon chosen in place of its kind's mark, and Remove puts it back.
 
+import { TableViews } from './pageviews.tsx';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { OutlineNode, OutlineSource } from '../src/core/outline.ts';
 import type { View } from '../src/core/views.ts';
 import type { Field, Row, TableSource } from '../src/core/windowed.ts';
-import { GLYPH_NAMES, IconFace, IconPicker, Outline, TableViews } from '../src/preact/index.ts';
+import { GLYPH_NAMES, IconFace, IconPicker, Outline } from '../src/preact/index.ts';
 
 const ICONS = GLYPH_NAMES.map((name) => ({ name }));
 const PAGES: Row[] = [

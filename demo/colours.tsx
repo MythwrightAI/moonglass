@@ -2,11 +2,11 @@
 // whose own rules colour one cell (a stage that is paid, a total over 100) and a whole row (an order returned), as a table,
 // cards, a list and a month; under, the same orders coloured by the app's own answer, with no rules of the view's.
 
+import { TableViews } from './pageviews.tsx';
 import { useMemo } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { ColourRule, Tint, View } from '../src/preact/index.ts';
 import type { Row, TableSource } from '../src/core/windowed.ts';
-import { TableViews } from '../src/preact/index.ts';
 
 const ORDERS: Row[] = [
   { title: 'Order 1001', stage: 'new', due: '2026-12-20', total: 42 },

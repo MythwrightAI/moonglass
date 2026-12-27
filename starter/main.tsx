@@ -2,6 +2,8 @@
 // every `../src/` below to `../moonglass/src/` (and `../starter/` in the build to your folder). What is wired:
 //
 // - the registries and the standard dock: a rail, an outliner, a viewport, an inspector, a bottom panel;
+// - the browser keeps the dock under LAYOUT_KEY (change it to a name of your own when copying this folder).
+//   To bring closed panels back at their starting sizes, run Reset the layout from Ctrl+K.
 // - one selection followed by the outliner, the viewport, the inspector and the table;
 // - the viewport on the frame scheduler, navigable with the keys and gestures every surface has (zoom, pan, fit,
 //   drag what is selected, nudge it with the arrows, Esc to call a drag off);
@@ -17,7 +19,8 @@ import { render } from 'preact';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Surface } from '../src/core/app.ts';
 import { SimClock } from '../src/core/clock.ts';
-import { dock, group, split } from '../src/core/dock.ts';
+import { keptStore } from '../src/core/kept.ts';
+import { dock, group, split, views, type Dock, type DockNode } from '../src/core/dock.ts';
 import { fitBox, panBy, toContent, zoomAbout } from '../src/core/navigate.ts';
 import type { View2D } from '../src/core/navigate.ts';
 import { propertyGrid } from '../src/core/props.ts';
@@ -44,7 +47,41 @@ const itemOf = (pick: string | null) => (pick ? items.find((one) => one.id === i
 let ticks = 0;
 
 // The app, and its dock: rail beside it, outliner left, viewport middle, inspector right, table below.
-const app = new MoonGlass(dock(split('s-left', 'row', { firstPx: 220 }, group('left', ['outliner']), split('s-right', 'row', { secondPx: 280 }, split('s-bottom', 'column', { secondPx: 200 }, group('main', ['viewport']), group('bottom', ['items'])), group('right', ['inspector'])))));
+const LAYOUT_KEY = 'moonglass-starter-layout';
+const storage = keptStore();
+const startLayout = () => dock(split('s-left', 'row', { firstPx: 220 }, group('left', ['outliner']), split('s-right', 'row', { secondPx: 280 }, split('s-bottom', 'column', { secondPx: 200 }, group('main', ['viewport']), group('bottom', ['items'])), group('right', ['inspector']))));
+
+// A saved layout must account for every panel exactly once, open or closed. A panel of yours that startLayout() leaves
+// out has to be named in `panels` below, or the layout is begun anew at each reload once it has been opened.
+function savedLayout(): Dock | null {
+  try {
+    const kept = JSON.parse(storage.read(LAYOUT_KEY) ?? 'null') as Dock | null;
+    if (!kept || !Number.isSafeInteger(kept.next) || kept.next < 1 || !Array.isArray(kept.closed)) return null;
+    const panels = views(startLayout().root);
+    const valid = (node: DockNode): boolean => {
+      if (!node || typeof node.id !== 'string') return false;
+      if (node.kind === 'group') {
+        return Array.isArray(node.tabs) && node.tabs.every(id => panels.includes(id)) &&
+          (node.tabs.length ? node.active !== null && node.tabs.includes(node.active) : node.active === null) &&
+          (node.shown === undefined || (Array.isArray(node.shown) && node.shown.every(id => node.tabs.includes(id))));
+      }
+      if (node.kind !== 'split' || !['row', 'column'].includes(node.dir)) return false;
+      const size = node.sizing;
+      const amount = 'ratio' in size ? size.ratio : 'firstPx' in size ? size.firstPx : size.secondPx;
+      return Number.isFinite(amount) && amount >= 0 && (!('ratio' in size) || amount <= 1) && valid(node.first) && valid(node.second);
+    };
+    if (!valid(kept.root) || (kept.places !== undefined && !valid(kept.places))) return null;
+    if (!kept.closed.every(one => typeof one.group === 'string' && Number.isInteger(one.index) && one.index >= 0)) return null;
+    const ids = [...views(kept.root), ...kept.closed.map(one => one.view)];
+    return ids.length === panels.length && panels.every(id => ids.includes(id)) ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+const app = new MoonGlass(savedLayout() ?? startLayout());
+app.listen(() => storage.write(LAYOUT_KEY, JSON.stringify(app.dock)));
+app.commands.add({ id: 'layout.reset', name: 'Reset the layout', paletteOnly: true, run: () => app.setDock(startLayout) });
 const clock = new SimClock(
   (steps) => {
     ticks += steps;

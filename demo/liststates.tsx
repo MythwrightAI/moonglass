@@ -2,6 +2,7 @@
 // once, so that what stands in each one's place is seen beside the others. Held back they show faint lines the size of what
 // is coming; Empty is said only once it is known; refused, why not, with Try again, which holds them back and then fills them.
 
+import { TableViews } from './pageviews.tsx';
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { BoardCard, BoardSource } from '../src/core/board.ts';
@@ -11,7 +12,7 @@ import type { MessageSource } from '../src/core/messages.ts';
 import type { OutlineSource } from '../src/core/outline.ts';
 import type { Stands } from '../src/core/stands.ts';
 import type { TableSource } from '../src/core/windowed.ts';
-import { Board, InboxLines, LogView, MessageList, openMenuOf, Outline, Segmented, TableView, TableViews, useHeard } from '../src/preact/index.ts';
+import { Board, InboxLines, LogView, MessageList, openMenuOf, Outline, Segmented, TableView, useHeard } from '../src/preact/index.ts';
 
 const STATES = ['held', 'here', 'empty', 'refused'] as const;
 type State = (typeof STATES)[number];

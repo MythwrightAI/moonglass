@@ -3,10 +3,11 @@
 // beside it, days in words, totals in the words' letters from the left; a column put in at the left or the right of another
 // from its menu.
 
+import { TableViews } from './pageviews.tsx';
 import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Cell, Field, Row, TableSource } from '../src/core/windowed.ts';
-import { Inspector, PageHead, TableViews } from '../src/preact/index.ts';
+import { Inspector, PageHead } from '../src/preact/index.ts';
 
 const STAGES = ['new', 'paid', 'sent', 'returned'];
 const FIRST: Row[] = [

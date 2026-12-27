@@ -2,10 +2,11 @@
 // cards 96 px tall at least and 220 wide, 20 px from the page's edges and 12 apart, with no Titled by over them; its
 // month placed by the moment each note was made (a time field), with no Placed by and no Month, Week and Day.
 
+import { TableViews } from './pageviews.tsx';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { TableSource } from '../src/core/windowed.ts';
-import { PageHead, TableViews } from '../src/preact/index.ts';
+import { PageHead } from '../src/preact/index.ts';
 
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 15).getTime();
 

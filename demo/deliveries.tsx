@@ -2,10 +2,10 @@
 // a day's, a month's, or a table. A delivery is moved by a drag or by Alt and the arrows; the yard refuses a Sunday in
 // a sentence, as a server would. Alt+V opens it.
 
+import { TableViews } from './pageviews.tsx';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { Row, TableSource } from '../src/core/windowed.ts';
-import { TableViews } from '../src/preact/index.ts';
 import { DEALERS } from './data.ts';
 
 const MODELS = ['Coupe GT', 'Van L2', 'Estate', 'Hatch E', 'Roadster'];

@@ -5,11 +5,12 @@
 // by the column's mark and its name, renamed in place, over what it is for. Beside them a page list's pencil and bin,
 // the bin not to be pressed while one page is left, saying why, and the bar's moon or sun (gaps 164 and 165).
 
+import { TableViews } from './pageviews.tsx';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { Field, TableSource } from '../src/core/windowed.ts';
 import { useEffect, useState } from 'preact/hooks';
-import { IconButton, openMenuOf, TableViews } from '../src/preact/index.ts';
+import { IconButton, openMenuOf } from '../src/preact/index.ts';
 
 const PARTS = [
   { name: 'Door panel', station: 'Body', count: 24 },
