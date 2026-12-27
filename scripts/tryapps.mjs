@@ -4,7 +4,7 @@ import { lstatSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFil
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep, isAbsolute } from 'node:path';
 import { parseArgs } from 'node:util';
-import { leftOf, look } from './update.mjs';
+import { leftOf, look, workLeft } from './update.mjs';
 
 const newest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version;
 const today = new Date().toISOString().slice(0, 10);
@@ -23,6 +23,10 @@ async function check(folder, current) {
       result.faults = said.newFaults;
       const left = leftOf(said, { keepMarks: true });
       result.left = left.length;
+      if (!json) {
+        const { remaining, decisions } = workLeft(said);
+        result.summary = remaining + '. ' + decisions;
+      }
       result.going = said.changes.filter(one => one.kind === 'going');
       if (current) {
         const app = resolve(folder);
@@ -119,7 +123,7 @@ function report(run) {
         const fresh = run.new.filter(one => !one.type && one.app === resolve(app.folder)).length;
         summary.push(count(app.faults.length - fresh, 'standing fault'));
       }
-      summary.push(count(app.left, 'place') + ' left', 'going: ' + (going || 'none'));
+      summary.push(app.summary, 'going: ' + (going || 'none'));
     } else summary.push('version and work unknown');
     summary.push(`${app.unsettled.length} unsettled`);
     console.log(summary.join('  '));

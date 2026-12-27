@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.384.0 (2026-12-27)
+
+- The update command checks generated apps with their bench types from each version. Both summaries show how many places each set of choices covers (moonglass-361).
+
 ## 0.383.0 (2026-12-27)
 
 - With `hollow: true`, diagram nodes have a dashed outline and no fill. Give `hollow` words such as `'nobody in it'` to have the diagram read those roles together under that description.

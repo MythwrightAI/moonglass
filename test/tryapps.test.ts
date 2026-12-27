@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
@@ -60,30 +61,54 @@ for (const passed of [false, true]) test('going through the last day, commit alr
 
 test('try three apps, remove open in a copy, move the fault and restore it', () => {
   mkdirSync(join(root, 'test/out'), { recursive: true });
-  const kit = mkdtempSync(join(root, 'test/out/try-'));
+  const parent = mkdtempSync(join(root, 'test/out/try-'));
+  const kit = join(parent, 'moonglass');
   try {
     for (const file of ['scripts', 'src', 'updates', 'package.json']) cpSync(join(root, file), join(kit, file), { recursive: true });
     symlinkSync(join(root, 'node_modules'), join(kit, 'node_modules'), 'dir');
-    for (const [folder, template] of [['starter', 'starter'], ['first', 'scripts/panel/app']] as const) {
-      mkdirSync(join(kit, folder));
-      for (const file of readdirSync(join(root, template)).filter(name => /\.tsx?$/.test(name)))
-        writeFileSync(join(kit, folder, file), read(template + '/' + file).replace('__KIT__/scripts/bench/state.ts', './state.ts').replaceAll('__KIT__/src/', 'moonglass/').replaceAll('../src/', 'moonglass/'));
+    mkdirSync(join(kit, 'starter'));
+    for (const file of readdirSync(join(root, 'starter')).filter(name => /\.tsx?$/.test(name)))
+      writeFileSync(join(kit, 'starter', file), read('starter/' + file).replaceAll('../src/', 'moonglass/'));
+    execFileSync(process.execPath, ['scripts/panel.mjs', 'new', 'stock-room', '--app', '--to', '../first'], { cwd: kit });
+    for (const folder of ['starter', '../first']) {
       writeFileSync(join(kit, folder, 'tsconfig.json'), read('updates/kept/tsconfig.json'));
-      writeFileSync(join(kit, folder, 'checked-with.toml'), pin);
+      writeFileSync(join(kit, folder, 'checked-with.toml'), pin + (folder === 'starter' ? '' : 'at = "../moonglass"\n'));
     }
     const run = (...args: string[]) => {
       const result = spawnSync(process.execPath, ['scripts/tryapps.mjs', '--json', ...args], { cwd: kit, encoding: 'utf8' });
       assert.ok(result.stdout, result.stderr);
       return { status: result.status, ...JSON.parse(result.stdout) };
     };
-    writeFileSync(join(kit, 'first/state.ts'), read('scripts/bench/state.ts').replace('../../src/', 'moonglass/'));
     const original = readFileSync(join(kit, 'starter/main.tsx'), 'utf8');
-    const apps = run('starter', 'first', 'updates/kept');
+    const apps = run('starter', '../first', 'updates/kept');
     assert.equal(apps.status, 1, JSON.stringify(apps.apps.map((app: { unsettled: string[] }) => app.unsettled)));
     assert.equal(apps.apps.length, 3);
     assert.ok(apps.apps[2].faults.some((fault: { version: string }) => fault.version));
     assert.equal(run('starter', '--last', 'starter/history').status, 2);
     ownNotesOnly(kit);
+    const first = join(parent, 'first');
+    const check = () => spawnSync(process.execPath, ['scripts/update.mjs', first], { cwd: kit, encoding: 'utf8' });
+    writeFileSync(join(kit, 'updates/0.363.0.json'), JSON.stringify({
+      version: '0.363.0', changes: [{ ...going, kind: 'choice', typescript: { find: { whole: true } } }],
+    }));
+    const record = join(first, 'checked-with.toml');
+    assert.equal(check().status, 1);
+    writeFileSync(record, pin + 'at = "../moonglass"\n[settled]\n"closing" = "the new"');
+    const clean = check();
+    assert.equal(clean.status, 0, clean.stdout);
+    const states = join(first, 'states.ts');
+    const originalStates = readFileSync(states, 'utf8');
+    writeFileSync(states, originalStates + '\nconst wrong: number = "text";');
+    const brokenState = check();
+    assert.equal(brokenState.status, 2);
+    assert.match(brokenState.stdout, /1 faults.*states.ts:/);
+    writeFileSync(states, originalStates);
+    ownNotesOnly(kit);
+    // Before the bench existed, the historical compile must still lack its types.
+    writeFileSync(join(first, 'checked-with.toml'), 'commit = "abca0ac"\nmoonglass = "0.202.0"\nat = "../moonglass"');
+    const old = spawnSync(process.execPath, ['scripts/update.mjs', first, '--write'], { cwd: kit, encoding: 'utf8' });
+    assert.equal(old.status, 2);
+    assert.match(old.stdout, /old compile failed at states.ts:.*TS2307.*bench\/state/);
     const tree = 'src/preact/tree.tsx';
     writeFileSync(join(kit, tree), read(tree).replace('open?: readonly string[];', ''));
     const again = () => run('missing', 'starter', '--last', 'last.json');
@@ -105,7 +130,7 @@ test('try three apps, remove open in a copy, move the fault and restore it', () 
     writeFileSync(join(kit, tree), read(tree));
     assert.equal(again().gone.length, 1);
   } finally {
-    rmSync(kit, { recursive: true, force: true });
+    rmSync(parent, { recursive: true, force: true });
   }
 });
 
@@ -177,4 +202,34 @@ test('history errors name the file and give a remedy', t => {
     assert.match(JSON.parse(run('--json')).error, /last.json.*restore|last.json.*choose/i);
     assert.equal(readFileSync(join(kit, 'last.json'), 'utf8'), text);
   }
+});
+
+test('a trial follows imports inside the kit alone and leaves its faults there', async t => {
+  const { kit } = smallApp();
+  t.after(() => rmSync(kit, { recursive: true, force: true }));
+  const local = await import(pathToFileURL(join(kit, 'scripts/update.mjs')).href);
+  const lines = new Map([['checked-with.toml', pin], ['tsconfig.json', read('updates/kept/tsconfig.json')],
+    ['main.ts', "import { value } from './moonglass/tools/start.ts'; const n: number = value;"]]);
+  mkdirSync(join(kit, 'tools'));
+  writeFileSync(join(kit, 'tools/start.ts'), "export { value } from './next.ts'; const bad: number = false;");
+  writeFileSync(join(kit, 'tools/next.ts'), 'export const value = "text";');
+  const outside = join(kit, '../outside-' + process.pid + '.ts');
+  writeFileSync(outside, 'export const value = 1;');
+  t.after(() => rmSync(outside));
+  symlinkSync(outside, join(kit, 'tools/link.ts'));
+  const trial = { now: { met: false, said: [] as { code: string }[] } };
+  const look = () => local.look(kit, { lines, updates: [], trial });
+  await look();
+  assert.equal(trial.now.met, true);
+  assert.deepEqual(trial.now.said.map(one => one.code), ['TS2322']);
+  lines.set('main.ts', `import { value } from './moonglass/../outside-${process.pid}.ts'; import { value as v } from './moonglass/tools/link.ts';`);
+  await look();
+  assert.deepEqual(trial.now.said.map(one => one.code), ['TS2307', 'TS2307']);
+  await assert.rejects(local.typed(kit, lines, 'moonglass', new Map([['../overwrite.ts', '']])), /Outside/);
+});
+
+test('the write summary and foot count choices and their uses alike', () => {
+  const said = { written: [], unsettled: [], changes: [{ id: 'one', kind: 'choice', places: [{}, {}] }] };
+  assert.equal(update.leftOf(said).length, 2);
+  assert.equal(update.report(said).match(/1 choice, at 2 places/g)?.length, 2);
 });

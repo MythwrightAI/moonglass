@@ -23,10 +23,7 @@ commit = "602a39e"
 at = "../moonglass"
 ```
 
-First check that the app types on its own. The temporary checks copy moon glass’s `src/` only.
-If the first app imports `scripts/bench/state.ts` from moon glass, even a working app can report old faults.
-For the trial, copy that type file into the app, adjust its import of `src/core/app.ts` and point `states.ts`
-at the local file. Repeat the check. Keep the original bench check in the real app.
+First check that the app types on its own.
 
 Read the version list in order within each section. Later notes can refine earlier ones. For example, 0.347.0
 allows space for arrow labels, 0.351.0 says where they sit and 0.379.1 describes how the drawing fits.
@@ -83,8 +80,8 @@ For example, these lines go after the version, commit and location in the app’
 "layout-group-settings app/trial.tsx 5d9f9af2" = "The saved layout reopened with its settings"
 ```
 
-These entries record decisions. Make any changes to keep old behaviour yourself. JSON `left` can count several
-uses of one choice where the text summary counts one decision. Run the app check again against the old record
+These entries record decisions. Make any changes to keep old behaviour yourself. JSON `left` counts each use of a choice.
+The text shows both the number of choices and how many places they cover. Run the app check again against the old record
 until it exits 0. Then set both `moonglass` and `commit` to the version and commit you tested. Run once more
 without `--from` to check the record.
 

@@ -23,7 +23,7 @@
 
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { MODULES, sourceOf } from './options.mjs';
@@ -93,13 +93,64 @@ function safePlace(path) {
   return path.trim() === path && !/[\\:\0]/.test(path) && path.split('/').every((part) => part && !['.', '..', 'node_modules'].includes(part));
 }
 
+function* importsOf(text) {
+  for (const match of text.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)['"](\.{1,2}\/[^'"\n]+)['"]/g)) yield match[1];
+}
+
+// Only the update trial adds the kit files named from outside src. Never use
+// a working copy to fill a gap in an older tree, or follow a symbolic link.
+function extraFile(commit, path) {
+  if (commit) {
+    const entry = git(['ls-tree', '-z', '--full-tree', commit, '--', ':(literal)' + path]);
+    const blob = /^100[0-7]{3} blob ([0-9a-f]+)/.exec(entry);
+    return blob ? git(['cat-file', 'blob', blob[1]]) : undefined;
+  }
+  let file = join(import.meta.dirname, '..');
+  const parts = path.split('/');
+  for (const [index, part] of parts.entries()) {
+    file = join(file, part);
+    const info = lstatSync(file, { throwIfNoEntry: false });
+    if (index === parts.length - 1) return info?.isFile() ? readFileSync(file, 'utf8') : undefined;
+    if (!info?.isDirectory()) return;
+  }
+}
+
+function trialSource(commit, files, place) {
+  const source = sourceOf(commit);
+  const app = resolve('trial', 'app');
+  const kit = resolve(app, place);
+  const seen = new Set();
+  function follow(file, text) {
+    if (!CODE.test(file)) return;
+    for (const name of importsOf(text)) {
+      const target = resolve(dirname(file), name);
+      if (!target.startsWith(kit + sep)) continue;
+      const path = relative(kit, target).split(sep).join('/');
+      if (path.startsWith('src/') || /[\\:\0]/.test(path) || path.split('/').some(part => LEFT_OUT.includes(part))) continue;
+      for (const suffix of ['', '.ts', '.tsx', '/index.ts', '/index.tsx']) {
+        const key = path + suffix;
+        if (source.has(key)) break;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const extra = extraFile(commit, key);
+        if (extra === undefined) continue;
+        source.set(key, extra);
+        follow(join(kit, key), extra);
+        break;
+      }
+    }
+  }
+  for (const [file, text] of files) follow(resolve(app, file), text);
+  return source;
+}
+
 function placeOf(record, files) {
   const chosen = record.at ?? /"moonglass\/\*"\s*:\s*\[\s*"([^"]*)\/src\/\*"/.exec(files.get('tsconfig.json') ?? '')?.[1];
   if (chosen !== undefined) return chosen.replace(/^\.\//, '').replace(/\/$/, '');
   for (const [file, text] of files) {
     if (!CODE.test(file)) continue;
-    for (const match of text.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)['"](\.{1,2}\/[^'"\n]+)['"]/g)) {
-      if (join(dirname(file), match[1]).startsWith(join('..', 'moonglass', 'src') + sep)) return '../moonglass';
+    for (const path of importsOf(text)) {
+      if (join(dirname(file), path).startsWith(join('..', 'moonglass') + sep)) return '../moonglass';
     }
   }
   return null;
@@ -110,16 +161,16 @@ export async function typed(app, files, place, source) {
   if (!safePlace(place)) throw new Error('Choose a folder inside the app or ../moonglass.');
   const parent = mkdtempSync(join(tmpdir(), 'moonglass-update-'));
   const folder = join(parent, 'app');
-  const kit = join(folder, place, 'src') + sep;
-  const put = (path, text) => {
-    const file = resolve(folder, path);
-    if (!file.startsWith(folder + sep) && !file.startsWith(kit)) throw new Error(`Outside the compile folder: ${path}`);
+  const kit = join(folder, place) + sep;
+  const put = (base, path, text) => {
+    const file = resolve(base, path);
+    if (!file.startsWith(base)) throw new Error(`Outside the compile folder: ${path}`);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
   };
   try {
-    for (const [path, text] of files) put(path, text);
-    for (const [path, text] of source) put(join(place, path), text);
+    for (const [path, text] of files) put(folder + sep, path, text);
+    for (const [path, text] of source) put(kit, path, text);
     // Keep explicit ./node_modules paths working as well as bare imports in both trees.
     const modules = existsSync(join(app, 'node_modules')) ? resolve(app, 'node_modules') : resolve(MODULES);
     symlinkSync(modules, join(folder, 'node_modules'));
@@ -330,7 +381,7 @@ export async function look(folder, { today = new Date().toISOString().slice(0, 1
   }
   for (const one of way) if (understood(one)) unsettled.push(`${one.id} (${one.version}) is not understood: ${understood(one)}`);
   const changes = way.filter((one) => !understood(one));
-  const source = sourceOf(to);
+  const source = trialSource(to, files, place);
   const read = (file) => {
     if (!source.has(file)) throw new Error(`${file} is not there`);
     return source.get(file);
@@ -350,7 +401,7 @@ export async function look(folder, { today = new Date().toISOString().slice(0, 1
     }
   }
   const asks = changes.filter((one) => !mended || mended.has(one.id)).flatMap((change) => asksOf(change.typescript).map((find) => ({ change, find })));
-  const [was, now, ...answers] = await eachOf([mended || baseline ? null : sourceOf(record.commit), source, ...asks], async (one) => {
+  const [was, now, ...answers] = await eachOf([mended || baseline ? null : trialSource(record.commit, files, place), source, ...asks], async (one) => {
     // Lines for the new one are not typed with the old.
     if (one === null) return baseline ?? { met: true, said: [] };
     try {
@@ -361,7 +412,7 @@ export async function look(folder, { today = new Date().toISOString().slice(0, 1
     }
   });
   if (was.failed || now.failed) return not(was.failed ?? now.failed);
-  if (!now.met) unsettled.push(`None of its files took moon glass from ${place}/src, so nothing was asked of the new one`);
+  if (!now.met) unsettled.push(`None of its files took moon glass from ${place}, so nothing was asked of the new one`);
   if (trial) Object.assign(trial, { files, was, now, edits: [] });
 
   const before = new Set(was.said.map(keyOf));
@@ -516,13 +567,26 @@ export const leftOf = ({ changes }, { keepMarks = false } = {}) =>
     .filter((one) => !one.over && one.kind !== 'looks' && (one.kind !== 'going' || one.overdue))
     .flatMap((one) => (one.whole ? (one.kind === 'choice' && one.settled === undefined ? [{ id: one.id, mark: one.id, who: 'person', whole: true }] : []) : one.places.filter((each) => each.settled === undefined).map((each) => ({ ...each, id: one.id, mark: !keepMarks && one.kind === 'choice' ? one.id : each.mark }))));
 
+// Keep the per-use marks for history. A person can settle several uses with one choice.
+export function workLeft(said) {
+  const left = leftOf(said);
+  const choices = new Set(left.filter((one) => one.mark === one.id).map((one) => one.id));
+  const places = left.filter((one) => !choices.has(one.id));
+  const uses = left.length - places.length;
+  const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+  const remaining = count(places.length, 'place') + ' left';
+  const decisions = count(choices.size, 'choice') + ', at ' + count(uses, 'place');
+  return { choices, places, remaining, decisions };
+}
+
 /** A look-through for a person to read. */
 export function report(said) {
   if (!said.from && said.unsettled.length) return said.unsettled.join('\n') + '\nThe remaining work is unknown.';
   const out = [];
+  const { choices, places: places_, remaining, decisions } = workLeft(said);
   if (said.written) {
     for (const one of said.written) out.push(`${one.file}:${one.line}  ${one.before} → ${one.after}`);
-    out.push(`${said.written.length} changes written. ${leftOf(said).length} left for a person.`, '');
+    out.push(`${said.written.length} changes written. ${remaining}. ${decisions}.`, '');
     if (said.faults?.length) out.push('Existing faults:', ...said.faults.map(describe), '');
   }
   const places = (one) => one.places.map((each) => `      ${each.file}:${each.line}  ${each.settled !== undefined ? `settled: ${each.settled}` : each.who === 'line' ? 'the line below, then somebody looks' : `for a person${each.why ? `: ${each.why}` : ''}`}`);
@@ -543,13 +607,10 @@ export function report(said) {
   const over = said.changes.filter((one) => one.over);
   if (over.length) out.push(...over.map((one) => `Withdrawn since: ${one.says} ${one.over}`), '');
   if (said.unsettled.length) out.push('Unsettled, so this cannot be said to be all:', ...said.unsettled.map((one) => `  ${one}`), '');
-  const left = leftOf(said);
-  const choices = new Set(left.filter((one) => one.mark === one.id).map((one) => one.id));
-  const places_ = left.filter((one) => !choices.has(one.id));
   const overdue = new Set(there.filter(one => one.overdue).map(one => one.id));
   const offered = places_.find(one => !overdue.has(one.id));
   if (offered || choices.size) out.push('What somebody has looked at is settled in checked-with.toml, under [settled]; --json has every place\'s own words:', ...(offered ? [`  "${offered.mark}" = "why it is right"`] : []), ...(choices.size ? [`  "${[...choices][0]}" = "the new"`] : []), '');
-  out.push(`${places_.length} place${places_.length === 1 ? '' : 's'} left: ${places_.filter((one) => one.who === 'line').length} with a line to add and look at, ${places_.filter((one) => one.who === 'person').length} for a person. ${choices.size} choice${choices.size === 1 ? '' : 's'} left.${said.unsettled.length ? ` ${said.unsettled.length} thing${said.unsettled.length === 1 ? '' : 's'} unsettled.` : ''}`);
+  out.push(`${remaining}: ${places_.filter((one) => one.who === 'line').length} with a line to add and look at, ${places_.filter((one) => one.who === 'person').length} for a person. ${decisions}.${said.unsettled.length ? ` ${said.unsettled.length} thing${said.unsettled.length === 1 ? '' : 's'} unsettled.` : ''}`);
   if (said.written?.length) {
     const { version } = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8'));
     out.push(`Update the app’s copy or pin of moon glass to ${version} before running the type check. A moved import can fail against the old version.`);
