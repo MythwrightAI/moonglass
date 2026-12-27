@@ -42,7 +42,8 @@ try {
   const settled = () => page.waitForFunction((diff) => {
     const all = [...document.querySelectorAll(`${diff} .mg-diff-row`)].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
     return all.every((one, at) => {
-      const last = [...one.querySelectorAll('.mg-diff-under')].at(-1) ?? one;
+      let last = one;
+      while (last.nextElementSibling?.matches('.mg-diff-thread')) last = last.nextElementSibling;
       return at + 1 === all.length || all[at + 1].getBoundingClientRect().top >= last.getBoundingClientRect().bottom - 1;
     });
   }, diff, { timeout: 3000 }).then(() => true, () => false);
@@ -52,9 +53,9 @@ try {
     const root = document.querySelector(`${diff} .mg-diff-rows`);
     const one = document.querySelector(key);
     const box = one.querySelector('.mg-diff-under-box').getBoundingClientRect();
-    const row = one.closest('.mg-diff-row').getBoundingClientRect();
+    const row = one.parentElement.previousElementSibling.getBoundingClientRect();
     const next = [...root.querySelectorAll('.mg-diff-row')].map((each) => each.getBoundingClientRect().top).filter((top) => top > row.top + 1).sort((a, b) => a - b)[0];
-    const note = one.closest('.mg-diff-row').querySelector('.mg-diff-note');
+    const note = one.parentElement.previousElementSibling.querySelector('.mg-diff-note');
     return { inset: box.left - root.getBoundingClientRect().left - 1, over: box.top - one.getBoundingClientRect().top, below: next - box.bottom, end: root.getBoundingClientRect().left + 1 + root.clientWidth - box.right, note: note?.getAttribute('aria-label'), dot: note && note.getBoundingClientRect().right < row.left + 60, folds: root.querySelectorAll('.mg-diff-fold').length };
   }, [diff, under('newer:27')]);
   said(clear && near(laid.inset, 44) && near(laid.over, 8) && near(laid.below, 10, 1) && near(laid.end, 13), `a thread stands ${laid.inset} px in, ${laid.over} under its line and ${laid.below.toFixed(1)} over the next, ${laid.end} from the end`);
@@ -94,7 +95,7 @@ try {
   await page.waitForFunction((key) => document.activeElement === document.querySelector(`${key} textarea`), under('newer:30'), { timeout: 3000 }).catch(() => {});
   await page.keyboard.type('Held where?');
   await page.keyboard.press('Control+Enter');
-  await page.waitForFunction((key) => document.querySelector(`${key}`)?.textContent.includes('Held where?') && document.querySelector(key).closest('.mg-diff-row').querySelector('.mg-diff-note'), under('newer:30'), { timeout: 3000 }).catch(() => {});
+  await page.waitForFunction((key) => document.querySelector(`${key}`)?.textContent.includes('Held where?') && document.querySelector(key).parentElement.previousElementSibling.querySelector('.mg-diff-note'), under('newer:30'), { timeout: 3000 }).catch(() => {});
   said((await page.locator(`${under('newer:30')} .mg-reply-words:has-text("Held where?")`).count()) === 1 && (await status()).includes('1 comment'), `said, it stands under its line, which has its dot (${await status()})`);
   const onLines = () => page.waitForFunction((rows) => document.activeElement === document.querySelector(rows), rows, { timeout: 3000 }).then(() => true, () => false);
   said(await onLines(), 'once it is said the keyboard is on the lines again');
@@ -122,7 +123,7 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
   // The picture stands by line 27, 384 px down, whatever was said under the lines after it.
   await page.evaluate(([diff, key]) => {
-    const row = document.querySelector(key).closest('.mg-diff-row').getBoundingClientRect();
+    const row = document.querySelector(key).parentElement.previousElementSibling.getBoundingClientRect();
     document.querySelector(`${diff} .mg-diff-rows`).scrollTop += Math.round(row.top - Math.floor(document.querySelector(diff).getBoundingClientRect().top) - 384);
   }, [diff, under('newer:27')]);
   await viewOpened(page);
@@ -166,11 +167,12 @@ try {
     for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
   });
   const fit = () => draft.evaluate(box => {
-    const row = box.closest('.mg-diff-row');
+    const thread = box.closest('.mg-diff-thread');
+    const row = thread.previousElementSibling;
     const line = row.firstElementChild;
-    const next = row.nextElementSibling;
+    const next = thread.nextElementSibling;
     return line.offsetHeight >= 60 && box.getBoundingClientRect().top >= line.getBoundingClientRect().bottom &&
-      next && Math.abs(next.getBoundingClientRect().top - row.getBoundingClientRect().bottom) < 1;
+      next && Math.abs(next.getBoundingClientRect().top - thread.getBoundingClientRect().bottom) < 1;
   });
   await draft.fill('Keep my draft');
   await frames();
@@ -181,7 +183,7 @@ try {
   await panel.locator('.mg-diff-fold').first().evaluate(button => button.click());
   await frames();
   said(await draft.inputValue() === 'Keep my draft' && await fit(), 'Opening the fold above the thread keeps the draft');
-  const height = await draft.evaluate(el => el.closest('.mg-diff-row').offsetHeight);
+  const height = await draft.evaluate(el => el.closest('.mg-diff-thread').offsetHeight);
   await panel.focus();
   await page.keyboard.press('End');
   await frames();
@@ -194,7 +196,7 @@ try {
     await panel.evaluate(el => el.scrollTop > 4000), 'End shows the whole wrapped last line over 200 lines away');
   await page.keyboard.press('Home');
   await frames();
-  said(await draft.inputValue() === 'Keep my draft' && await draft.evaluate(el => el.closest('.mg-diff-row').offsetHeight) === height,
+  said(await draft.inputValue() === 'Keep my draft' && await draft.evaluate(el => el.closest('.mg-diff-thread').offsetHeight) === height,
     'Returning keeps the draft and its measured height');
   await page.setViewportSize({ width: 1500, height: 1000 });
   await frames();
@@ -221,9 +223,10 @@ try {
     await page.evaluate(layout => window.review(layout, 'scroll'), layout);
     await frames();
     const positions = () => draft.evaluate(el => {
-      const row = el.closest('.mg-diff-row');
+      const thread = el.closest('.mg-diff-thread');
+      const row = thread.previousElementSibling;
       return [row.querySelector('.mg-diff-ink').getBoundingClientRect().left, el.getBoundingClientRect().left,
-        row.nextElementSibling.getBoundingClientRect().top - row.getBoundingClientRect().bottom];
+        thread.nextElementSibling.getBoundingClientRect().top - thread.getBoundingClientRect().bottom];
     });
     const start = await positions();
     await panel.evaluate(el => { el.scrollLeft += 80; });
@@ -237,6 +240,121 @@ try {
     await frames();
     said(before === await panel.evaluate(el => [el.scrollTop, el.scrollLeft].join()), layout + ' keeps navigation keys inside a reply');
   }
+  // The app owns each editor. Remember the actual nodes, including selection and internal scroll.
+  for (const long of ['wrap', 'scroll']) {
+    for (const scenario of ['removed', 'added', 'both', 'unpaired', 'kept', 'reply', 'away', 'arrival']) {
+      await page.evaluate(([long, scenario]) => {
+        const { kit, preact, jsx: { jsx } } = window.moonglassParts;
+        const host = document.querySelector('#review-thread');
+        preact.render(null, host);
+        const prefix = Array.from({ length: 12 }, (_, i) => 'Start ' + i);
+        const suffix = Array.from({ length: 250 }, (_, i) => 'End ' + i);
+        const older = [...prefix, 'Old', 'Gone', ...suffix].join('\n');
+        const newer = [...prefix, 'New '.repeat(100), ...suffix].join('\n');
+        const field = () => jsx('textarea', { style: { height: '56px' } });
+        const thread = jsx(kit.Replies, { label: 'Discussion', look: 'card', onReply: () => {},
+          replies: [1, 2].map(seq => ({ seq, parent: seq === 1 ? null : 1, who: 'Ana', by: 'ana', at: 1, body: 'Question ' + seq })) });
+        const left = { side: 'older', line: 13, under: scenario === 'reply' ? thread : field() };
+        const right = { side: 'newer', line: 13, under: field() };
+        const notes = { added: [right], both: [right, left], unpaired: [{ ...left, line: 14 }],
+          kept: [{ ...right, line: 14 }], arrival: [right] }[scenario] ?? [left];
+        notes.push({ side: 'newer', line: 263, says: 'Last' });
+        window.arrive = incoming => preact.render(jsx(kit.DiffView, { older, newer, long, label: 'Drafts',
+          tall: '400px', notes: incoming ? [...notes, { ...left, under: 'Another comment' }] : notes }), host);
+        window.arrive(false);
+      }, [long, scenario]);
+      if (scenario === 'reply') await panel.locator('.mg-reply-open').first().click();
+      await draft.first().waitFor();
+      await frames();
+      await draft.evaluateAll(boxes => {
+        window.drafts = boxes.map((box, i) => {
+          box.focus();
+          const value = ('Words ' + i + '\n').repeat(30);
+          box.value = value;
+          box.dispatchEvent(new Event('input', { bubbles: true }));
+          box.setSelectionRange(83, 86);
+          box.scrollTop = 160;
+          return { box, value, scroll: box.scrollTop, key: box.closest('[data-under]').dataset.under };
+        });
+      });
+      const kept = () => page.evaluate(() => window.drafts.every(({ box, value, scroll, key }) =>
+        box.isConnected && box.closest('[data-under]').dataset.under === key && box.value === value &&
+        box.selectionStart === 83 && box.selectionEnd === 86 && box.scrollTop === scroll));
+      if (scenario === 'removed') {
+        await panel.locator('.mg-diff-fold').first().evaluate(el => el.click());
+        await frames();
+        said(await kept(), long + ' opening a fold above a removed line keeps its editor');
+      }
+      if (scenario === 'away') {
+        await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        await frames();
+      }
+      for (const layout of ['side', 'one']) {
+        await page.locator('#review-thread [role=radio]').filter({ hasText: layout === 'side' ? 'Side by side' : 'One column' }).click();
+        await frames();
+        const focus = await page.evaluate(() => document.activeElement.matches('#review-thread [role=radio]'));
+        const order = await panel.locator('[data-under]').evaluateAll(nodes => nodes.map(node => node.dataset.under).join());
+        said(focus && await kept() && (scenario !== 'both' || order === 'older:13,newer:13') &&
+          (scenario !== 'away' || await panel.evaluate(el => el.scrollTop > 4000)), [long, scenario, layout, 'keeps the editor and the switch has focus'].join(' '));
+        if (scenario === 'both' && layout === 'side') {
+          await draft.first().focus();
+          await page.keyboard.press('Tab');
+          said(await draft.last().evaluate(box => document.activeElement === box), long + ' Tab goes from the older draft to the newer');
+          await draft.first().evaluate(box => { box.style.height = '120px'; });
+          await frames();
+          said(await panel.evaluate(el => {
+            const [first, second] = el.querySelectorAll('.mg-diff-thread');
+            const next = second.nextElementSibling;
+            return Math.abs(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom) < 1 &&
+              Math.abs(next.getBoundingClientRect().top - second.getBoundingClientRect().bottom) < 1;
+          }), long + ' both threads and the following row stay clear as the first editor grows');
+        }
+        if (scenario === 'arrival' && layout === 'side') {
+          await draft.focus();
+          for (const incoming of [true, false]) {
+            await page.evaluate(incoming => window.arrive(incoming), incoming);
+            await frames();
+            said(await kept() && await draft.evaluate(el => el === document.activeElement), long + ' typing continues as the other comment ' + (incoming ? 'arrives' : 'leaves'));
+          }
+        }
+      }
+    }
+  }
+  // A different comparison keeps the old rule. In a pair the newer number identified
+  // the row, even for a thread on the older side.
+  const replaced = await page.evaluate(() => {
+    const { kit, preact, jsx: { jsx } } = window.moonglassParts;
+    const host = document.querySelector('#review-thread');
+    preact.render(null, host);
+    const show = newer => preact.render(jsx(kit.DiffView, {
+      label: 'Replacement', layout: 'side', older: 'Old\nEnd', newer,
+      notes: [{ side: 'older', line: 1, under: jsx('textarea', {}) }],
+    }), host);
+    show('New\nEnd');
+    const first = host.querySelector('textarea');
+    first.value = 'Question';
+    show('Other\nEnd');
+    const same = first === host.querySelector('textarea') && first.value === 'Question';
+    show('End');
+    return same && first !== host.querySelector('textarea') && host.querySelector('textarea').value === '';
+  });
+  said(replaced, 'Replacing text keeps the draft only while its line and row still match');
+  // A dialog grows as it opens: what is measured while it is drawn smaller is right once it is whole.
+  const grown = await page.evaluate(async () => {
+    const { kit, preact, jsx: { jsx } } = window.moonglassParts;
+    const host = document.querySelector('#review-thread');
+    const frames = async () => { for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); };
+    preact.render(null, host);
+    host.style.transform = 'scale(0.92)';
+    preact.render(jsx(kit.DiffView, { label: 'Growing', older: 'Old\nEnd', newer: 'New\nEnd',
+      notes: [{ side: 'newer', line: 1, under: jsx('div', { style: { height: '200px' } }) }] }), host);
+    await frames();
+    host.style.transform = '';
+    await frames();
+    const thread = host.querySelector('.mg-diff-thread');
+    return thread.nextElementSibling.getBoundingClientRect().top - thread.getBoundingClientRect().bottom;
+  });
+  said(near(grown, 0), `the line after a thread stands at its foot once a dialog has grown (${grown.toFixed(1)} px off)`);
   // Enough replacements for pairing to move the foot by more than a screen.
   await page.evaluate(() => {
     const { kit, preact, jsx } = window.moonglassParts;
@@ -276,7 +394,7 @@ try {
           await frames();
           const [top, bottom, room] = await position();
           const visible = height > room ? Math.abs(top) <= 2 : top >= -2 && bottom <= room + 2;
-          said(visible && (![44, 60].includes(line) || near(start, top, 2)) && (!line || side === 'older' || await draft.inputValue() === 'Hold this'),
+          said(visible && (![44, 60].includes(line) || near(start, top, 2)) && (!line || await draft.inputValue() === 'Hold this'),
             [long, rough ? 'rough' : 'plain', app ? 'app' : 'switch', layout, side, line, 'from', start, 'to', top, bottom, 'in', room].join(' '));
         }
       }

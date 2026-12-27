@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.391.0 (2026-12-27)
+
+- DiffView keeps unsent comments and replies on both lines when switching between One column and Side by side.
+  Each .mg-diff-under now sits in its own .mg-diff-thread beside the row (moonglass-368).
+
 ## 0.390.0 (2026-12-27)
 
 - The update guide skips scroll bars already shipped in 0.342.0, checks late notes and covers pressed lines and folded panels (moonglass-369).

@@ -75,6 +75,7 @@
   overflow-anchor: none;
 }
 
+.mg-diff-thread,
 .mg-diff-row {
   position: absolute;
   left: 0;
@@ -274,7 +275,7 @@
   white-space: normal;
 }
 
-.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space > .mg-diff-row > .mg-diff-under {
+.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space > .mg-diff-thread > .mg-diff-under {
   width: var(--mg-diff-view, 100%);
 }
 

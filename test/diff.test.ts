@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, placesOf, rowKeyOf, sideBySide, steps, wordsOf } from '../src/core/diff.ts';
+import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
 
 const said = (older: string, newer: string) => diffLines(older, newer).map((one) => `${{ same: ' ', removed: '-', added: '+' }[one.kind]}${one.pieces.map((p) => (p.kind === 'same' ? p.text : `[${p.text}]`)).join('')}`);
 
@@ -120,4 +120,25 @@ test('a row is known by what it holds, so it is the same row as a fold above it 
   const keys = (opened: number[]) => foldedLines(lines, 3, new Set(opened)).map(rowKeyOf);
   assert.ok(keys([]).filter((one) => !one.startsWith('fold')).every((one) => keys([0]).includes(one)));
   assert.equal(new Set(keys([0])).size, keys([0]).length);
+});
+
+test('threads follow their own lines, older first in a pair and only once on a kept line', () => {
+  const lines = diffLines('old\ngone\nkept', 'new\nkept');
+  const keys = new Set(['newer:1', 'older:1', 'newer:2']);
+  const left = { side: 'older', line: 1 };
+  const right = { side: 'newer', line: 1 };
+  const kept = { side: 'newer', line: 2 };
+  assert.deepEqual([...threadsByRow(lines, keys)], [[0, [left]], [2, [right]], [3, [kept]]]);
+  assert.deepEqual([...threadsByRow(sideBySide(lines), keys)], [[0, [left, right]], [2, [kept]]]);
+});
+
+test('pairing changes the identity of a draft only when the compared texts also change', () => {
+  const lines = diffLines('old', 'new');
+  const first = threadIdentity(null, lines, lines[0]!);
+  const paired = threadIdentity(first, lines, sideBySide(lines)[0]!);
+  const next = diffLines('old', 'other');
+  const still = threadIdentity(paired, next, sideBySide(next)[0]!);
+  const alone = diffLines('old', '');
+  const reset = threadIdentity(still, alone, alone[0]!);
+  assert.deepEqual([first.revision, paired.revision, still.revision, reset.revision], [0, 0, 0, 1]);
 });

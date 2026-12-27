@@ -14,7 +14,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
-import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide } from '../core/diff.ts';
+import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
@@ -121,6 +121,29 @@ function Side({ line, side, choosing }: { line: DiffLine | null; side: 'older' |
   );
 }
 
+/** The outer box stays as wide as the scroll area so the inner one can stick to its left edge. */
+function Thread({ lines, one, index, place, children }: {
+  lines: readonly DiffLine[];
+  one: DiffLine | Folded | SideRow;
+  index: number;
+  place: DiffPlace;
+  children: ComponentChildren;
+}) {
+  const previous = useRef<ReturnType<typeof threadIdentity> | null>(null);
+  const identity = threadIdentity(previous.current, lines, one);
+  useLayoutEffect(() => { previous.current = identity; });
+  return (
+    <div class="mg-diff-thread" data-index={index}>
+      <div key={identity.revision} class="mg-diff-under" data-under={placeKey(place)} role="group" aria-label={`Line ${place.line}${place.side === 'older' ? ', taken out' : ''}`}>
+        <div class="mg-diff-under-box">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** A row's or a thread's height as it is laid out, in fractions: a dialog that grows as it opens draws it smaller than that. */
+const laidTall = (node: HTMLElement) => parseFloat(getComputedStyle(node).height) || 0;
+
 const NO_NOTES: ReadonlyArray<DiffNote<ComponentChildren>> = [];
 
 /**
@@ -143,17 +166,7 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
   const rows: Array<DiffLine | Folded | SideRow> = useMemo(() => (layout === 'side' ? sideBySide(folded) : folded), [folded, layout]);
   // A note can be just a dot. Only rows with content below the line stay mounted.
   const held = [...said.values()].filter(note => note.under != null && note.under !== false).map(placeKey).sort().join(' ');
-  const unders = useMemo(() => {
-    const map = new Map<number, DiffPlace[]>();
-    if (held) {
-      const keys = new Set(held.split(' '));
-      rows.forEach((one, index) => {
-        const places = placesOf(one).filter(place => keys.has(placeKey(place)));
-        if (places.length) map.set(index, places);
-      });
-    }
-    return map;
-  }, [held, rows]);
+  const unders = useMemo(() => threadsByRow(rows, new Set(held ? held.split(' ') : [])), [held, rows]);
   const changes = useMemo(() => changesIn(rows).map(index => {
     // A pure insertion has no mark on the old line. Its partner follows the run of removals.
     const first = rows[index]!;
@@ -234,14 +247,9 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
   // A reply can grow without rendering its parent. Reuse the normal row measurement pass.
   useLayoutEffect(() => {
     if (!unders.size) return;
-    const watch = new ResizeObserver(entries => {
-      if (entries.some(({ target }) => {
-        const node = target as HTMLElement;
-        return node.offsetHeight && node.offsetHeight !== row + (rooms.get(Number(node.dataset.index)) ?? 0);
-      })) revise(n => n + 1);
-    });
+    const watch = new ResizeObserver(() => revise(n => n + 1));
     for (const node of box.current!.firstElementChild!.children) {
-      if (unders.has(Number((node as HTMLElement).dataset.index))) watch.observe(node);
+      if (node.hasAttribute('data-index')) watch.observe(node);
     }
     return () => watch.disconnect();
   }, [rooms, unders, row]);
@@ -299,17 +307,32 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
       setView(was => was.top === top ? was : { ...was, top });
       anchor.current = null;
     }
-    const drawn = el.firstElementChild!.children;
+    const children = el.firstElementChild!.children;
+    const drawn = unders.size ? el.querySelectorAll<HTMLElement>(':scope > .mg-diff-space > .mg-diff-row') : children;
+    // Read all heights before writing positions. Keep fractional heights until the end of
+    // each row, just as offsetHeight did when the threads were inside it.
+    const positions: [HTMLElement, number][] = [];
     let changed = false;
     for (let k = 0; k < drawn.length; k++) {
       const index = indices[k]!;
-      if (scroll && !unders.has(index)) continue;
-      const height = (drawn[k] as HTMLElement).offsetHeight;
+      const threads = unders.get(index);
+      if (scroll && !threads) continue;
+      let node = drawn[k] as HTMLElement;
+      let height = threads ? laidTall(node) : node.offsetHeight;
+      if (threads) {
+        for (let n = 0; n < threads.length; n++) {
+          node = node.nextElementSibling as HTMLElement;
+          positions.push([node, space.top(index) + height]);
+          height += laidTall(node);
+        }
+        height = Math.round(height);
+      }
       if (!height || height === space.tall(index)) continue;
       if (height === row) rooms.delete(index);
       else rooms.set(index, height - row);
       changed = true;
     }
+    for (const [node, top] of positions) node.style.top = top + 'px';
     if (changed) {
       // Wait for the new spacer height before restoring the partly visible row.
       const index = space.at(el.scrollTop);
@@ -325,7 +348,7 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
       restore.current = null;
       if (index >= 0) {
         const item = drawn[indices.indexOf(index)];
-        const node = keep.thread ? item?.querySelector<HTMLElement>(`[data-under="${keep.key}"]`) : item?.firstElementChild;
+        const node = keep.thread ? el.querySelector<HTMLElement>(`:scope > .mg-diff-space > .mg-diff-thread > [data-under="${keep.key}"]`) : item?.firstElementChild;
         if (node) {
           const rect = node.getBoundingClientRect();
           const offset = keep.thread ? Math.max(0, Math.min(keep.offset, el.clientHeight - rect.height)) : keep.offset;
@@ -482,18 +505,22 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
         within.current = lastThread.current ? (event.target as Element) : null;
       } : undefined} style={{ maxHeight: tall }}>
         <div class="mg-diff-space" style={{ height: `${sight.height}px` }}>
-          {indices.map(index => {
+          {indices.flatMap(index => {
             const one = rows[index]!;
-            return (
-              <div key={review ? rowKeyOf(one.kind === 'pair' && one.right ? one.right : one) : index} data-index={unders.has(index) ? index : undefined} class={`mg-diff-row${index === at ? ' is-at' : ''}`} style={{ top: `${space.top(index)}px` }}>
+            const threads = unders.get(index);
+            const line = (
+              <div key={review ? rowKeyOf(one) : index} data-index={threads ? index : undefined} class={`mg-diff-row${index === at ? ' is-at' : ''}`} style={{ top: `${space.top(index)}px` }}>
                 {draw(one)}
-                {unders.get(index)?.map(place => (
-                  <div key={placeKey(place)} class="mg-diff-under" data-under={placeKey(place)} role="group" aria-label={`Line ${place.line}${place.side === 'older' ? ', taken out' : ''}`}>
-                    <div class="mg-diff-under-box">{said.get(placeKey(place))!.under}</div>
-                  </div>
-                ))}
               </div>
             );
+            // A pair has one row but two independent editors. Keep each beside its row,
+            // keyed only by the line, even when its partner or the other thread changes.
+            if (!threads) return line;
+            return [line, ...threads.map(place => (
+              <Thread key={`thread:${placeKey(place)}`} lines={lines} one={one} index={index} place={place}>
+                {said.get(placeKey(place))!.under}
+              </Thread>
+            ))];
           })}
         </div>
       </div>

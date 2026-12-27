@@ -215,7 +215,31 @@ export function placesOf(row: DiffLine | Folded | SideRow): DiffPlace[] {
   return all.length === 2 && placeKey(all[0]!) === placeKey(all[1]!) ? [all[0]!] : all;
 }
 
-/** A row by what it holds, never its place, so what stands under it is the same while folds open and lines come above it. */
+interface ThreadIdentity {
+  lines: readonly DiffLine[];
+  row: string;
+  revision: number;
+}
+
+/** A layout switch keeps a line's editor. For different texts retain the original row
+ * matching rule: a pair was identified by its newer line where it had one. */
+export function threadIdentity(previous: ThreadIdentity | null, lines: readonly DiffLine[], one: DiffLine | Folded | SideRow): ThreadIdentity {
+  const row = rowKeyOf(one.kind === 'pair' && one.right ? one.right : one);
+  const reset = previous && previous.lines !== lines && previous.row !== row;
+  return { lines, row, revision: (previous?.revision ?? 0) + (reset ? 1 : 0) };
+}
+
+/** Threads in reading order under each row. Only these rows stay drawn outside the window. */
+export function threadsByRow(rows: readonly (DiffLine | Folded | SideRow)[], keys: ReadonlySet<string>): Map<number, DiffPlace[]> {
+  const map = new Map<number, DiffPlace[]>();
+  if (keys.size) rows.forEach((one, index) => {
+    const places = placesOf(one).filter(place => keys.has(placeKey(place)));
+    if (places.length) map.set(index, places);
+  });
+  return map;
+}
+
+/** A row by what it holds, independent of its position as folds open. */
 export const rowKeyOf = (row: DiffLine | Folded | SideRow): string => (row.kind === 'fold' ? `fold:${row.at}` : placesOf(row).map(placeKey).join(' '));
 
 /**

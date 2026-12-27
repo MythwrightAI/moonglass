@@ -1,0 +1,13 @@
+{
+  "version": "0.391.0",
+  "changes": [
+    {
+      "id": "diff-thread-parent",
+      "kind": "choice",
+      "says": "DiffView keeps draft editors mounted when the layout changes. Each .mg-diff-under now lives in a .mg-diff-thread beside its .mg-diff-row.",
+      "decide": "Check selectors and code that look for a thread inside a row. Use data-under on .mg-diff-under to find a thread by side and line.",
+      "kept": ["kept/diff-thread-parent.css"],
+      "typescript": { "find": { "words": ["mg-diff-under"], "in": ["css", "ts", "tsx", "js", "jsx", "mjs"] } }
+    }
+  ]
+}
