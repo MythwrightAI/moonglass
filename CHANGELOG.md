@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.388.0 (2026-12-27)
+
+- In a narrow window, opening a view shows its panel over the middle with the keyboard inside, even on first use. A toggle shows a hidden tab and closes it on the next press Going to an address opens a folded panel too, and a reload leaves it folded (moonglass-365).
+
 ## 0.387.0 (2026-12-27)
 
 - `DiagramView` accepts `actions` to choose which buttons appear below a drawing. Without Open, the drawing itself opens by Enter or Space (moonglass-364).

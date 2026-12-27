@@ -1,0 +1,13 @@
+{
+  "version": "0.388.0",
+  "changes": [
+    {
+      "id": "toggle-hidden-panel",
+      "kind": "choice",
+      "says": "In a narrow window toggleView shows a tab hidden in a side strip. It used to close the tab.",
+      "decide": "Remove a second toggle used to bring a hidden tab back. To close it deliberately, use closeTab.",
+      "kept": ["kept/show-folded-view.ts"],
+      "typescript": { "find": { "words": [".toggleView("], "in": ["ts", "tsx", "js", "jsx", "mjs"] } }
+    }
+  ]
+}

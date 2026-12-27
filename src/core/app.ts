@@ -383,8 +383,20 @@ export class MoonGlass {
   /** The split whose panel put away is shown over the middle just now, or none. */
   shownAway: string | null = null;
 
+  // An address can arrive before the first measurement, and opening can restore a whole missing split.
+  private awaitingPanel: string | null = null;
+
   /** Tell views outside the workbench (the rail in particular) when a resize changes which panels are visible. */
   setAway(away: ReadonlyMap<string, string>): void {
+    const requested = this.awaitingPanel;
+    this.awaitingPanel = null;
+    const split = requested !== null ? away.get(requested) : undefined;
+    if (requested !== null && split !== undefined && split !== this.shownAway) {
+      this.away = away;
+      this.showAway(split);
+      this.focusView(requested);
+      return;
+    }
     const closed = this.shownAway !== null && ![...away.values()].includes(this.shownAway);
     if (!closed && away.size === this.away.size && [...away].every(([view, split]) => this.away.get(view) === split)) return;
     this.away = away;
@@ -394,6 +406,7 @@ export class MoonGlass {
 
   /** Shows a panel put away over the middle (and `view` in it), or none. */
   showAway(split: string | null, view?: string): void {
+    this.awaitingPanel = null;
     this.shownAway = split;
     this.setDock((was) => (view ? activate(was, view) : { ...was }));
   }
@@ -482,9 +495,26 @@ export class MoonGlass {
     const home = this.views.get(id)?.home;
     if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
     else this.setDock(was => unfolded(open(was, id, home, this.starting.places ?? this.starting.root), id));
-    // In a panel put away for want of room, it is shown over the middle.
-    const split = this.away.get(id);
+    this.revealPanel(id, true);
+  }
+
+  private panelOf(holder: Group | null): string | undefined {
+    if (!holder) return;
+    for (const tab of holder.tabs) {
+      const split = this.away.get(tab);
+      if (split !== undefined) return split;
+    }
+  }
+
+  /** Reveal an opened tab even if its panel is a strip. A new tab can use a neighbour's mark. */
+  revealPanel(id: string, focus: boolean): void {
+    const split = this.panelOf(groupOf(this.dock.root, id));
     if (split !== undefined && this.shownAway !== split) this.showAway(split);
+    this.awaitingPanel = split === undefined ? id : null;
+    if (focus || split !== undefined) this.focusView(id);
+  }
+
+  private focusView(id: string): void {
     // Given in the next frame, as the view is drawn, unless the keyboard has gone somewhere chosen since (0056), or is in
     // the view already: a field of it given the keyboard in between (even the one that held it before the view was
     // shown again) keeps it. Given still: the view opens where it stands (its top, or where it was left), never scrolled
@@ -494,7 +524,11 @@ export class MoonGlass {
         const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
         if (view?.contains(document.activeElement)) return null;
         // The first it can take, shown: never one hidden until something else is (a full screen's Exit).
-        return firstShownStop(view, '[tabindex="0"], button');
+        const stop = firstShownStop(view, '[tabindex="0"], button');
+        if (stop || !view?.closest('.mg-part-over')) return stop;
+        // An empty Inspector has no controls. Keep the keyboard in its tab without adding a Tab stop.
+        view.tabIndex = -1;
+        return view;
       },
       { still: true, opened: true },
     );
@@ -508,8 +542,12 @@ export class MoonGlass {
   /** Closes an open view unless it stays or is folded away. Otherwise shows it. */
   toggleView(id: string, into?: string): void {
     const holder = groupOf(this.dock.root, id);
-    if (this.stays(id) || holder?.folded) return this.openView(id);
-    this.setDock(was => holder ? close(was, id) : unfolded(open(was, id, into ?? this.views.get(id)?.home, this.starting.places ?? this.starting.root), id));
+    const split = this.panelOf(holder);
+    const hidden = split !== undefined && (this.shownAway !== split || holder?.active !== id);
+    if (this.stays(id) || holder?.folded || hidden) return this.openView(id);
+    if (holder) return this.setDock(was => close(was, id));
+    this.setDock(was => unfolded(open(was, id, into ?? this.views.get(id)?.home, this.starting.places ?? this.starting.root), id));
+    this.revealPanel(id, false);
   }
 
   /** The commands no key reaches, that are not palette-only: none, where every command is reachable by keyboard. */

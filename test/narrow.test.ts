@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { MoonGlass } from '../src/core/app.ts';
 import { panel } from '../src/core/immediate.ts';
 import assert from 'node:assert/strict';
-import { dock, fold, group, move, resize, split } from '../src/core/dock.ts';
+import { dock, fold, group, groupOf, move, open, resize, split } from '../src/core/dock.ts';
 import { afterMove, laidMiddle, narrowed, sizesOf } from '../src/core/narrow.ts';
 
 const LEASTS = { middle: 360, panel: 200, strip: 34, edge: 8 };
@@ -103,4 +103,76 @@ test('a pull belongs to one layout, even when another has the same split ids and
   const saved = structuredClone(app.dock);
   app.setDock(() => saved);
   assert.notEqual(app.layoutRevision, layout);
+});
+
+function small() {
+  const app = new MoonGlass(dock(ROOT));
+  for (const id of ['tree', 'viewport', 'table', 'line', 'notes', 'steps'])
+    app.views.add({ id, title: id, home: id === 'steps' ? 'tree' : undefined, body: { kind: 'immediate', panel: panel(id, () => {}) } });
+  app.setAway(new Map([['tree', 'left'], ['line', 'right'], ['notes', 'right']]));
+  return app;
+}
+
+test('opening a new tab shows its panel before the strip has its mark', () => {
+  const app = small();
+  app.openView('steps');
+  assert.equal(app.shownAway, 'left');
+  app.setAway(new Map());
+  assert.equal(app.shownAway, null);
+  assert.deepEqual(app.dock, open(dock(ROOT), 'steps', 'tree'));
+});
+
+test('a toggle shows a hidden tab first, then closes it, even before another draw', () => {
+  const app = small();
+  app.toggleView('notes');
+  assert.equal(app.shownAway, 'right');
+  app.toggleView('notes');
+  assert.equal(app.dock.closed[0]?.view, 'notes');
+  app.toggleView('steps');
+  assert.equal(app.shownAway, 'left');
+  app.toggleView('steps');
+  assert.ok(app.dock.closed.some(one => one.view === 'steps'));
+});
+
+test('an address shows a tab in a panel put away', () => {
+  const app = small();
+  app.places.go('/steps');
+  assert.equal(app.shownAway, 'left');
+});
+
+test('a group put back by opening is shown at its first measurement', () => {
+  const app = small();
+  app.openView('tree');
+  app.toggleView('tree');
+  app.setAway(new Map([['line', 'right'], ['notes', 'right']]));
+  app.toggleView('tree');
+  app.setAway(new Map([['tree', 'left'], ['line', 'right'], ['notes', 'right']]));
+  assert.equal(app.shownAway, 'left');
+});
+
+test('a toggle brings an inactive tab forward in the overlay and a staying tab never closes', () => {
+  const app = small();
+  app.views.add({ id: 'fixed', title: 'Fixed', home: 'tree', stays: true, body: { kind: 'immediate', panel: panel('fixed', () => {}) } });
+  app.toggleView('fixed');
+  app.toggleView('tree');
+  assert.equal(app.shownAway, 'left');
+  assert.equal(app.dock.closed.length, 0);
+  app.showAway(null);
+  app.toggleView('fixed');
+  app.toggleView('fixed');
+  assert.equal(app.shownAway, 'left');
+  assert.equal(app.dock.closed.length, 0);
+});
+
+test('going to an address unfolds its panel, and a reload leaves it as the person folded it', () => {
+  const app = new MoonGlass(dock(ROOT));
+  for (const id of ['tree', 'viewport', 'table', 'line', 'notes'])
+    app.views.add({ id, title: id, body: { kind: 'immediate', panel: panel(id, () => {}) } });
+  const folded = () => groupOf(app.dock.root, 'tree')?.folded === true;
+  app.setDock(was => fold(was, groupOf(was.root, 'tree')!.id, true));
+  app.places.go('/tree');
+  assert.equal(folded(), false);
+  app.setDock(was => fold(was, groupOf(was.root, 'tree')!.id, true));
+  app.places.arrived('/tree', null);
+  assert.equal(folded(), true);
 });

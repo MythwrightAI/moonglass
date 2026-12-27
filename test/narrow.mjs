@@ -14,6 +14,32 @@ const pictures = baselines('narrow', said);
 const browser = await launch();
 
 try {
+  for (const [title, key] of [['Steps', 'Alt+y'], ['Workspace', 'Alt+Shift+k'], ['Rail', 'Alt+Shift+y'], ['Pages', 'Alt+s'], ['Inspector', 'Alt+i']]) {
+    const id = title.toLowerCase();
+    for (const ask of ['palette', key, ...(id === 'steps' ? ['address'] : [])]) {
+      const fresh = await browser.newPage({ viewport: { width: 400, height: 860 } });
+      await fresh.goto(`${address}/?still&tier=flat${ask === 'address' ? '#/steps' : ''}`);
+      await fresh.waitForSelector('[data-away]');
+      await viewOpened(fresh);
+      if (ask === 'palette') {
+        await fresh.keyboard.press('Control+k');
+        await fresh.fill('.mg-palette-field', `Open view: ${title}`);
+        await fresh.keyboard.press('Enter');
+      } else if (ask === key) await fresh.keyboard.press(key);
+      await viewOpened(fresh);
+      const focused = await fresh.waitForFunction(id =>
+        document.querySelector(`.mg-part-over[data-presence="shown"] [data-view="${id}"]`)?.contains(document.activeElement),
+        id, { timeout: 2000 }).then(() => true, () => false);
+      said(focused, `at 400 px ${ask} shows ${title} with the keyboard in it`);
+      if (id === 'inspector' && ask === key) {
+        await fresh.keyboard.press(key);
+        await viewOpened(fresh);
+        said(await fresh.evaluate(() => window.moonglassDemo.app.dock.closed.some(one => one.view === 'inspector')), 'Alt+I again closes Inspector');
+      }
+      await fresh.close();
+    }
+  }
+
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 }, colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

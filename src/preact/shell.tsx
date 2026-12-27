@@ -9,7 +9,7 @@ import { toneOf } from '../core/tone.ts';
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
-import { type Group, groups, open } from '../core/dock.ts';
+import { type Group, groups } from '../core/dock.ts';
 import { Avatar } from './avatar.tsx';
 import { DesktopChrome } from './desktop.tsx';
 import { Glide } from './glide.tsx';
@@ -61,7 +61,7 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
   const bindings = app.bindings();
   const tip = (name: string, command: string) => tooltip(name, keysOf(bindings, command, mac)[0], 'right');
   const draw = (name: string) => (icon ? icon(name) : <Glyph name={name} />);
-  const openView = (view: string) => (app.commands.has(`view.open.${view}`) ? app.run(`view.open.${view}`) : app.setDock((was) => open(was, view)));
+  const openView = (view: string) => (app.commands.has(`view.open.${view}`) ? app.run(`view.open.${view}`) : app.openView(view));
   return (
     <nav class="mg-rail" aria-label="Views" data-pane="rail">
       {mark && <div class="mg-rail-mark" aria-hidden="true" />}

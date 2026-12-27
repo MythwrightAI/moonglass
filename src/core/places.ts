@@ -11,7 +11,7 @@
 
 import type { MoonGlass, View, ViewBody } from './app.ts';
 import type { Dock, Group } from './dock.ts';
-import { activate, close, groupOf, groups, open, swap, unfolded, views as viewsOf } from './dock.ts';
+import { close, groupOf, groups, open, swap, unfolded, views as viewsOf } from './dock.ts';
 import { typesText } from './keyboard.ts';
 import type { Named } from './registry.ts';
 import { Registry } from './registry.ts';
@@ -319,12 +319,20 @@ export class Places {
 
   /** Opens a place in a tab of its own, or shows the tab it is in, how it is shown changed in its walk. */
   private openTab(tab: string, address: string): true {
-    const home = this.homeOf(tab, address);
-    const walk = this.walks.get(tab);
-    this.walks.set(tab, walk ? walked(walk, address) : walkOf(address));
-    this.quietly(() => this.app.setDock((was) => (groupOf(was.root, tab) ? activate(was, tab) : open(was, tab, home))));
+    this.showTab(tab, address, this.walks.get(tab), true);
     this.pushed(address);
     return true;
+  }
+
+  /** Somebody who goes to a place unfolds its panel (`unfold`). A reload, Back or Forward leaves a panel the person folded. */
+  private showTab(tab: string, address: string, walk: Walk | undefined, unfold: boolean): void {
+    const home = this.homeOf(tab, address);
+    this.walks.set(tab, walk ? walked(walk, address) : walkOf(address));
+    this.quietly(() => this.app.setDock(was => {
+      const next = open(was, tab, home);
+      return unfold ? unfolded(next, tab) : next;
+    }));
+    this.app.revealPanel(tab, false);
   }
 
   /** Walking away from a staying tab keeps it beside the destination. */
@@ -425,9 +433,7 @@ export class Places {
     if (tab === null || !this.ensure(tab)) return;
     // In tabs, an address come to by itself is a tab, shown where it is open and opened where it is not.
     if (this.mode === 'tabs') {
-      const home = this.homeOf(tab, address);
-      this.walks.set(tab, walked(this.walkOf(tab), address));
-      this.quietly(() => this.app.setDock((was) => (groupOf(was.root, tab) ? activate(was, tab) : open(was, tab, home))));
+      this.showTab(tab, address, this.walkOf(tab), false);
       this.door?.replace(this.addressOf(tab), this.depth);
       this.tidy();
       return;
