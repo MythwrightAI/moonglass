@@ -80,6 +80,7 @@ export function DemoBar({ app, transport, status }: { app: MoonGlass; transport:
   const now = status();
   return (
     <TopBar
+      foldPlayback
       name="Vehicle Factory"
       sub="moon glass demo"
       end={

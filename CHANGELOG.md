@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.389.0 (2026-12-27)
+
+SearchButton shows the first current key for All commands and leaves it out when unbound. The demo uses TopBar's
+optional `foldPlayback` to put away the figures and brand and let playback fold in a narrow window (moonglass-366).
+
 ## 0.388.0 (2026-12-27)
 
 - In a narrow window, opening a view shows its panel over the middle with the keyboard inside, even on first use. A toggle shows a hidden tab and closes it on the next press Going to an address opens a folded panel too, and a reload leaves it folded (moonglass-365).

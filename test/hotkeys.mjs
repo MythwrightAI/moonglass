@@ -67,6 +67,12 @@ try {
   const row = (id) => page.locator(`.mg-hotkeys-row[data-command="${id}"]`);
   const palette = () => page.locator('.mg-palette:not([data-presence="leaving"])').count();
 
+  const searchKey = async (when, expected) => {
+    const keys = await page.locator('.mg-search kbd').allTextContents();
+    said(keys.length === (expected ? 1 : 0) && keys.join() === expected, `Search ${when} shows ${keys.join() || 'no key'} (expected ${expected || 'no key'})`);
+  };
+  await searchKey('at first', 'Ctrl K');
+
   // A command given other keys by pressing them.
   await open();
   await page.fill('.mg-hotkeys-search', 'all commands');
@@ -75,6 +81,7 @@ try {
   await page.waitForSelector('.mg-hotkeys-record:focus');
   await page.keyboard.press('Control+e');
   await page.waitForTimeout(150);
+  await searchKey('after Change', 'Ctrl E');
   const keys = await row('palette.open').locator('kbd').allTextContents();
   const mine = await row('palette.open').locator('.mg-hotkeys-mine').count();
   await pictures.look(page, 'hotkeys-page', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
@@ -108,9 +115,15 @@ try {
   await page.fill('.mg-hotkeys-json', JSON.stringify({ bindings: [{ keys: 'hyper+q', command: 'palette.open' }, { keys: 'mod+q', command: 'no.such' }] }));
   await page.click('.mg-hotkeys-share button:has-text("Import them")');
   const refused = await page.locator('.mg-hotkeys-problems li').allTextContents();
+  const unbound = JSON.parse(exported).bindings.filter(one => one.command === null);
+  await page.fill('.mg-hotkeys-json', JSON.stringify({ keys: 1, bindings: unbound }));
+  await page.click('.mg-hotkeys-share button:has-text("Import them")');
+  await searchKey('unbound', '');
+  await page.click('.mg-hotkeys-tools button:has-text("Import")');
   await page.fill('.mg-hotkeys-json', exported);
   await page.click('.mg-hotkeys-share button:has-text("Import them")');
   await page.waitForTimeout(150);
+  await searchKey('after Import', 'Ctrl E');
   said(/"mod\+e"/.test(exported) && refused.length === 2 && /are not keys/.test(refused[0]) && /no command "no.such"/.test(refused[1]) && (await page.locator('.mg-hotkeys-problems').count()) === 0, `the keys go out as JSON; an import is refused binding by binding (${refused.length} sentences), a good one taken`);
   await close();
 
@@ -121,12 +134,14 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Control+e');
   await page.waitForTimeout(300);
+  await searchKey('after reload', 'Ctrl E');
   const afterReload = await palette();
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await open();
   await page.fill('.mg-hotkeys-search', 'all commands');
   await row('palette.open').locator('button:has-text("Put back")').click();
+  await searchKey('after Put back', 'Ctrl K');
   const back = await row('palette.open').locator('kbd').allTextContents();
   await close();
   await page.keyboard.press('Control+k');

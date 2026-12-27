@@ -2,7 +2,7 @@ import { fitTransport } from '../core/fittransport.ts';
 
 // Keep the inline choices and the words measurable even when put away. TopBar has its own fitBar.
 export function watchTransport(bar: HTMLElement, show: (folded: boolean) => void) {
-  if (bar.closest('.mg-topbar')) return;
+  if (bar.closest('.mg-topbar:not([data-fold-playback])')) return;
   bar.dataset.transport = 'all';
   const parent = bar.parentElement!;
   const length = bar.nextElementSibling instanceof HTMLElement && bar.nextElementSibling.matches('.vp-length') ? bar.nextElementSibling : null;

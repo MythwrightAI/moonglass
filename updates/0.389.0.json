@@ -1,0 +1,11 @@
+{
+  "version": "0.389.0",
+  "changes": [
+    {
+      "id": "search-button-key",
+      "kind": "looks",
+      "says": "SearchButton shows the first current shortcut for All commands. It leaves the key out when none is bound.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

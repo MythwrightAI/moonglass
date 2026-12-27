@@ -8,7 +8,7 @@ import type { Someone } from '../core/avatar.ts';
 import { toneOf } from '../core/tone.ts';
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
-import { keysOf } from '../core/commands.ts';
+import { capsOf, keysOf } from '../core/commands.ts';
 import { type Group, groups } from '../core/dock.ts';
 import { Avatar } from './avatar.tsx';
 import { DesktopChrome } from './desktop.tsx';
@@ -116,9 +116,13 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
  * false. In a browser it is the same bar and nothing more.
  * @also header, toolbar, title bar
  */
-export function TopBar({ name, sub, children, end, window: chrome = true }: { name: string; sub?: string; children?: ComponentChildren; end?: ComponentChildren; window?: boolean }) {
+export function TopBar({ name, sub, children, end, foldPlayback, window: chrome = true }: {
+  name: string; sub?: string; children?: ComponentChildren; end?: ComponentChildren; window?: boolean;
+  /** With SearchButton, put away the end pills and brand before folding TransportBar. */
+  foldPlayback?: boolean;
+}) {
   return (
-    <header class="mg-topbar" data-pane="top" data-drag-region>
+    <header class="mg-topbar" data-fold-playback={foldPlayback || undefined} data-pane="top" data-drag-region>
       <div class="mg-brand">
         <span class="mg-brand-name">{name}</span>
         {sub && <span class="mg-brand-sub">{sub}</span>}
@@ -150,6 +154,9 @@ export function Pill({ children, title, tone, tag, mark }: { children: Component
  * @helper
  */
 export function SearchButton({ app, label = 'Search commands' }: { app: MoonGlass; label?: string }) {
+  useHeard(heard => app.keymaps.listen(heard));
+  const key = keysOf(app.bindings(), 'palette.open', mac)[0];
+  const hint = key && capsOf(key)[0]!.join(' ');
   const button = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const bar = button.current?.closest<HTMLElement>('.mg-topbar');
@@ -160,7 +167,7 @@ export function SearchButton({ app, label = 'Search commands' }: { app: MoonGlas
     <button ref={button} type="button" class="mg-search" aria-label={label} {...tooltip(label)} onClick={() => app.run('palette.open')}>
       <Glyph name="palette" />
       <span>{label}</span>
-      <kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>
+      {hint && <kbd>{mac ? hint.replace('Cmd ', '⌘') : hint}</kbd>}
     </button>
   );
 }

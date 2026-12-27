@@ -155,6 +155,24 @@
   display: none;
 }
 
+.mg-topbar[data-fold-playback]:is([data-fit='figures'], [data-fit='compact']) .mg-pill,
+.mg-topbar[data-fold-playback][data-fit='compact'] .mg-brand {
+  display: none;
+}
+
+.mg-topbar[data-fold-playback]:not([data-fit='compact']) .mg-transport {
+  flex-shrink: 0;
+}
+
+/* Keep the timeline in the space left by the playback buttons. */
+.mg-topbar[data-fold-playback] .mg-transport[data-transport='bare'] .mg-scrub {
+  flex: 1 1 60px;
+  padding: 0;
+}
+.mg-topbar[data-fold-playback] .mg-transport[data-transport='bare'] input {
+  min-width: 0;
+}
+
 .mg-search:hover {
   border-color: var(--mg-line-strong);
   color: var(--mg-dim);
