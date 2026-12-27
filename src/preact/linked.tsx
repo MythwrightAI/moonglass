@@ -9,7 +9,7 @@ import { linkedIds } from '../core/cells.ts';
  * A cell's links to rows of another table, as chips that open them.
  * @helper
  */
-export function LinkedRows({ field, value }: { field: Field; value: Cell | undefined }) {
+export function LinkedRows({ field, value, tabIndex = -1 }: { field: Field; value: Cell | undefined; tabIndex?: number }) {
   const ids = linkedIds(value);
   if (!ids.length) return null;
   return (
@@ -22,7 +22,7 @@ export function LinkedRows({ field, value }: { field: Field; value: Cell | undef
             type="button"
             class="mg-linked-row"
             data-id={id}
-            tabIndex={-1}
+            tabIndex={tabIndex}
             aria-label={`Open ${title}`}
             onMouseDown={(event) => event.stopPropagation()}
             onClick={(event) => (event.stopPropagation(), field.openLink?.(id))}

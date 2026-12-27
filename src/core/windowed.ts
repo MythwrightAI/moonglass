@@ -2,6 +2,7 @@
 // schema of fields, how many rows there are, and the rows from one place to another. Any editor feeds a table this
 // way; the table draws only the rows in sight and a few around them, so 10,000 rows cost what 40 do.
 
+import type { Someone } from './avatar.ts';
 import type { ReaderClock } from './moments.ts';
 import type { SaysStands } from './stands.ts';
 import type { Op, OwnRule, View, ViewedSource } from './views.ts';
@@ -31,6 +32,8 @@ export interface Field {
   spellcheck?: boolean;
   /** A `choice` column's options, in the order offered. */
   options?: readonly string[];
+  /** In tagged cards, comma-separated labels or ids resolved to people by the app. */
+  cardTags?: 'list' | ((id: string) => Someone | undefined);
   /**
    * The ways a rule may hold of it, in a filter and a colour by a rule, where the app's server takes only some: no other is
    * offered, and with an empty list it is not among the columns to filter by. Those its kind has where none is said (`waysOf`).

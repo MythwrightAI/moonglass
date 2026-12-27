@@ -73,6 +73,9 @@
   /* A gallery's cards and a month (decision 0131, gaps 175 and 176): a card 12 px in on the panel's ground with the
      line's edge; a month's name at 15 px and its dates at 11.5 px in the words' own letters. */
   --mg-card-pad: 12px;
+  --mg-radius-gallery: calc(10px * var(--mg-round));
+  --mg-card-tags-weight: 700;
+  --mg-card-tags-text: 12.5px;
   --mg-card-edge: var(--mg-line);
   --mg-month-name-size: 15px;
   --mg-month-date-size: 11.5px;

@@ -31,6 +31,7 @@ try {
   await page.waitForSelector('.mg-card');
   await page.waitForTimeout(300);
   const drawn = await page.locator('.mg-card').count();
+  said(await page.locator(".mg-card .mg-choice-tag").count() >= drawn, "Every order shows its state as a tag");
   const bands = await page.locator('.mg-cards-band').allTextContents();
   const coloured = await page.locator('.mg-card[data-colour="green"]').count();
   said(drawn > 4 && drawn < 80 && /^Coupe GT · \d+$/.test(bands[0] ?? '') && coloured > 0, `a gallery draws the cards in sight (${drawn} of 2,400), in bands (${bands[0]}), coloured by the view's rules (${coloured} green)`);
@@ -69,6 +70,7 @@ try {
   await page.click('.mg-menu-item:has-text("List"), [role="option"]:has-text("List")');
   await page.waitForSelector('.mg-cards-list .mg-card');
   const lines = await page.locator('.mg-cards-list .mg-card').count();
+  said(await page.locator(".mg-cards-list .mg-choice-tag").count() >= lines, "The same tags stand at the end of each list row");
   said(lines > 6, `the view as a list, a card a line (${lines} drawn)`);
 
   // A calendar by the due date: January 2027 first, a day's orders as chips with how many more.

@@ -1,6 +1,11 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/views#TableViewsProps.fields": "as before",
+    "src/core/windowed#Field.cardTags": "as before",
+    "src/core/layouts#linesOf.measured": "as before",
+    "src/preact/gallery#CardsProps.fieldLook": "as before",
+    "src/preact/linked#LinkedRows.tabIndex": "as before",
     "src/preact/views#TableViewsProps.sortsMany": "as before",
     "src/core/views#Rule.also": "as before",
     "src/core/views#Rule.day": "as before",

@@ -65,6 +65,14 @@ export function titleField(fields: readonly Field[], asked?: string | null): Fie
   return fields.find((one) => one.id === asked) ?? fields[0];
 }
 
+/* The caller has already ordered the visible fields. A title is never repeated in the foot. */
+export function cardFields(fields: readonly Field[], title?: Field) {
+  const rest = fields.filter(field => field.id !== title?.id);
+  const tags = rest.filter(field => field.kind === 'choice' || field.options || field.kind === 'link' || field.cardTags);
+  const words = rest.find(field => (field.kind ?? 'text') === 'text' && !tags.includes(field));
+  return { words, tags };
+}
+
 /** The field a calendar places rows by: the one asked for (its cells read as dates where they are), or the first date. */
 export function dateField(fields: readonly Field[], asked?: string | null): Field | undefined {
   return fields.find((one) => one.id === asked) ?? fields.find((one) => one.kind === 'date') ?? fields.find((one) => one.kind === 'time');
@@ -82,14 +90,15 @@ export function columnsIn(width: number, least: number, gap: number): number {
  * What a view shows, in lines of `columns` cards, a band's heading a line of its own; each line's height and top. The
  * first band's line may be of another height (`firstBand`: none where bands are drawn as rules between groups).
  */
-export function linesOf(shown: readonly Shown[], columns: number, cardLine: number, bandLine: number, firstBand: number = bandLine): Line[] {
+export function linesOf(shown: readonly Shown[], columns: number, cardLine: number, bandLine: number, firstBand: number = bandLine, measured?: ReadonlyMap<number, number>): Line[] {
   const lines: Line[] = [];
   let top = 0;
   let cards: number[] = [];
   const flush = () => {
     if (!cards.length) return;
-    lines.push({ cards, height: cardLine, top });
-    top += cardLine;
+    const height = measured?.get(lines.length) ?? cardLine;
+    lines.push({ cards, height, top });
+    top += height;
     cards = [];
   };
   shown.forEach((one, at) => {

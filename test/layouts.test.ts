@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardStep, colourOf, columnsIn, dateField, dateMoved, dayOf, dayStep, LAYOUT_SAYS, LAYOUTS, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, titleField } from '../src/core/layouts.ts';
+import { cardFields, cardStep, colourOf, columnsIn, dateField, dateMoved, dayOf, dayStep, LAYOUT_SAYS, LAYOUTS, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, titleField } from '../src/core/layouts.ts';
 import type { Shown } from '../src/core/views.ts';
-import { viewedSource } from '../src/core/views.ts';
+import { viewedFields, viewedSource } from '../src/core/views.ts';
 import type { Field, Row, TableSource } from '../src/core/windowed.ts';
 
 const fields: Field[] = [
@@ -115,4 +115,24 @@ test('every kind of view the kit has says what it is for, in a sentence of its o
   const said = LAYOUTS.map((one) => LAYOUT_SAYS[one]);
   assert.ok(said.every((one) => /^[A-Z].+\.$/.test(one)), said.join(' '));
   assert.equal(new Set(said).size, LAYOUTS.length);
+});
+
+test('cards take the first other text and the visible tags in view order, leaving dates and numbers out', () => {
+  const all: Field[] = [
+    ...fields, { id: 'note', name: 'Note', kind: 'text' }, { id: 'qty', name: 'Quantity', kind: 'number' },
+    { id: 'stage', name: 'Stage', options: ['New'] }, { id: 'labels', name: 'Labels', cardTags: 'list' },
+    { id: 'owner', name: 'Owner', cardTags: id => ({ id, name: id }) }, { id: 'refs', name: 'Parts', kind: 'link' },
+    { id: 'hidden', name: 'Hidden', kind: 'choice' },
+  ];
+  const visible = viewedFields(all, { id: 'v', name: 'View', shared: false, order: ['refs', 'note'], hidden: ['hidden'] });
+  const { words, tags } = cardFields(visible, fields[0]);
+  assert.equal(words?.id, 'note');
+  assert.deepEqual(tags.map(one => one.id), ['refs', 'stage', 'labels', 'owner']);
+  assert.equal(cardFields(fields, fields[0]).words?.id, 'state');
+  assert.deepEqual(cardFields(tags, tags[0]), { words: undefined, tags: tags.slice(1) });
+});
+
+test('measured lines place the next band below the tallest card and keep estimates for unseen lines', () => {
+  const shown: Shown[] = [...shownOf(rows), { band: 'More', count: 0 }];
+  assert.deepEqual(linesOf(shown, 2, 108, 34, 34, new Map([[0, 151]])).map(one => one.top), [0, 151, 259]);
 });

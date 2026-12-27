@@ -2188,6 +2188,14 @@ app.menus.add({ id: 'spaces', title: 'Workspaces', width: 256, items: () => … 
 const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'made' }];   // `made` a time field
 ```
 
+- Set `layoutLook={{ card: { fields: 'tags' } }}` on `TableViews` or `fieldLook="tags"` on `Cards`.
+  The gallery shows up to three lines of the first other visible text field. Choices, fields with options
+  and links follow in view order. The list shows the same tags beside its title. A cover keeps its own layout.
+  Without the option both layouts keep their labelled values.
+- For comma-separated labels set `cardTags: 'list'` on a field. For people use `cardTags: id => people.get(id)`
+  with a map of `Someone` by id. Unknown people keep their id. Choice and list tags use the field's `tones`.
+  Each value is read with its column name. Tab from the current card reaches its links, Enter opens one.
+  Each visible line is measured at its tallest card so tags can wrap. See `test/tagcards.mjs` and the Orders demo.
 - Decision 0131, gaps 175 and 176, as Mythwright's table layouts: no Titled by or Placed by in the bar, no Month, Week
   and Day; cards 96 px tall at least, 220 wide, 20 px from the edges and 12 apart.
 - A row is placed on the day of its moment where the page is (`dayOf`); a time field may place a calendar.

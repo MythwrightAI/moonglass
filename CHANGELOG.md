@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.381.0 (2026-12-27)
+
+- Galleries and lists can show choices, labels, people and linked rows as tags with
+  `layoutLook.card.fields: 'tags'`. Gallery cards grow to fit their contents (moonglass-313).
+
 ## 0.380.0 (2026-12-27)
 
 - A table's filter takes several choices, words such as This week and exact dates. What is typed applies after a pause or on

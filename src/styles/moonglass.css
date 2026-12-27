@@ -215,6 +215,7 @@
   --mg-radius-status: var(--mg-radius);
   /* A sign-in page's box (moonglass-10): square as the rest, unless an app says. */
   --mg-radius-signin: var(--mg-radius);
+  --mg-radius-gallery: var(--mg-radius);
   /* The glass composer's corners, the owner's one exception to square corners (decision 0023). */
   --mg-radius-glass: 14px;
   --mg-ease: cubic-bezier(0.22, 1, 0.36, 1);

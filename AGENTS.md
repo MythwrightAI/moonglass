@@ -88,7 +88,9 @@ columns and cards as tall as their face, still windowed; the shots `board-lanes`
 along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things), `node test/folds.mjs` (folding table groups, heading and row keys, range selection, searches, pages, printing and New), `node test/tablepages.mjs` (moonglass-227, decision 0215, numbered pages on Orders and Ledger views with ?pages, selection, groups and keys), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers, a table that follows its end kept there
 as a box under it is written in, with totals and a foot,
 the Ledger read a page at a time), `node test/layouts.mjs` (the Orders as a gallery, a list and a calendar by keys and
-pointer, a colour by a rule), `node test/comments.mjs` (the Spec's threads beside their words, folded, written with an
+pointer, a colour by a rule), `node test/tagcards.mjs` (cards with their choices, labels, people and links as tags: measured, wrapped and as
+tall as the tallest beside them, each heard after its column, a link by Tab and Enter, 2,400 orders windowed, what is read kept still as
+a card above is measured or the rows change; it needs `./build` and no server), `node test/comments.mjs` (the Spec's threads beside their words, folded, written with an
 `@` offer, refused, resolved), `node test/attached.mjs` (the viewer over each kind of file, by keys and pointer, the
 progress of each as it is sent, the composer's chip previewed), `node test/charts.mjs` (panels by unit, a legend's
 toggles, a tip, the labels walked by the keys, a zoom, stacked bars, a logarithmic scatter), `node test/hotkeys.mjs`
@@ -698,7 +700,7 @@ top claimed, the three buttons flush with the corner and no Tab stops, the palet
 `node test/noheight.mjs` (a board, channel, log, file page and session list with no height, the board resized,
 scrolled, moved through by key, dragged and printed, a chosen card taller than its column, a channel following its foot and opening at unread messages).
 `node test/changenotes.mjs` (threads under changed and kept lines, wrapped and scrolled, a reply kept through folds, resizing and scrolling, the keys and both layouts, shots `change-notes` and `change-notes-side`).
-All two hundred and forty-one use `src/check/browser.mjs`.
+All two hundred and forty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

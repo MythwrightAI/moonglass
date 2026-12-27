@@ -69,7 +69,7 @@ export const orders: TableSource = {
     { id: 'order', name: 'Order', width: 100 },
     { id: 'model', name: 'Model', width: 110 },
     { id: 'colour', name: 'Colour', width: 90 },
-    { id: 'state', name: 'State', width: 110 },
+    { id: 'state', name: 'State', width: 110, options: [...STATES, 'On hold'] },
     { id: 'dealer', name: 'Dealer', width: 100 },
     { id: 'due', name: 'Due', width: 100, kind: 'date' },
   ],

@@ -9,9 +9,12 @@
 
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { shownCell } from '../core/cells.ts';
+import { Avatar } from './avatar.tsx';
+import { LinkedRows } from './linked.tsx';
+import { ChoiceTag } from './tagselect.tsx';
+import { linkedIds, shownCell } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
-import { cardStep, columnsIn, linesInSight, linesOf } from '../core/layouts.ts';
+import { cardFields, cardStep, columnsIn, linesInSight, linesOf } from '../core/layouts.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
 import type { Stands } from '../core/stands.ts';
@@ -36,6 +39,8 @@ export interface CardsProps {
   cellColourAt?: (index: number, field: string) => string | null;
   /** The fields shown on a card, the title first. */
   fields: readonly Field[];
+  /** The first other text and a wrapping foot of tags in place of labelled fields. */
+  fieldLook?: 'tags';
   title: Field | undefined;
   label: string;
   /** One card a line, across the width, its fields side by side. */
@@ -82,7 +87,7 @@ export interface CardsProps {
  * @also gallery of photographs, grid of pictures, thumbnails, tiles, products, collection, objects
  * @not a card is a row of a table, with one picture; several pictures of one thing are `Attachments`.
  */
-export function Cards({ shown, colourAt, cellColourAt, fields, title, label, list = false, picked: given = NOTHING_PICKED, onPick: tell, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18, stands, again, empty }: CardsProps) {
+export function Cards({ shown, colourAt, cellColourAt, fields, fieldLook, title, label, list = false, picked: given = NOTHING_PICKED, onPick: tell, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18, stands, again, empty }: CardsProps) {
   const rowAt = (index: number) => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : undefined);
   const [picked, onPick] = usePlaced(given, tell, shown.length, rowKey && ((index) => (rowAt(index) ? rowKey(rowAt(index)!, index) : undefined)));
   const box = useRef<HTMLDivElement>(null);
@@ -90,14 +95,23 @@ export function Cards({ shown, colourAt, cellColourAt, fields, title, label, lis
   const [scrollTop, setScrollTop] = useState(0);
   const [at, setAt] = useState<number | null>(null);
   const moved = useRef(false);
+  const tagged = fieldLook === 'tags' && (list || !cover);
+  const { words, tags } = cardFields(fields, title);
   const rest = fields.filter((one) => one.id !== title?.id).slice(0, list ? 5 : 4);
   const columns = list ? 1 : columnsIn(size.width - 2 * room, width, between);
-  const cardLine = list ? 40 : Math.max(least, cover ? coverHeight + COVER_LINE : 34 + 22 * rest.length + 20) + between;
+  const minimum = list ? 40 - between : Math.max(96, least);
+  const cardLine = tagged ? minimum + between : list ? 40 : Math.max(least, cover ? coverHeight + COVER_LINE : 34 + 22 * rest.length + 20) + between;
   // As rules, a band is the room under a group and over the next with its rule (less the gap the cards' line has), and
   // the first is nothing.
   const ruled = bands === 'rules';
   const bandLine = ruled ? 2 * ruleRoom + 1 - between : BAND_LINE;
-  const lines = useMemo(() => linesOf(shown, columns, cardLine, bandLine, ruled ? 0 : bandLine), [shown, columns, cardLine, bandLine, ruled]);
+  // Measure only mounted grid rows. When an overscan row above the viewport changes height,
+  // move the scroll origin by the same amount, keeping the first visible line in place. The heights are kept as rows
+  // change: put back to the least, the lines above would move what is being read. One in sight is measured again.
+  const heights = useMemo(() => new Map<number, number>(), [columns, size.width, tagged, between, minimum]);
+  const [revision, revise] = useState(0);
+  const adjust = useRef(0);
+  const lines = useMemo(() => linesOf(shown, columns, cardLine, bandLine, ruled ? 0 : bandLine, heights), [shown, columns, cardLine, bandLine, ruled, heights, revision]);
   const height = lines.length ? lines.at(-1)!.top + lines.at(-1)!.height : 0;
   const sight = linesInSight(lines, scrollTop, size.height);
   const pickable = (index: number) => Boolean(shown[index]) && !('band' in shown[index]!);
@@ -119,6 +133,31 @@ export function Cards({ shown, colourAt, cellColourAt, fields, title, label, lis
       if (asked !== null) cancelAnimationFrame(asked);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!tagged) return;
+    const root = box.current!;
+    if (adjust.current) {
+      root.scrollTop += adjust.current;
+      adjust.current = 0;
+      setScrollTop(root.scrollTop);
+    }
+    const watch = new ResizeObserver(entries => {
+      let changed = false;
+      for (const entry of entries) {
+        const index = Number(entry.target.getAttribute('aria-rowindex')) - 1;
+        const line = lines[index];
+        const height = entry.contentRect.height + between;
+        if (!line || !entry.contentRect.height || line.height === height) continue;
+        heights.set(index, height);
+        if (roomTop + line.top + line.height - between <= root.scrollTop) adjust.current += height - line.height;
+        changed = true;
+      }
+      if (changed) revise(n => n + 1);
+    });
+    root.querySelectorAll('.mg-cards-line').forEach(element => watch.observe(element));
+    return () => watch.disconnect();
+  }, [tagged, lines, sight.first, sight.last, heights, roomTop, between]);
 
   // A card reached by the keys is scrolled to and given the keyboard, once it is drawn.
   useLayoutEffect(() => {
@@ -144,7 +183,7 @@ export function Cards({ shown, colourAt, cellColourAt, fields, title, label, lis
   const rowOf = (index: number): Row => rowAt(index) ?? {};
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if ((event.target as HTMLElement).closest('input, textarea')) return;
+    if ((event.target as HTMLElement).closest('input, textarea, button.mg-linked-row')) return;
     const press = pressOf(event);
     if (!press || here < 0) return;
     const step = cardStep(lines, here, event.key);
@@ -167,7 +206,7 @@ export function Cards({ shown, colourAt, cellColourAt, fields, title, label, lis
   const drawn = lines.slice(sight.first, sight.last);
   const shows = listShows(shown.length, stands);
   return (
-    <div class={`mg-cards${list ? ' mg-cards-list' : ''}`} ref={box} role="grid" aria-label={label} aria-multiselectable={onPick ? true : undefined} aria-rowcount={shows.shows === 'reading' ? -1 : lines.length} aria-busy={shows.shows === 'reading' || undefined} style={{ '--mg-reading-room': `${roomTop}px ${room}px ${room}px` }} onKeyDown={onKeyDown}>
+    <div data-tags={tagged || undefined} class={`mg-cards${list ? ' mg-cards-list' : ''}`} ref={box} role="grid" aria-label={label} aria-multiselectable={onPick ? true : undefined} aria-rowcount={shows.shows === 'reading' ? -1 : lines.length} aria-busy={shows.shows === 'reading' || undefined} style={{ '--mg-reading-room': `${roomTop}px ${room}px ${room}px` }} onKeyDown={onKeyDown}>
       <ListStanding label={label} shows={shows} shape="cards" across={columns} gap={between} tall={cardLine - between} count={columns * linesToFill(size.height, cardLine, 2, 6)} again={again} />
       {shows.shows === 'empty' && empty && <div class="mg-list-empty">{empty}</div>}
       <div class="mg-cards-room" hidden={!lines.length} style={{ height: `${height + between}px`, margin: `${roomTop}px ${room}px ${room}px` }}>
@@ -183,9 +222,10 @@ export function Cards({ shown, colourAt, cellColourAt, fields, title, label, lis
             );
           }
           return (
-            <div key={`line-${list && rowKey ? keyAt(rowKey, rowOf(line.cards[0]!), line.cards[0]!) : index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - between}px`, gap: `${between}px`, gridTemplateColumns: fixed ? `repeat(${columns}, ${width}px)` : `repeat(${columns}, minmax(0, 1fr))` }}>
+            <div key={`line-${list && rowKey ? keyAt(rowKey, rowOf(line.cards[0]!), line.cards[0]!) : index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: tagged ? undefined : `${line.height - between}px`, minHeight: tagged ? `${minimum}px` : undefined, gap: `${between}px`, gridTemplateColumns: fixed ? `repeat(${columns}, ${width}px)` : `repeat(${columns}, minmax(0, 1fr))` }}>
               {line.cards.map((card) => {
                 const row = rowOf(card);
+                const text = tagged && !list && words ? shownCell(words, row[words.id]) : '';
                 const isPicked = picked.rows.has(card);
                 const pictured = cover && !list ? cover(row) : null;
                 return (
@@ -218,7 +258,15 @@ export function Cards({ shown, colourAt, cellColourAt, fields, title, label, lis
                     ) : (
                       <div class="mg-card-title" data-colour={(title && cellColourAt?.(card, title.id)) ?? undefined}>{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</div>
                     )}
-                    {!pictured && <dl class="mg-card-fields">
+                    {text && words && <div class="mg-card-words" data-colour={cellColourAt?.(card, words.id) ?? undefined}>{text}</div>}
+                    {tagged && (
+                      <div class="mg-card-tags">
+                        {tags.map(field => (
+                          <CardValues key={field.id} field={field} row={row} current={card === here} colour={cellColourAt?.(card, field.id)} />
+                        ))}
+                      </div>
+                    )}
+                    {!pictured && !tagged && <dl class="mg-card-fields">
                       {rest.map((field) => (
                         <div key={field.id} class="mg-card-field">
                           <dt>{field.name}</dt>
@@ -234,5 +282,32 @@ export function Cards({ shown, colourAt, cellColourAt, fields, title, label, lis
         })}
       </div>
     </div>
+  );
+}
+
+function CardValues({ field, row, current, colour }: { field: Field; row: Row; current: boolean; colour?: string | null }) {
+  const value = row[field.id];
+  const values = field.cardTags || field.kind === 'link' ? linkedIds(value) : [shownCell(field, value)].filter(Boolean);
+  return (
+    <>
+      {values.map((item, i) => {
+        const person = typeof field.cardTags === 'function' && (field.cardTags(item) ?? { id: item, name: item });
+        return (
+          <span key={i} class="mg-card-value" data-colour={colour ?? undefined}>
+            <span class="mg-card-label">{field.name} </span>
+            {person ? (
+              <>
+                <span aria-hidden="true"><Avatar who={person} size="small" coloured /></span>
+                {person.name}
+              </>
+            ) : field.kind === 'link' ? (
+              <LinkedRows field={field} value={item} tabIndex={current ? 0 : -1} />
+            ) : (
+              <ChoiceTag option={item} tone={field.tones?.[item]} />
+            )}
+          </span>
+        );
+      })}
+    </>
   );
 }

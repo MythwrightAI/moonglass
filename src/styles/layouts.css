@@ -24,7 +24,7 @@
 
 /* One cell: its ground and a bar 2 px at its left, drawn as pictures, so that a mark the cell wears keeps its shadow. */
 .mg-cell[data-colour],
-.mg-card :is(dd, .mg-card-title)[data-colour] {
+.mg-card :is(dd, .mg-card-title, .mg-card-value, .mg-card-words)[data-colour] {
   --mg-row-tint: color-mix(in srgb, var(--mg-tint) var(--mg-tint-ground, 12%), transparent);
   --mg-cell-bar: linear-gradient(color-mix(in srgb, var(--mg-tint) var(--mg-tint-bar, 80%), var(--mg-bg)) 0 0) 0 0 / 2px 100% no-repeat;
   background: var(--mg-cell-bar), linear-gradient(var(--mg-row-tint) 0 0);
@@ -36,7 +36,7 @@
   background: var(--mg-cell-bar), linear-gradient(var(--mg-row-tint) 0 0), var(--mg-held-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
 }
 
-.mg-card :is(dd, .mg-card-title)[data-colour] {
+.mg-card :is(dd, .mg-card-title, .mg-card-value, .mg-card-words)[data-colour] {
   padding-left: 7px;
 }
 
@@ -507,4 +507,77 @@
 /* With that head, the month stands as Mythwright's `.cal`: nothing over its head, 20 px at its sides and foot. */
 .mg-month:has(> .mg-month-head[data-head='end']) {
   padding: 0 20px 20px;
+}
+
+/* Tagged cards have an intrinsic height. The gallery anchors its own measured lines. */
+.mg-cards[data-tags] {
+  overflow-anchor: none;
+}
+
+.mg-cards[data-tags]:not(.mg-cards-list) .mg-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: calc(7px * var(--mg-density));
+  border-radius: var(--mg-radius-gallery);
+}
+
+.mg-cards[data-tags] .mg-card:not(.mg-card-picked):hover {
+  background: var(--mg-raised-solid);
+}
+
+.mg-cards[data-tags] .mg-card-title {
+  margin: 0;
+  font-weight: var(--mg-card-tags-weight, 600);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mg-card-words {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--mg-dim);
+  font-size: max(var(--mg-least, 12px), calc(var(--mg-card-tags-text, 13px) * var(--mg-size)));
+}
+
+.mg-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(5px * var(--mg-density));
+  align-items: center;
+  min-width: 0;
+}
+
+.mg-card-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.mg-card-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.mg-cards-list[data-tags] .mg-card {
+  height: auto;
+  padding-block: calc(2px * var(--mg-density));
+}
+
+.mg-cards-list[data-tags] .mg-card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-cards-list[data-tags] .mg-card-tags {
+  max-width: 65%;
+  justify-content: flex-end;
 }

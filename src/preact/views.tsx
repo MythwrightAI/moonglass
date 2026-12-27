@@ -114,7 +114,7 @@ export interface TableViewsProps {
    * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them,
    * and the app's picture over each with a line of its own under it (`cover`, `line`, decision 0138).
    */
-  layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> & { bandOf?: (row: Row) => string } };
+  layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> & { fields?: CardsProps['fieldLook']; bandOf?: (row: Row) => string } };
   /** What a view's menu, opened on its tab, has of the app's own (moonglass-238): Copy link and Settings, or its lines chosen. */
   viewMenu?: ViewMenu;
   /** Each figure under a column as the app calls it, beside the figure and in Total under it (gap 308): `{ filled: 'Filled' }`. */
@@ -760,7 +760,7 @@ export function TableViews({ app, sortsMany, folds, bandsAs, pages, source, labe
         {layout === 'table' && <TableView folds={shown.group && folds ? {...folds, searching: !!words.trim()} : undefined}
           bandsAs={bandsAs} bandField={fields.find(f => f.id === shown.group)} pageView={pageView} key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onWidths={reportWidths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, viewed.rows()) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
-          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
+          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} fieldLook={cardLook.fields} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
         {layout === 'calendar' && (
           <CalendarView
