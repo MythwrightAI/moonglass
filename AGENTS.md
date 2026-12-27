@@ -285,6 +285,7 @@ Mythwright's, the nine swatches of New type's colour, one chosen by a press and 
 Tab, a type made in it; the shot `tone-choice`),
 `node test/designwhole.mjs` (the Design library: a canvas frame's Library and Site across the whole frame under its bar
 with no layers or side, Canvas with its three columns, a switch by the keys, a phone's width; the shot `canvas-whole`),
+`node test/transportfit.mjs` (playback in a flex row, a fitted box, the editors and a frame, narrowed and widened, with keys and dragging),
 `node test/simulation.mjs` (the Simulation template: played and paused, stepped on and back to the same measures, End
 and Home, a seed replaying the same run and another not, a parameter changed and one refused, the Run menu, options, a
 host's page playing it by its messages; the shots `template-simulation` and its flat one),
@@ -691,7 +692,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and thirty-six use `src/check/browser.mjs`.
+All two hundred and thirty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -847,6 +848,7 @@ never a deletion.
   whatever lists commands asks `isListed`.
 - **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the
   token) says `over` or `beside`; a surface fits into `roomOf` and draws what stays put in `keptOf`.
+- **Playback keeps its keys and timeline** in narrow panels (moonglass-345). Run `node test/transportfit.mjs` for the folding order, speed picker, drag and TopBar.
 - **The middle of the dock keeps a least** (0186), `dock-middle`: in a narrow window the panels beside it give way and are put away to a
   strip (`src/core/narrow.ts`), never by changing the layout kept.
 - **A guided tour is data** (0165): `readTour`'s steps, each lighting its target or its `light` (moonglass-144), waiting for Next unless Autoplay is ticked (0178), played by `TourPlayer` over a page, in a frame of no origin

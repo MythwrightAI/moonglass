@@ -211,3 +211,8 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* A release outside the range still belongs to the bar when the frame lies under it. */
+.mg-framed-player-box:has(.mg-transport[data-seeking]) .mg-view-frame {
+  pointer-events: none;
+}

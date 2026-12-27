@@ -116,6 +116,7 @@ const hearEscape = () => {
     'keydown',
     (event) => {
       if (event.key !== 'Escape' || !document.fullscreenElement?.classList.contains('mg-full-box')) return;
+      if (event.target instanceof Element && event.target.closest('.mg-speed-popup')) return;
       event.stopPropagation();
       event.preventDefault();
       leaving();

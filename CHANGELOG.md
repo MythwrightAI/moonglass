@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.367.0 (2026-12-26)
+
+- **Playback** (moonglass-345). In narrow panels the timeline keeps at least 80 px. The whole length gives way first, then the speeds fold into a button and finally the current place hides.
+
 ## 0.366.3 (2026-12-26)
 
 - **Reset the layout** (moonglass-350). A replacement layout forgets earlier edge pulls so the middle keeps its

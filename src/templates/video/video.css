@@ -100,8 +100,8 @@
   bottom: var(--mg-room-bottom, 0px);
 }
 
-.vp-transport .mg-scrub {
-  min-width: 220px;
+.vp-transport [data-transport='all'] .mg-scrub {
+  flex: 1 1 220px;
 }
 
 .vp-length {

@@ -148,7 +148,7 @@ export function Preview({ app, model }: { app: MoonGlass; model: VideoModel }) {
         <canvas ref={canvas} aria-label="Program monitor" role="img" />
       </div>
       <div class="vp-transport" ref={foot}>
-        <TransportBar model={model} app={app} prefix="video" label="Playback" />
+        <TransportBar model={model} app={app} prefix="video" label="Playback" duration={clock(model.end, model.line.fps)} />
         <span class="vp-length">{clock(model.end, model.line.fps)}</span>
       </div>
     </div>

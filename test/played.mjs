@@ -57,7 +57,9 @@ try {
   said((await state()).at > 0, `it says how far it has come as it plays (${(await state()).at})`);
   await page.click(`${view} .mg-tbtn-play`);
   await page.waitForFunction((view) => document.querySelector(`${view} .mg-tbtn-play`)?.getAttribute('aria-pressed') === 'false', view, { timeout: 3000 }).catch(() => {});
-  await page.click(`${view} .mg-speeds button:nth-child(3)`);
+  const picker = page.locator(`${view} .mg-speed-now`);
+  if (await picker.isVisible()) await picker.click();
+  await page.locator(view).getByRole('radio', { name: '2×', exact: true }).click();
   await page.waitForFunction((view) => document.querySelector(`${view} .mg-speeds [aria-checked="true"]`)?.textContent === '2×', view, { timeout: 3000 }).catch(() => {});
   await page.evaluate((view) => {
     const input = document.querySelector(`${view} .mg-scrub input`);
