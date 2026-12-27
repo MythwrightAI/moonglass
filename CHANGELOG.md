@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.401.0 (2026-12-27)
+
+- In a thing's details, what you type in a box while the change before it is still being saved now stays, however slowly
+  or in whatever order the server answers: on one line, on many lines and in a day. Enter saves it, Esc puts back what
+  you saved last, and typing the old words back is heard. Enter and then leaving the box saves once. An app has nothing
+  to change.
+
 ## 0.399.0 (2026-12-27)
 
 - In a side panel where several lines can be chosen, a plain arrow, Home or End now ends the choice, as in most file
