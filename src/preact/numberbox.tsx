@@ -5,7 +5,7 @@
 //   <Field label="Threads" problem={wrong}><NumberBox value={threads} onChange={setThreads} onProblem={setWrong} min={1} max={64} /></Field>
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { useSentText } from './savedtext.ts';
+import { useKeptEsc, useSentText } from './savedtext.ts';
 import type { NumberLimits } from '../core/numberbox.ts';
 import { numberRead, numberStep } from '../core/numberbox.ts';
 
@@ -52,6 +52,8 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
   const saying = useRef(words);
   saying.current = words;
   const sent = useSentText(written, (number) => saying.current === number);
+  const input = useRef<HTMLInputElement>(null);
+  useKeptEsc(input, () => sent.differs(words));
   const give = (number: number) => {
     sent.send(String(number))();
     now.current.onChange(number);
@@ -127,6 +129,7 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
     <span class="mg-numberbox" data-problem={problem ? '' : undefined} data-disabled={disabled || undefined}>
       {buttons && button(-1)}
       <input
+        ref={input}
         spellcheck={false}
         id={id}
         class="mg-input mg-numberbox-input"
@@ -145,11 +148,12 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
         onInput={(event) => setWords(event.currentTarget.value)}
         onBlur={take}
         onKeyDown={(event) => {
+          const back = event.key === 'Escape' ? sent.back(words) : null;
           if (event.key === 'ArrowUp' || event.key === 'ArrowDown') by(event.key === 'ArrowUp' ? 1 : -1, event.shiftKey);
           else if (event.key === 'PageUp' || event.key === 'PageDown') by(event.key === 'PageUp' ? 1 : -1, true);
           else if (event.key === 'Enter') take();
-          else if (event.key === 'Escape' && words !== sent.latest()) {
-            setWords(sent.latest());
+          else if (back !== null) {
+            setWords(back);
             tell(null);
           } else return;
           // Enter sends a form still; Esc closes nothing while it puts a number back.

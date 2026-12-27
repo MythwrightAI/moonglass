@@ -1,6 +1,8 @@
 // A table's keys round a cell being edited (moonglass-383): those its editor hears, and those pressed while it is being
 // saved, which wait and are then done in their order, in the next cell once it is open, or in the same one where the app
-// refused. Esc drops what waits, and so do a press on the table and the keyboard going elsewhere.
+// refused. Only what is pressed on the table itself or in that cell waits, and only what the table would answer: a box or a
+// button the app draws in it keeps its keys, and the app its shortcuts. Esc drops what waits and holds no more for that
+// save; a press on the table and the keyboard going elsewhere drop what waits.
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { tableAction } from '../core/cells.ts';
@@ -35,8 +37,15 @@ function typeInto(input: HTMLInputElement, key: string): boolean {
   return true;
 }
 
+/** A key that writes or moves the caret, with nothing held but Shift, or with AltGr. */
+function plain(event: KeyboardEvent): boolean {
+  if ((event.ctrlKey || event.altKey || event.metaKey) && !event.getModifierState('AltGraph')) return false;
+  return event.key.length === 1 || /^(Backspace|Delete|ArrowLeft|ArrowRight|Home|End)$/.test(event.key);
+}
+
 export function useCellKeys(keys: CellKeys) {
-  const saving = useRef(false);
+  // The save the keys are held for, or null.
+  const saving = useRef<object | null>(null);
   const waits = useRef<KeyboardEvent[]>([]);
   const [turn, setTurn] = useState(0);
   const now = useRef(keys);
@@ -50,6 +59,11 @@ export function useCellKeys(keys: CellKeys) {
     const command = commandOf(event, true);
     return command ? now.current.act(command) : false;
   };
+  // The table itself, or the cell being edited or saved.
+  const own = (at: EventTarget | null) => {
+    const box = now.current.box.current;
+    return at === box || (at instanceof Element && Boolean(at.closest('.mg-cell-edit')) && Boolean(box?.contains(at)));
+  };
   // One key a draw, so that each finds the table as the one before left it.
   useLayoutEffect(() => {
     if (saving.current) return;
@@ -58,37 +72,41 @@ export function useCellKeys(keys: CellKeys) {
     const { box, edit, act, begin, write } = now.current;
     if (edit.current) {
       const line = box.current?.querySelector<HTMLInputElement>('input.mg-cell-input[type="text"]');
-      if (!onEditKey(event) && line && typeInto(line, event.key)) write(line.value);
+      if (!onEditKey(event) && line) {
+        if (!plain(event)) {
+          if (commandOf(event, false) === 'table.pick-all') line.select();
+        } else if (typeInto(line, event.key)) write(line.value);
+      }
     } else {
       const command = commandOf(event, false);
-      if (!(command && act(command)) && event.key.length === 1 && event.key !== ' ') begin(event.key);
+      if (!(command && act(command)) && plain(event) && event.key.length === 1 && event.key !== ' ') begin(event.key);
     }
     setTurn(turn + 1);
   });
   return {
     onEditKey,
-    /** Holds the keys until the app has answered. */
-    async hold<T>(asking: Promise<T>): Promise<T> {
-      saving.current = true;
+    /** Holds the keys until the app has answered and `then` has done with the answer. */
+    async hold<T>(asking: Promise<T>, then: (answer: T) => void): Promise<void> {
+      const mine = (saving.current = {});
       try {
-        return await asking;
+        then(await asking);
       } finally {
-        saving.current = false;
+        if (saving.current === mine) saving.current = null;
       }
     },
     on: {
       onKeyDownCapture: (event: KeyboardEvent) => {
-        if ((!saving.current && !waits.current.length) || event.isComposing) return;
-        // The browser's chords, function keys and a modifier alone are not the table's to keep.
-        if (event.metaKey || (event.ctrlKey && !event.altKey && event.key.length === 1) || /^(F\d+|Shift|Control|Alt|AltGraph|CapsLock)$/.test(event.key)) return;
+        if ((!saving.current && !waits.current.length) || event.isComposing || !own(event.target)) return;
+        if (event.key !== 'Escape' && !plain(event) && !commandOf(event, true) && !commandOf(event, false)) return;
         event.preventDefault();
         event.stopPropagation();
-        if (event.key === 'Escape') waits.current = [];
-        else waits.current.push(event);
+        if (event.key !== 'Escape') return void waits.current.push(event);
+        waits.current = [];
+        saving.current = null;
       },
       onPointerDownCapture: () => void (waits.current = []),
       onfocusout: (event: FocusEvent) => {
-        if (event.relatedTarget && !now.current.box.current?.contains(event.relatedTarget as Node)) waits.current = [];
+        if (event.relatedTarget && !own(event.relatedTarget)) waits.current = [];
       },
     },
   };

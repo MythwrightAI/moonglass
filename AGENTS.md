@@ -740,7 +740,8 @@ never a deletion.
 
 - **A box that saves by itself takes nothing from what comes next** (moonglass-382, 383): it keeps what it sent with
   `useSentText` (the rule in `core/textchange.ts`), so that news of its own change leaves the letters typed since and a
-  next choice is made from the last; a table's keys wait while a cell is saved (`useCellKeys`).
+  next choice is made from the last; a table's own keys wait while a cell is saved
+  (`useCellKeys`), and a box with something of its own for Esc to do keeps it from a dialog round it (`useKeptEsc`).
 - **A box leaves function keys to the app** unless it answers them with `preventDefault()`.
   Every app has `not-typing`. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button.
   A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open.

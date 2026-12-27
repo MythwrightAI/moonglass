@@ -9,7 +9,10 @@ checked with, and its own check says when the moon glass beside it is another.
 - What you type or choose in the other boxes that save by themselves now stays while the change before it is still being
   saved: a title written in place, what a choice means, a day and a number in a form, tags and a list chosen in order. A
   colour written by hand is no longer written out in full halfway through, so six letters stay six letters. In a table,
-  keys pressed while a cell is being saved wait and are done in the next cell. An app has nothing to change.
+  the table's own keys pressed while a cell is being saved wait and are done in the next cell; the app's shortcuts, and
+  what it draws in the table, get theirs at once, and Esc ends the waiting. Esc in a day or a number puts back what the
+  app holds where it has not taken what was sent, and a dialog round the box stays open for that press. An app has
+  nothing to change.
 
 ## 0.401.0 (2026-12-27)
 

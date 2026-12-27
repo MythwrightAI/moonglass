@@ -62,6 +62,38 @@ function mountBox({ what, value }) {
       return jsx.jsx('div', { style: { height: '220px', display: 'flex' }, children: jsx.jsx(kit.TableView, { label: 'Names', source }) });
     },
   };
+  // A table with what an app draws in it, a box in a line under a row and a button in a cell, an app's own keys, and a
+  // button after it.
+  window.undoKeys?.();
+  window.pressed = 0;
+  window.ran = [];
+  window.shut = 0;
+  const inDialog = (part) => jsx.jsx(kit.Dialog, { open: true, label: 'Order', onClose: () => window.shut++, children: part });
+  make.fuller = () => {
+    const { app } = window.moonglassDemo;
+    const undo = ['lamp', 'send'].map((name) => app.commands.add({ id: `test.${name}`, name, run: () => window.ran.push(name) }));
+    undo.push(app.keymaps.add({ id: 'test.keys', bindings: [['alt+shift+l', 'lamp'], ['ctrl+enter', 'send']].map(([keys, name]) => ({ keys, command: `test.${name}`, context: 'anywhere', layer: 'own' })) }));
+    window.undoKeys = () => undo.forEach((take) => take());
+    window.rows = [{ name: 'alpha' }, { name: 'beta' }, { name: 'gamma' }];
+    let changed = () => {};
+    const source = {
+      fields: [{ id: 'name', name: 'Name', editable: true }, { id: 'act', name: 'Act' }],
+      count: () => window.rows.length,
+      read: (from, to) => window.rows.slice(from, to),
+      listen: (heard) => ((changed = heard), () => {}),
+      change: (index, field, value) => asked(value).then((why) => why || void ((window.rows[index] = { [field]: value }), changed())),
+    };
+    const table = jsx.jsx(kit.TableView, {
+      label: 'Names',
+      source,
+      app,
+      under: (index) => (index === 2 ? jsx.jsx('input', { class: 'line-box', 'aria-label': 'Note' }) : null),
+      cell: (field, _value, _row, index) => (field.id === 'act' ? jsx.jsx('button', { class: 'row-act', onClick: () => window.pressed++, children: `Act ${index}` }) : undefined),
+    });
+    return jsx.jsxs('div', { children: [jsx.jsx('div', { style: { height: '220px', display: 'flex' }, children: table }), jsx.jsx('button', { class: 'after-table', children: 'After' })] });
+  };
+  make.dayInDialog = (now) => inDialog(make.day(now));
+  make.numberInDialog = (now) => inDialog(make.number(now));
   window.news = (now) => preact.render(make[what](now), stage);
   window.news(value);
 }
@@ -857,6 +889,105 @@ try {
     must((await cell.count()) === 0, 'a cell is open');
     await holdsRows(must, ['One', 'beta', 'gamma']);
   });
+
+  // 6. What is pressed elsewhere in a table while a cell is saved is not the table's.
+  const writeFuller = async () => {
+    await hold('fuller', null);
+    await stage.locator('.mg-row [role="gridcell"]').first().dblclick();
+    await frames();
+    await cell.selectText();
+    await type('One');
+  };
+  await check('383 6. a table: a box of the app’s in it, gone to while a cell is saved, gets all that is typed', async (must) => {
+    await writeFuller();
+    const line = stage.locator('.line-box');
+    await line.click();
+    await frames();
+    await type('note');
+    await says(must, line, 'note', 'while saving');
+    await answer(0);
+    await says(must, line, 'note', 'once saved');
+    must((await cell.count()) === 0, 'a cell is open');
+    await holdsRows(must, ['One', 'beta', 'gamma']);
+  });
+  await check('383 6. a table: a button in a row is pressed by Enter at once while a cell is saved', async (must) => {
+    await writeFuller();
+    await stage.locator('.row-act').nth(1).focus();
+    await frames();
+    await key('Enter');
+    must((await page.evaluate(() => window.pressed)) === 1, 'the button was not pressed at once');
+    await answer(0);
+    must((await page.evaluate(() => window.pressed)) === 1, 'the button was pressed again');
+    must((await cell.count()) === 0, 'a cell is open');
+  });
+  await check('383 7. a table: an app’s shortcuts run at once while a cell is saved, and write nothing', async (must) => {
+    await writeFuller();
+    await key('Enter');
+    await key('Alt+Shift+L');
+    await key('Control+Enter');
+    const ran = () => page.evaluate(() => window.ran);
+    must(same(await ran(), ['lamp', 'send']), `at once, the app ran ${JSON.stringify(await ran())}`);
+    await answer(0);
+    must(same(await ran(), ['lamp', 'send']), `once saved, the app had run ${JSON.stringify(await ran())}`);
+    must((await cell.count()) === 0, 'a cell is open');
+  });
+  await check('383 8. a table: a save never answered lets Tab leave after Esc', async (must) => {
+    await writeFuller();
+    await key('Enter');
+    await type('Two');
+    await key('Escape');
+    // Past the table's own buttons, to what stands after it.
+    for (let at = 0; at < 12; at++) {
+      if (await page.evaluate(() => document.activeElement.matches('.after-table'))) break;
+      await key('Tab');
+    }
+    must(await page.evaluate(() => document.activeElement.matches('.after-table')), 'the keyboard did not leave the table');
+  });
+
+  // 9. Esc in a day and a number used alone, in a dialog whose app keeps the old value.
+  const alone = [
+    { name: 'a day', what: 'dayInDialog', A: '2026-12-01', B: '2026-12-24', half: '2027-01-0', box: page.locator('#saved .mg-datefield > input, [role="dialog"] .mg-datefield > input').first() },
+    { name: 'a number', what: 'numberInDialog', A: 4, B: '17', half: '176', box: page.locator('[role="dialog"] .mg-numberbox-input') },
+  ];
+  const closed = () => page.evaluate(() => window.shut);
+  for (const one of alone) {
+    const put = async (text) => {
+      await one.box.selectText();
+      await type(text);
+    };
+    const refused = async () => {
+      await hold(one.what, one.A);
+      await put(one.B);
+      await key('Enter');
+    };
+    const escTo = async (must, value, what) => {
+      await key('Escape');
+      await says(must, one.box, String(value), what);
+      must((await closed()) === 0, `${what}: the dialog was closed`);
+    };
+    const escCloses = async (must) => {
+      await key('Escape');
+      must((await closed()) === 1, 'the next Esc does not close the dialog');
+    };
+    await check(`383 9. ${one.name} alone: Esc puts back what the app holds, and the next closes the dialog`, async (must) => {
+      await refused();
+      await escTo(must, one.A, 'Esc');
+      await escCloses(must);
+    });
+    await check(`383 9. ${one.name} alone: with more typed, Esc puts back what was sent, then what the app holds`, async (must) => {
+      await refused();
+      await put(one.half);
+      await escTo(must, one.B, 'the first Esc');
+      await escTo(must, one.A, 'the second Esc');
+      await escCloses(must);
+    });
+    await check(`383 9. ${one.name} alone: the news that comes after Esc is written in`, async (must) => {
+      await refused();
+      await escTo(must, one.A, 'Esc');
+      await news(typeof one.A === 'number' ? Number(one.B) : one.B);
+      await says(must, one.box, String(one.B), 'the news');
+    });
+  }
 } finally {
   await browser.close();
 }

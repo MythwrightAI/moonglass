@@ -6,7 +6,7 @@
 //
 //   <Field label="Due" problem={problem}><DateField value={due} onChange={setDue} onProblem={setProblem} /></Field>
 
-import { useSentText } from './savedtext.ts';
+import { useKeptEsc, useSentText } from './savedtext.ts';
 import { useTextChange } from './textchange.ts';
 import { ask } from '../core/cells.ts';
 import type { ComponentChildren, VNode } from 'preact';
@@ -532,6 +532,7 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
   const saying = useRef(words);
   saying.current = words;
   const sent = useSentText(value ?? '', (day) => saying.current === day);
+  useKeptEsc(input, () => !onTyped && sent.differs(words));
   const tell = (day: Day | null) => {
     if (!onTyped) sent.send(day ?? '')();
     onChange(day);
@@ -633,7 +634,7 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
           if (event.key === 'Enter') (event.preventDefault(), read());
           if (event.key === 'ArrowDown' && event.altKey) (event.preventDefault(), setAt(begins), setOpen(true));
           // Esc puts back what it said; with nothing to put back it is left to whatever holds the field.
-          if (event.key === 'Escape' && words !== sent.latest()) (event.preventDefault(), event.stopPropagation(), (told.current = null), setWords(sent.latest()), onProblem?.(null));
+          const back = event.key === 'Escape' ? sent.back(words) : null; if (back !== null) (event.preventDefault(), event.stopPropagation(), (told.current = null), setWords(back), onProblem?.(null));
         }}
       />
       <button type="button" class="mg-field-button" aria-label={`Choose ${label.toLowerCase()} in a calendar`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (setAt(begins), setOpen(!open))}>

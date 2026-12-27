@@ -437,40 +437,39 @@ export function TableView(props: TableViewProps) {
       if (how === 'stay') return setEditing(null);
       edit.current = null;
       setBusy(true);
-      const answer = await cellKeys.hold(ask(() => source.add!(next)));
-      setBusy(false);
-      if (!answer.ok) {
-        edit.current = was;
-        return setSaid(answer.why!);
-      }
-      setDraft(null);
-      setEditing(null);
-      setSaid('');
-      if (turns.revealNeeded) turns.revealAdded(next);
-      // A foot's New row goes once it is added, the row added chosen; else the New row stays chosen for the next.
-      if (foot) {
-        setFootAdding(false);
-        onNew.current = false;
-        choose(count, firstEditable(fields, true) ?? 0);
-      } else {
-        onNew.current = true;
-        setCol(firstEditable(fields, adds) ?? 0);
-      }
-      focusTable();
-      return;
+      return cellKeys.hold(ask(() => source.add!(next)), (answer) => {
+        setBusy(false);
+        if (!answer.ok) {
+          edit.current = was;
+          return setSaid(answer.why!);
+        }
+        setDraft(null);
+        setEditing(null);
+        setSaid('');
+        if (turns.revealNeeded) turns.revealAdded(next);
+        // A foot's New row goes once it is added, the row added chosen; else the New row stays chosen for the next.
+        if (foot) {
+          setFootAdding(false);
+          onNew.current = false;
+          choose(count, firstEditable(fields, true) ?? 0);
+        } else {
+          onNew.current = true;
+          setCol(firstEditable(fields, adds) ?? 0);
+        }
+        focusTable();
+      });
     }
     if (sameCell(previous, read.value)) return moveOn(was.row);
     // Held while the app answers, so the caret leaving asks nothing twice.
     edit.current = null;
     setBusy(true);
-    const answer = await cellKeys.hold(ask(() => source.change!(was.row, field.id, read.value)));
-    setBusy(false);
-    if (!answer.ok) {
+    await cellKeys.hold(ask(() => source.change!(was.row, field.id, read.value)), (answer) => {
+      setBusy(false);
+      if (answer.ok) return moveOn(was.row);
       edit.current = how === 'stay' ? null : was;
       if (how === 'stay') setEditing(null);
-      return setSaid(how === 'stay' ? `${answer.why} The cell was left as it was.` : answer.why!);
-    }
-    moveOn(was.row);
+      setSaid(how === 'stay' ? `${answer.why} The cell was left as it was.` : answer.why!);
+    });
   };
 
   const bindings = () => (app ? app.bindings() : TABLE_BINDINGS);
