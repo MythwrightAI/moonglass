@@ -47,7 +47,8 @@ const RENAME = 'M10.5 3.5l2 2-7 7H3.5v-2zM9 5l2 2';
 const REMOVE = 'M4 4l8 8M12 4l-8 8';
 
 /**
- * The options of a choice field edited: named, coloured, put in order, added and taken away.
+ * The options of a choice field edited: named, coloured, put in order, added and taken away. Used for one field after
+ * another in one place, it takes a `key` of the field.
  * @also reorder, statuses, categories, choices of a field
  */
 export function OptionsList({ label, options, colours = TONE_COLOURS, edits = false, onOrder, onAdd, onRename, onRemove, onColour, onAbout }: OptionsListProps) {

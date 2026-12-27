@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.404.0 (2026-12-27)
+
+- When somebody else changes the field you are typing in, your letters now stay, and a line under the box says what they
+  wrote: "Changed to “…” meanwhile. Enter keeps yours, Esc takes theirs." This is in a thing's details and in a title
+  written in place, where the app says which thing it shows (the new `thing` of `Inspector` and `TitleField`). With
+  nothing typed, their words are written in at once, as before. Opening another thing in the same place shows that
+  thing's words and tags, and carries nothing over, so a tag can no longer be written into the wrong thing. An app that
+  does not say `thing` behaves as before. A `TagBox` or a `PillBox` used by itself needs a `key` of the thing.
+
 ## 0.403.0 (2026-12-27)
 
 - What you type or choose in the other boxes that save by themselves now stays while the change before it is still being

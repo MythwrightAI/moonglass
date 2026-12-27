@@ -37,6 +37,8 @@ export interface Sent {
   seen: boolean;
   /** The app has held its value since it was sent: seen at all, or there as the change was answered. */
   came: boolean;
+  /** Somebody else's value has come over it: it is kept only so that its own late news is known (moonglass-384). */
+  over?: boolean;
 }
 
 /** The changes under way, oldest first, beside the value the app had before the first of them. `null` where there are none. */
@@ -53,33 +55,50 @@ let ids = 0;
 /** The list with one more change on it, and that change. `holds` is what the app says now. */
 export function sending(list: Sending, holds: string, value: string): [NonNullable<Sending>, Sent] {
   const one = { id: ++ids, value, answered: false, refused: false, seen: false, came: false };
-  return [{ before: list ? list.before : holds, sent: [...(list?.sent ?? []), one] }, one];
+  return [{ before: list && live(list) ? list.before : holds, sent: [...(list?.sent ?? []), one] }, one];
 }
 
-const newest = (list: NonNullable<Sending>) => list.sent.findLast((one) => !one.refused);
+const live = (list: NonNullable<Sending>) => list.sent.some((one) => !one.over);
+const newest = (list: NonNullable<Sending>) => list.sent.findLast((one) => !one.refused && !one.over);
 
 // All is in once every change is answered and the newest has come: nothing the box sent is still on its way.
-const allIn = (list: NonNullable<Sending>) => !!newest(list)?.came && list.sent.every((one) => one.answered);
+const allIn = (list: NonNullable<Sending>) => !!newest(list)?.came && list.sent.every((one) => one.over || one.answered);
 
 /** What the box goes by, for Enter and Esc: what was sent last, and what the app holds once all is in. */
 export function goesBy(list: Sending, holds: string): string {
-  if (!list || allIn(list)) return holds;
+  if (!list || !live(list) || allIn(list)) return holds;
   return newest(list)?.value ?? list.before;
 }
 
 // A change is done with once it is answered and its value has come. It leaves from the front alone: a newer one waits for
-// an older one, whose late news is then still the box's own. The value of the one that leaves is the one from before.
+// an older one, whose late news is then still the box's own. The value of the one that leaves is the one from before. One
+// that somebody else's value came over holds back no newer one.
 function settled(before: string, sent: readonly Sent[]): Step {
-  const last = sent.findLast((one) => !one.refused)?.value ?? before;
-  let from = 0;
-  while (from < sent.length && sent[from]!.answered && sent[from]!.seen && !sent[from]!.refused) before = sent[from++]!.value;
-  return { list: from < sent.length ? { before, sent: sent.slice(from) } : null, last };
+  const last = sent.findLast((one) => !one.refused && !one.over)?.value ?? before;
+  const kept: Sent[] = [];
+  let waiting = false;
+  for (const one of sent) {
+    const done = one.answered && one.seen && !one.refused;
+    if (one.over) {
+      if (!done) kept.push(one);
+    } else if (done && !waiting) before = one.value;
+    else {
+      waiting = true;
+      kept.push(one);
+    }
+  }
+  return { list: kept.length ? { before, sent: kept } : null, last };
 }
 
 /** An answer. A refused change whose value never came, or has gone back since, is off at once. */
 export function answeredSent(list: Sending, asked: Sent, refused: boolean, holds: string): Step {
   const now = list?.sent.find((one) => one.id === asked.id);
   if (!list || !now) return { list, last: null };
+  // An answer to a change that somebody else's value came over writes nothing.
+  if (now.over) {
+    const sent = list.sent.flatMap((one) => (one !== now ? [one] : refused || one.seen ? [] : [{ ...one, answered: true }]));
+    return { list: sent.length ? { before: list.before, sent } : null, last: null };
+  }
   const off = refused && (!now.seen || holds !== now.value);
   const answered = { ...now, answered: true, refused, came: now.came || (!refused && holds === now.value) };
   return settled(list.before, list.sent.flatMap((one) => (one !== now ? [one] : off ? [] : [answered])));
@@ -107,4 +126,39 @@ export function heardValue(list: Sending, value: string): Step & { own: boolean 
 export function rested({ list, last }: Step, holds: string, says: (value: string) => boolean, choice: boolean): { list: Sending; write: boolean } {
   const due = last !== null && !says(holds) && (!list || (choice ? !!newest(list)?.came : allIn(list)));
   return due && (choice || says(last!)) ? { list: null, write: true } : { list, write: false };
+}
+
+/** What somebody else wrote while letters stand typed, and what the app held before the first such change. */
+export type Theirs = { value: string; was: string } | null;
+
+/**
+ * A new value from the app for a box that says which thing it shows (moonglass-384). Letters typed, which are neither what
+ * was sent last nor what the app held before (`before`), stay, and somebody else's value is given back as `theirs` for the
+ * box to say; it goes once they write what is typed, put their change back, or the box's own value comes. With nothing
+ * typed, and for a choice, which has no letters, the value is written in. A change still under way is kept known, so that
+ * its value coming later is the box's own. `write`: whether the box is to write `value` in.
+ */
+export function heardOver(list: Sending, theirs: Theirs, before: string, value: string, says: (value: string) => boolean, choice: boolean): { list: Sending; theirs: Theirs; own: boolean; write: boolean } {
+  if (list && live(list)) {
+    const news = heardValue(list, value);
+    if (news.own) return { own: true, theirs: null, ...rested(news, value, says, choice) };
+  } else if (list?.sent.some((one) => !one.seen && one.value === value)) {
+    // The box's own news, late: somebody else's value had come over it.
+    const sent = list.sent.flatMap((one) => (one.value !== value || one.seen ? [one] : one.answered ? [] : [{ ...one, seen: true, came: true }]));
+    return { own: true, theirs: null, list: sent.length ? { before: list.before, sent } : null, write: says(before) };
+  }
+  const last = list ? newest(list)?.value : undefined;
+  const over: Sending = list && { before: list.before, sent: list.sent.map((one) => ({ ...one, over: true })) };
+  const done = { own: false, list: over, theirs: null };
+  if (says(value) || (theirs && value === theirs.was)) return { ...done, write: false };
+  const typed = !choice && !says(before) && !(last !== undefined && says(last));
+  return typed ? { ...done, theirs: { value, was: theirs?.was ?? before }, write: false } : { ...done, write: true };
+}
+
+/** The line under a box that somebody else's value has come to: what they wrote, cut short, and what the keys do. */
+export function theirsSaid(value: string, keeps = 'Enter'): string {
+  const line = value.split(/\r?\n/)[0]!;
+  const letters = Array.from(line);
+  const cut = letters.length > 60 || line !== value ? `${letters.slice(0, 60).join('')}…` : value;
+  return `${value ? `Changed to “${cut}”` : 'Emptied'} meanwhile. ${keeps} keeps yours, Esc takes theirs.`;
 }

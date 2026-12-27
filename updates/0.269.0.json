@@ -291,7 +291,7 @@
             "src/preact/pins.tsx#PinsProps.spellcheck",
             "src/preact/markdowneditor.tsx#MarkdownEditorProps.spellcheck",
             "src/preact/fields.tsx#TextBox.spellcheck",
-            "src/preact/fields.tsx#TitleField.spellcheck",
+            "src/preact/fields.tsx#TitleFieldProps.spellcheck",
             "src/preact/comments.tsx#DiscussionProps.spellcheck",
             "src/preact/comments.tsx#CommentMarginProps.spellcheck"
           ]

@@ -2,5 +2,5 @@
 import { TagBox } from 'moonglass/preact/index.ts';
 
 export function Extras({ tags, save }: { tags: string[]; save: (tags: string[]) => void }) {
-  return <TagBox label="Extras" tags={tags} onChange={save} />; // asks chosen-next-from-last: person
+  return <TagBox label="Extras" tags={tags} onChange={save} />; // asks chosen-next-from-last: person asks boxes-alone-take-a-key: person
 }

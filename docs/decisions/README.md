@@ -256,3 +256,4 @@ that exists, and this index to every entry with its status and date.
 | [0214](0214-going.md) | A removal warning lasts through the last day | proposed | 2026-12-26 |
 | [0215](0215-numbered-pages.md) | Optional numbered pages for tables | proposed | 2026-12-26 |
 | [0216](0216-a-plain-arrow-ends-a-choice-of-several.md) | A plain arrow ends a choice of several lines of an outline | accepted | 2026-12-27 |
+| [0217](0217-typed-letters-stay.md) | Letters typed stay when somebody else writes the field, where the app says which thing it is | proposed | 2026-12-27 |

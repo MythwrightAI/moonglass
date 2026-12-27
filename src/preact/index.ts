@@ -129,6 +129,7 @@ export type { InboxProps } from './inbox.tsx';
 export { AppMenus } from './menu.tsx';
 export { AppToasts } from './toast.tsx';
 export { ColourField, DateField, Field, FieldGroup, Popover, Select, TagBox, TextBox, TitleField } from './fields.tsx';
+export type { TitleFieldProps } from './fields.tsx';
 export { CHECKER, ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 export type { ColourPickerProps, PickedColour } from './colourpicker.tsx';
 export { Swatch, SwatchPair } from './swatch.tsx';

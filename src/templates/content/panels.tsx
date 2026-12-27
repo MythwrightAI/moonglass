@@ -82,6 +82,7 @@ export function FieldsView({ model }: { model: ContentModel }) {
       </div>
       <Inspector
         key={item.id}
+        thing={item.id}
         look="details"
         parts={[{ title: 'Fields', fields }]}
         onChange={(id, value) => model.write(item.id, id, kinds[id] === 'switch' ? value === 'On' : value)}

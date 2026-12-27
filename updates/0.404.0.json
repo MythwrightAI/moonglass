@@ -1,0 +1,43 @@
+{
+  "version": "0.404.0",
+  "changes": [
+    {
+      "id": "details-say-which-thing",
+      "kind": "choice",
+      "says": "An Inspector and a TitleField take `thing`, the id of what they show. With it, letters typed stay when somebody else changes the field, and a line under the box says what they wrote: Enter or leaving keeps one’s own, Esc takes theirs, also in a dialog, which then stays open for that press. Another `thing` begins every box anew, so nothing typed or chosen for one is carried to the next. Without it, their value is written over the letters as before, and a tag chosen for one thing can be shown in the next, and written into it, where both had the same tags.",
+      "decide": "Give each Inspector and TitleField the id of the thing it shows. Leave it out only where the app wants their value written over typed letters.",
+      "kept": [
+        "kept/details-say-which-thing.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/inspector.tsx#InspectorProps.thing",
+            "src/preact/fields.tsx#TitleFieldProps.thing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boxes-alone-take-a-key",
+      "kind": "choice",
+      "says": "A TagBox or a PillBox used by itself shows what was chosen until the app says something else, and keeps typed words. Where another thing is shown in the same place, it has to be a new box.",
+      "decide": "Where one box stands for one thing after another (a panel that follows what is chosen), give it `key={thing.id}`. So too a DateField, a NumberBox or an OptionsList used that way. An app has nothing to change where the box is made anew for each thing anyway.",
+      "kept": [
+        "kept/boxes-alone-take-a-key.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TagBox",
+            "<PillBox"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

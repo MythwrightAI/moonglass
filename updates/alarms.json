@@ -1,6 +1,7 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/inspector#InspectorProps.thing": "details-say-which-thing",
     "src/preact/diagram#DiagramViewProps.actions": "as before",
     "src/core/diagram#LaidNode.lines": "as before",
     "src/core/diagram#layDiagram.wrapAt": "as before",
@@ -170,7 +171,6 @@
     "src/preact/fields#TagBox.onOpen": "as before",
     "src/preact/fields#TagBox.onTyped": "as before",
     "src/preact/fields#TextBox.spellcheck": "no-spelling-unless-asked",
-    "src/preact/fields#TitleField.spellcheck": "no-spelling-unless-asked",
     "src/preact/figuremotion#FigureMotion.app": "as before",
     "src/preact/figuremotion#FigureMotion.drawIn": "as before",
     "src/preact/figuremotion#FigureMotion.follow": "as before",

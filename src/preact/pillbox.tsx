@@ -71,7 +71,8 @@ function Tag({ word, onRemove }: { word: string; onRemove?: () => void }) {
 }
 
 /**
- * Several things chosen in a box as tags and put in order, others found or made by typing.
+ * Several things chosen in a box as tags and put in order, others found or made by typing. Where one box stands for one
+ * thing after another, give it a `key` of the thing, so that nothing chosen or typed is carried over (moonglass-384).
  * @also reorder, put in order by dragging, columns chosen, multi select, ranking
  */
 export function PillBox({ label, chosen, options = [], makes = false, ordered = false, hint, note, placeholder, focused = false, onChange, onTyped }: PillBoxProps) {

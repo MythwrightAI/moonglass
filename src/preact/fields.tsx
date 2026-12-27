@@ -7,6 +7,7 @@
 //   <Field label="Due" problem={problem}><DateField value={due} onChange={setDue} onProblem={setProblem} /></Field>
 
 import { useKeptEsc, useSentText } from './savedtext.ts';
+import { theirsSaid } from '../core/textchange.ts';
 import { useTextChange } from './textchange.ts';
 import { ask } from '../core/cells.ts';
 import type { ComponentChildren, VNode } from 'preact';
@@ -93,15 +94,62 @@ export function TextBox({ value, onInput, rows = 2, placeholder, id, spellcheck 
  * is, with no box, until it has the keyboard; Enter keeps it, Esc puts back what it was, and leaving keeps what was
  * written (`onDone` told each, the app answering with a sentence or not).
  */
-export function TitleField({ value, label, onDone, placeholder, size = 'larger', spellcheck = false }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string; /** The browser's own spell check, off until an app asks for it. */ spellcheck?: boolean; /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */ size?: 'larger' | 'place' }) {
+export function TitleField(props: TitleFieldProps) {
+  const { thing, spellcheck = false } = props;
+  // Another thing: the box is made anew, with the keyboard kept in it where it had it.
+  const box = useRef<HTMLInputElement>(null);
+  const shown = useRef(thing);
+  const held = useRef(false);
+  if (shown.current !== thing) {
+    shown.current = thing;
+    held.current = box.current !== null && document.activeElement === box.current;
+  }
+  useLayoutEffect(() => {
+    if (held.current) box.current?.focus({ preventScroll: true });
+    held.current = false;
+  }, [thing]);
+  return <Title key={thing ?? ''} {...props} spellcheck={spellcheck} at={box} alive={() => shown.current === thing} />;
+}
+
+export interface TitleFieldProps {
+  value: string;
+  label: string;
+  onDone: (value: string) => void | string | Promise<void | string>;
+  placeholder?: string;
+  /** The browser's own spell check, off until an app asks for it. */
+  spellcheck?: boolean;
+  /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */
+  size?: 'larger' | 'place';
+  /**
+   * Which thing this is the title of, an id. With it, somebody else's change leaves typed letters and the box says so, and
+   * another thing takes nothing over (moonglass-384). Left out, their value is written in over the letters.
+   */
+  thing?: string;
+}
+
+function Title({ value, label, onDone, placeholder, size = 'larger', spellcheck = false, thing, at, alive }: TitleFieldProps & { at: { current: HTMLInputElement | null }; alive: () => boolean }) {
   // The words are the field's own while they are written (an uncontrolled field), so no draw in between puts back a
   // letter just typed; what the app holds is written into it as it changes, and on Esc or a refusal. News of what the
   // box itself sent leaves the letters typed since (moonglass-383).
   const says = (words: string) => title.ref.current?.value.trim() === words;
   const sent = useSentText(value, says);
-  const title = useTextChange<HTMLInputElement>(value, true, (next) => sent.hear(next).write);
-  const box = title.ref;
+  const before = useRef(value);
   const [refused, setRefused] = useState<string | null>(null);
+  const title = useTextChange<HTMLInputElement>(value, true, (next) => {
+    const was = before.current;
+    before.current = next;
+    if (thing === undefined) return sent.hear(next).write;
+    const news = sent.meet(was, next);
+    if (!news.own) setRefused(null);
+    return news.write;
+  });
+  const box = title.ref;
+  useLayoutEffect(() => void (at.current = box.current));
+  // With their value said under it, Esc is the box's own, not a dialog's round it.
+  useKeptEsc(box, () => sent.theirs() !== null);
+  const theirs = sent.theirs();
+  const lineId = useRef('');
+  if (!lineId.current) lineId.current = `mg-theirs-title-${++made}`;
   const putBack = useRef(false);
   const fit = (element: HTMLInputElement) => (element.size = Math.max(4, (element.value || placeholder || '').length));
   const show = (words: string) => {
@@ -112,15 +160,19 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
   };
   useLayoutEffect(() => void (box.current && fit(box.current)));
   const keep = async (words: string) => {
-    if (words === sent.latest()) return (show(words), setRefused(null));
+    // A box taken away with its thing sends nothing.
+    if (!alive()) return;
+    if (words === sent.latest()) return (show(words), setRefused(null), sent.agree());
+    // Words sent over theirs stay where they are refused.
+    const over = sent.theirs() !== null;
     const answered = sent.send(words);
     const { why } = await ask(async () => (await onDone(words)) || undefined);
     const done = answered(why !== undefined);
     if (done.write !== null) show(done.write);
-    if (!done.newest) return;
+    if (!done.newest || sent.theirs() !== null) return;
     setRefused(why ?? null);
     // A refused title goes back, but not over what was typed since.
-    if (why !== undefined && says(words)) show(sent.latest());
+    if (why !== undefined && !over && says(words)) show(sent.latest());
   };
   return (
     <div class="mg-titlefield" data-problem={refused ? '' : undefined} data-size={size === 'place' ? 'place' : undefined}>
@@ -130,6 +182,7 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
         spellcheck={spellcheck}
         aria-label={label}
         aria-invalid={refused ? true : undefined}
+        aria-describedby={theirs === null ? undefined : lineId.current}
         placeholder={placeholder}
         onInput={(event) => (fit(event.currentTarget), refused && setRefused(null))}
         onKeyDown={(event) => {
@@ -141,6 +194,7 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
             putBack.current = true;
             show(sent.latest());
             setRefused(null);
+            sent.agree();
             event.currentTarget.blur();
           }
         }}
@@ -152,6 +206,12 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
       {refused && (
         <p class="mg-field-problem" role="alert">
           {refused}
+        </p>
+      )}
+      {thing !== undefined && (
+        // Always there, empty until somebody else writes, so that what comes into it is read out.
+        <p id={lineId.current} class="mg-field-hint mg-theirs" role="status">
+          {theirs === null ? '' : theirsSaid(theirs)}
         </p>
       )}
     </div>
@@ -338,7 +398,8 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
  * of whom something is to, as Mythwright's To: chips 24 px tall at 12.5 px, and what may be chosen always listed
  * under the box, each line 28 px with what it is (`kinds`) faint beside its name. With a `face` (moonglass-235) a tag is an id of
  * a card or any thing with a number, drawn as a `CardTag` and found by all it says; `onOpen` opens one, `most` is how many it
- * takes. Words typed that name none are handed over as they are, for the app to make one of.
+ * takes. Words typed that name none are handed over as they are, for the app to make one of. Where one box stands for one
+ * thing after another, give it a `key` of the thing, so that nothing chosen or typed is carried over (moonglass-384).
  * @also labels, keywords, chips, recipients, parent and children, linked cards, subtasks
  */
 export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, face, onOpen, most, onTyped, ...rest }: { tags: readonly string[]; /** Told the tags there are now; a sentence answered refuses one typed or chosen, and its words stay (said in the `Field`'s `problem`). */ onChange: (tags: string[]) => string | null | void | Promise<string | null | void>; /** Told what stands typed and is no tag yet, so that it is not lost when a form is sent; null where nothing does. */ onTyped?: (typed: TypedWords | null) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string; face?: (tag: string) => TagFace | null | undefined; onOpen?: (tag: string) => void; most?: number }) {
@@ -482,6 +543,8 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   );
 }
 
+const NOWHERE = { current: null };
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -489,7 +552,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
  * A date typed or chosen in a calendar below it. A date field: the date typed (2026-12-13, 13/12/2026, today) and
  * read as it is left or on Enter, or chosen in a calendar below it (Alt+↓ or the button): the arrows move a day or
  * a week, PageUp and PageDown a month (Shift a year), Enter chooses. Today and Clear are below the days. What cannot be read is said through `onProblem`, for the
- * field to show.
+ * field to show. Used for one thing after another in one place, it takes a `key` of the thing.
  * @also date picker, day, due date, range of time
  */
 export function DateField({ atRest, takenBack, onTyped, value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { atRest?: string; /** With a value put back after a refusal: the words sent, and what was typed for them. */ takenBack?: { said: string; typed: string }; onTyped?: (day: Day | null) => void; value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
@@ -532,7 +595,8 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
   const saying = useRef(words);
   saying.current = words;
   const sent = useSentText(value ?? '', (day) => saying.current === day);
-  useKeptEsc(input, () => !onTyped && sent.differs(words));
+  // Where whoever holds the field does that, Esc is theirs to keep too.
+  useKeptEsc(onTyped ? NOWHERE : input, () => sent.differs(words));
   const tell = (day: Day | null) => {
     if (!onTyped) sent.send(day ?? '')();
     onChange(day);
