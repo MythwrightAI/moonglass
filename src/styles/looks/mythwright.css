@@ -7,6 +7,7 @@
 /* The client's text and buttons, the same in all three (decision 0072): its lines at 1.45 of their size and its buttons
    28 px, said as the tokens' variables, which a value the app applies lies over. */
 :root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
+  --mg-band-gap: 8px;
   --mg-turn-height: 26px;
   --mg-turn-field: 22px;
   --mg-turn-size: 12px;

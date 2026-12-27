@@ -1,6 +1,15 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/views#viewedRows.folding": "as before",
+    "src/core/views#viewedSource.folding": "as before",
+    "src/preact/tablelook#TableProps.description": "as before",
+    "src/preact/tablelook#TableProps.searching": "as before",
+    "src/preact/tablelook#TableProps.folds": "as before",
+    "src/preact/tablelook#TableProps.bandField": "as before",
+    "src/preact/tablelook#TableProps.bandsAs": "as before",
+    "src/preact/views#TableViewsProps.folds": "as before",
+    "src/preact/views#TableViewsProps.bandsAs": "as before",
     "src/templates/simulation/model#SimPlayer.stepWord": "as before",
     "src/core/transport#TransportModel.stepWord": "as before",
     "src/core/toast#ToastAsk.tip": "as before",

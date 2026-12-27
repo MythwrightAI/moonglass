@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.376.0 (2026-12-27)
+
+- Group headings can fold rows, show choice tags and stay in sight while scrolling sideways. Checked rows and totals still cover the full view.
+
 ## 0.375.1 (2026-12-27)
 
 - Boards, channels, logs, code pages and session lists keep only the rows near the reader in the document

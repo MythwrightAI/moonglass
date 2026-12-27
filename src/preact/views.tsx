@@ -49,6 +49,10 @@ import { FilterPick, SortPick } from './viewpick.tsx';
 import { optionsOf, SizeButton } from './pager.tsx';
 import type { PageView } from './pager.tsx';
 export interface TableViewsProps {
+  /** Group names held by the app. Search keeps matches open without changing the list. */
+  folds?: import('./tablelook.ts').TableProps['folds'];
+  /** Show a choice value in its column's tone. */
+  bandsAs?: 'tag';
   pages?: import('../core/tablepages.ts').Pages;
   app: MoonGlass;
   source: TableSource;
@@ -195,7 +199,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, pages, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, onWidths, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
+export function TableViews({ app, folds, bandsAs, pages, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, onWidths, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -257,10 +261,11 @@ export function TableViews({ app, pages, source, label, views: given, onViews, o
   const read = useRef(shown);
   if (!sameRows(read.current, shown)) read.current = shown;
   const rowsOf = read.current;
+  const folding = !!folds && (shown.layout ?? 'table') === 'table';
   const viewed = useMemo(() => {
-    const made = source.viewed ? source.viewed(rowsOf, words) : viewedSource(source, rowsOf, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined);
+    const made = source.viewed ? source.viewed(rowsOf, words) : viewedSource(source, rowsOf, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined, folding);
     return tints ? tintedSource(made, (row, field) => tintNow.current?.(row, field)) : made;
-  }, [source, rowsOf, words, banded, tints]);
+  }, [source, rowsOf, words, banded, tints, folding]);
   // A view the server shows is a table: the other layouts draw every row they show, which is never had here.
   const layouts = source.viewed ? (['table'] as const) : LAYOUTS;
   // Drawn again as the source's rows change, whatever the layout: a calendar's row moved, a gallery's card changed.
@@ -732,7 +737,8 @@ export function TableViews({ app, pages, source, label, views: given, onViews, o
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView pageView={pageView} key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onWidths={reportWidths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, viewed.rows()) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView folds={shown.group && folds ? {...folds, searching: !!words.trim()} : undefined}
+          bandsAs={bandsAs} bandField={fields.find(f => f.id === shown.group)} pageView={pageView} key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onWidths={reportWidths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, viewed.rows()) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

@@ -33,13 +33,14 @@ export function numbered(count: number, size: number, requested: number) {
   return { current, last, from, to: Math.min(count, from + size) };
 }
 
-export function showing(base: TableSource, size: number, turns: Record<string, number>) {
+export function showing(base: TableSource, size: number, turns: Record<string, number>, folded?: readonly string[]) {
   const count = base.count();
   // A partial group list cannot locate the following rows reliably.
-  const given = size ? base.groups?.() : undefined;
+  const hidden = new Set(folded);
+  const given = size || folded ? base.groups?.() : undefined;
   const groups = given && (given.some(g => !Number.isSafeInteger(g.count) || g.count < 0)
     || given.reduce((total,g) => total + g.count + 1, 0) !== count) ? null : given;
-  const enabled = !!size && groups !== null;
+  const enabled = groups !== null && (!!size || (!!folded && !!groups));
   const headings = new Set<number>();
   let start = 0, length = 0;
   const sections = (groups ?? [{band:'', count}]).map(({band, count}) => {
@@ -50,10 +51,12 @@ export function showing(base: TableSource, size: number, turns: Record<string, n
     }
     const offset = start;
     const first = length;
-    const span = numbered(count, enabled ? size : count || 1, Object.hasOwn(turns,band) ? turns[band]! : 1);
+    const span = numbered(count, enabled && size ? size : count || 1, Object.hasOwn(turns,band) ? turns[band]! : 1);
+    const shut = !!groups && hidden.has(band);
+    if (shut) span.to = span.from;
     start += count;
     length += span.to - span.from;
-    return { band, count, head, first, offset, ...span };
+    return { band, count, head, first, offset, shut, ...span };
   });
   // Look up both coordinates without walking every group for every cell.
   const before = (index: number, original: boolean) => {

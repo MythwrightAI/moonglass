@@ -3297,3 +3297,13 @@ Give `openRow` and `rowKey` to bring a linked row into sight. Counts and totals 
 Ctrl+A, the header and Shift select only rows already received, on other pages too: a stretch of rows never read
 would have the server asked for all of them at every draw. The bar asks again for a chosen row the cache let go.
 Printing keeps the current page and its number. Tables with `follow`, lists, galleries, calendars and boards scroll.
+
+### Folding groups in a table
+
+Give TableViews `folds={{ folded, onFold: setFolded }}` to keep an array of group names per reader and grouped column.
+Supply `description(value)` in folds for a longer name or a message about a removed option. Add `bandsAs="tag"` for
+choice colours. On TableView give the grouped column as `bandField`. The app keeps the array. Searching temporarily
+shows matches. Server views need complete group counts. Hidden rows still contribute to totals and checked counts.
+
+Tab reaches one heading. Up, Down, Home and End move between headings. Left folds, Right opens, and Space or Enter
+toggles. A group's pager returns to its page when opened again.

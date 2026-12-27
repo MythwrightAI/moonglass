@@ -90,3 +90,48 @@ test('The bulk bar asks again for a chosen row evicted from the cache', async ()
   assert.deepEqual(calls,[0,100,200,0]);
   assert.deepEqual(bulkRows(source,[0]),[{id:0}]);
 });
+
+test('Folding skips reads and keeps the full indices with or without pages', () => {
+  const calls: number[][] = [];
+  const base = {
+    fields: [], count: () => 8, groups: () => [{band:'A',count:4},{band:'B',count:2}],
+    read: (a:number,b:number) => { calls.push([a,b]); return Array(b-a).fill({}); },
+  };
+  for (const size of [0,2]) {
+    const page = showing(base,size,{A:2},['A']);
+    assert.equal(page.source.count(),4);
+    assert.equal(page.local(3),-1);
+    assert.equal(page.absolute(1),5);
+    page.source.read(0,4);
+    assert.deepEqual(calls.splice(0),[[6,8]]);
+    assert.equal(showing(base,size,{A:2},[]).absolute(1),size ? 3 : 1);
+  }
+  assert.equal(showing({...base,groups:()=>null},0,{},['A']).source.read,base.read);
+});
+
+test('An entirely blank grouping column has no heading in a folding view', async () => {
+  const { viewedSource } = await import('../src/core/views.ts');
+  const data = {fields:[{id:'a',name:'Area'}],count:()=>2,read:()=>[{},{}]};
+  const view = {id:'all',name:'All',shared:false,group:'a'};
+  assert.equal(viewedSource(data,view).count(),3);
+  assert.equal(viewedSource(data,view,'',undefined,true).count(),2);
+});
+
+test('A server receives only the open group range when folding without pages', async () => {
+  const { pagedView } = await import('../src/core/pagedview.ts');
+  const calls: number[][] = [];
+  const base = pagedView({
+    fields:[],view:{id:'v',name:'View',shared:false,group:'a'},
+    countView:async()=>({entries:6,rows:4,groups:[{band:'A',count:2},{band:'B',count:2}]}),
+    fetchView:async(_,a,b)=>{
+      calls.push([a,b]);
+      return [{row:{},at:2,number:3},{row:{},at:3,number:4}];
+    },
+  });
+  base.count();
+  await new Promise(resolve=>setImmediate(resolve));
+  const slice = showing(base,0,{},['A']);
+  slice.source.read(0,4);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls,[[4,6]]);
+});

@@ -183,7 +183,7 @@ export type Shown = { at: number; row: Row } | { band: string; count: number };
  * says each row's group (`bandBy`, moonglass-105: a gallery's groups the app's, as Mythwright's mockups by the page each
  * is of), the bands are the app's, in the order the rows are given.
  */
-export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?: (row: Row) => string, holds?: Holds, fields?: readonly Field[]): Shown[] {
+export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?: (row: Row) => string, holds?: Holds, fields?: readonly Field[], folding = false): Shown[] {
   const kept = rows.map((row, at) => ({ at, row })).filter(({ row }) => matchesFilter(row, view.filter, holds, fields) && searched(row, words));
   const sorted = sortRows(kept, view.sorts, fields);
   const group = view.group;
@@ -196,6 +196,7 @@ export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?
     const key = by(one.row);
     bands.set(key, [...(bands.get(key) ?? []), one]);
   }
+  if (folding && bands.size === 1 && bands.has('')) return sorted;
   const keys = [...bands.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : 0));
   return keys.flatMap((key) => [{ band: key || 'Empty', count: bands.get(key)!.length }, ...bands.get(key)!]);
 }
@@ -296,11 +297,11 @@ export interface ViewedSource extends TableSource {
   totalled?(field: string, total: Total): string | null;
 }
 
-export function viewedSource(source: TableSource, view: View, words = '', bandBy?: (row: Row) => string): ViewedSource {
+export function viewedSource(source: TableSource, view: View, words = '', bandBy?: (row: Row) => string, folding = false): ViewedSource {
   let shown: Shown[] | null = null;
   // Each row's number among the rows of data, bands not counted.
   let numbers: (number | null)[] | null = null;
-  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy, source.holds && ((row, rule) => source.holds!(row, rule)), source.fields));
+  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy, source.holds && ((row, rule) => source.holds!(row, rule)), source.fields, folding));
   // The number of headings before a row is its place less its data number.
   const starts: number[] = [];
   const numbered = () => {
@@ -318,7 +319,7 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
   return {
     fields,
     count: () => now().length,
-    groups: () => view.group ? now().flatMap((one) => 'band' in one ? [one] : []) : undefined,
+    groups: () => view.group && (!folding || (now()[0] && 'band' in now()[0]!)) ? now().flatMap((one) => 'band' in one ? [one] : []) : undefined,
     total: () => source.count(),
     // Its rows here, a view that keeps none of them is empty; else it stands as its source does.
     stands: () => (source.count() ? 'here' : source.stands?.()),

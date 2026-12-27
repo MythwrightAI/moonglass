@@ -33,6 +33,7 @@ import { tooltip } from '../core/tooltip.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../core/picking.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Room, Row } from '../core/windowed.ts';
+import { useBands } from './tablebands.tsx';
 import { columnWidths, firstWhole, layWidths, scrollIn, spaced, stripesOf, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit, initialText } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
@@ -183,7 +184,7 @@ export function TableView(props: TableViewProps) {
     for (let index = 0; index < count; index += 1) {
       const band = source.bandOf?.(index) ?? null;
       if (!band && !source.bandAt?.(index)) continue;
-      const lines = band && bandRows ? bandRows(absolute(index), band) : null;
+      const lines = band && bandRows && !turns.section(index)?.shut ? bandRows(absolute(index), band) : null;
       if (lines?.length) roomed.set(index, lines);
       const px = (lines?.length ? lines.length * line + (lines.length - 1) * gap + pad : 0) + (compactGroups ? turns.headingHeight(index,bandRow) : bandRow) - ROW;
       if (px) rooms.push({ at: index, px });
@@ -207,12 +208,14 @@ export function TableView(props: TableViewProps) {
     }
   }
   const space = spaced(ROW, total, rooms);
+  const groups = useBands(props, turns, box, space, height, scrollTop, chosen, setChosen);
   const laidHeight = useRef(space.height);
   const id = idOf(label);
   // A row may be chosen where it is a row of data that has come: not a band's heading, the New row or one loading.
   useLayoutEffect(() => turns.position(space,height));
   const inRange = (index: number) => turns.enabled ? index >= 0 && index < all && !turns.headings.has(index) : index >= 0 && index < count && !source.bandAt?.(index) && !source.loading?.(index) && !source.failed?.(index);
   const pickable = (i:number) => inRange(i) && !props.source.loading?.(i) && !props.source.failed?.(i);
+  const stretchable = (i: number) => !turns.locate(i)?.shut && pickable(i);
   const picking = Boolean(onPick);
   const every = boxed ? pickedOf(picked, all, pickable) : 'none';
 
@@ -324,6 +327,7 @@ export function TableView(props: TableViewProps) {
 
   const choose = (index: number, column = col) => {
     onNew.current = index === newRow;
+    groups.clear();
     setChosen(index);
     setCol(column);
     onChoose?.(absolute(index));
@@ -416,7 +420,7 @@ export function TableView(props: TableViewProps) {
       if (how === 'stay') return;
       if (how === 'here') return focusTable();
       const to = afterSave({ row, col: was.col }, how, total, fields.length);
-      choose(to.row, to.col);
+      if (groups.move(to, row, how === 'left' ? 'table.prev' : 'table.next')) choose(to.row, to.col);
       focusTable();
     };
     if (was.row === newRow) {
@@ -444,7 +448,7 @@ export function TableView(props: TableViewProps) {
       setDraft(null);
       setEditing(null);
       setSaid('');
-      if (turns.enabled) turns.revealAdded(next);
+      if (turns.revealNeeded) turns.revealAdded(next);
       // A foot's New row goes once it is added, the row added chosen; else the New row stays chosen for the next.
       if (foot) {
         setFootAdding(false);
@@ -496,8 +500,9 @@ export function TableView(props: TableViewProps) {
       if (chosen === null || chosen >= count) return false;
       if (command === 'table.pick') return (onPick(pickClick(picked, absolute(chosen), 'toggle', pickable)), true);
       const to = moveCell(at, command === 'table.pick-up' ? 'table.up' : 'table.down', count, fields.length);
-      if (!to) return false;
-      onPick(pickStretch(picked, absolute(chosen), absolute(to.row), pickable));
+      if (!to || !groups.move(to, chosen, command === 'table.pick-up' ? 'table.up' : 'table.down')) return false;
+      const next = pickStretch(picked, absolute(chosen), absolute(to.row), stretchable);
+      onPick(groups.keepHidden(next, picked));
       choose(to.row, to.col);
       return true;
     }
@@ -516,8 +521,9 @@ export function TableView(props: TableViewProps) {
     if (!to) return false;
     if (turns.groups && chosen !== null && (command.startsWith('table.page-') || command === 'table.last')) {
       const section = turns.section(chosen);
-      if (section) to.row = Math.max(section.first, Math.min(section.first + section.to - section.from - 1, to.row));
+      if (section && section.last > 1) to.row = Math.max(section.first, Math.min(section.first + section.to - section.from - 1, to.row));
     }
+    if (!groups.move(to, chosen, command, page)) return true;
     setSaid('');
     choose(to.row, to.col);
     return true;
@@ -545,6 +551,7 @@ export function TableView(props: TableViewProps) {
   const at = turns.printing ? {first: 0, last: count, height: space.height} : windowIn(space, scrollTop, height, ROW, total);
   const striped = stripesOf(source);
   const drawn: { index: number; row: Row | null }[] = source.read(at.first, Math.min(at.last, count)).map((row, offset) => ({ index: at.first + offset, row }));
+  groups.pin(drawn);
   if (adds && newRow >= at.first && newRow < at.last) drawn.push({ index: newRow, row: null });
   // The row being edited is drawn wherever it is scrolled to, so its editor is not lost.
   if (editing && !drawn.some((one) => one.index === editing.row)) drawn.push({ index: editing.row, row: editing.row === newRow ? null : (source.read(editing.row, editing.row + 1)[0] ?? null) });
@@ -707,12 +714,12 @@ export function TableView(props: TableViewProps) {
       aria-colcount={fields.length + (numbers || boxed ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || shows.shows === 'reading' || undefined}
-      style={{ '--mg-turn-room': turningPages ? `${boxWidth}px` : undefined, ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
+      style={{ '--mg-turn-room': turningPages || groups.enabled || props.bandsAs ? `${boxWidth}px` : undefined, ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
       onKeyDown={onKeyDown}
       onFocus={() => {
         // Reached by the keys, its first row in sight is where they are.
-        if (chosen === null && asked === undefined && !follow && box.current?.matches(':focus-visible')) setChosen(firstWhole(space, box.current.scrollTop, count));
-        keys.current?.activate((command) => (box.current?.contains(document.activeElement) && !document.activeElement?.closest('.mg-list-stands') ? acting.current(command) : false));
+        if (chosen === null && asked === undefined && !follow && box.current?.matches(':focus-visible')) setChosen(groups.entry(firstWhole(space, box.current.scrollTop, count)));
+        keys.current?.activate((command) => (box.current?.contains(document.activeElement) && !document.activeElement?.closest('.mg-list-stands, .mg-band-fold') ? acting.current(command) : false));
       }}
     >
       <div class="mg-table-head" role="row" aria-rowindex={1}>
@@ -761,21 +768,21 @@ export function TableView(props: TableViewProps) {
             const lines = roomed.get(index);
             return (
               <div
-                key={index}
+                key={groups.key(index)}
                 class={`mg-row mg-band${parts ? ' mg-band-apart' : ''}${lines ? ' mg-band-roomed' : ''}`}
                 role="row"
                 aria-rowindex={absolute(index) + 2}
                 style={{ transform: `translateY(${space.top(index)}px)`, height: lines || asCards || compactGroups ? `${space.tall(index)}px` : undefined }}
               >
                 <div class="mg-cell mg-band-cell" role="rowheader">
-                  {parts ? (
+                  {groups.button(index) ?? (parts ? (
                     <>
                       <span class="mg-band-name">{parts.band}</span>
                       <span class="mg-band-count">{bandCount ? bandCount(parts.count) : parts.count}</span>
                     </>
                   ) : (
                     wordsOf(band)
-                  )}
+                  ))}
                   {turns.band(index)}
                 </div>
                 {lines && (
@@ -815,7 +822,7 @@ export function TableView(props: TableViewProps) {
           const pickBy = (event: MouseEvent): boolean => {
             if (!onPick || isNew) return false;
             if (event.shiftKey || event.ctrlKey || event.metaKey) {
-              onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', pickable));
+              onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', stretchable));
               return true;
             }
             if (picked.rows.size) onPick(NOTHING_PICKED);
@@ -850,7 +857,7 @@ export function TableView(props: TableViewProps) {
                   onClick={(event) => {
                     if (isNew) return void begin(index, col);
                     // The number is the row's box to tick: a click toggles it, with Shift picks the range.
-                    if (onPick) onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', pickable));
+                    if (onPick) onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', stretchable));
                     choose(index);
                   }}
                 >
@@ -864,7 +871,7 @@ export function TableView(props: TableViewProps) {
                   role={isNew ? 'presentation' : 'gridcell'}
                   onClick={(event) => {
                     if (isNew || !onPick) return;
-                    onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', pickable));
+                    onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', stretchable));
                     choose(index);
                   }}
                 >
@@ -980,7 +987,7 @@ export function TableView(props: TableViewProps) {
       </div>
       <ListStanding label={label} shows={shows} tall={ROW} count={linesToFill(height, ROW)} shape={asCards ? 'cards' : 'lines'} again={source.again && (() => source.again!())} />
       {shows.shows === 'empty' && props.empty && <div class="mg-list-empty">{props.empty}</div>}
-      {totals && !asCards && <TableTotals all={turns.enabled ? turns.names.all : undefined} held={held} fields={fields} numbers={numbers || boxed} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
+      {totals && !asCards && <TableTotals all={turningPages || turns.sections.some(s => s.shut) ? turns.names.all : undefined} held={held} fields={fields} numbers={numbers || boxed} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
       {foot && <TableFoot foot={known ? foot : { ...foot, count: undefined }} adding={source.add ? (source.adding ?? 'New') : null} onAdd={footAdd} />}
       {said && <div class="mg-table-said" role="alert">{said}</div>}
     </div>

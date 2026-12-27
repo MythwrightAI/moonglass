@@ -137,6 +137,12 @@ export interface TableLookProps extends TableLook {
 }
 
 export interface TableProps {
+  /** Group names held by the app. Search keeps matches open without changing the list. */
+  folds?: { folded: string[]; onFold: (next: string[]) => void; description?: (value: string) => string | undefined; searching?: boolean };
+  /** Show a choice value in its column's tone. */
+  bandsAs?: 'tag';
+  /** The grouping column, including its options and tones. */
+  bandField?: Field;
   pages?: import('../core/tablepages.ts').Pages;
   pageView?: import('./pager.tsx').PageView;
   source: TableSource;

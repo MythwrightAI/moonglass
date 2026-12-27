@@ -104,6 +104,7 @@ function AskForm({ source, app }: { source: TableSource; app: MoonGlass }) {
 
 function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
   const [count, setCount] = useState(source.count());
+  const [folded, onFold] = useState<string[]>([]);
   const [following, setFollowing] = useState(false);
   const [pinned, setPinned] = useState(false);
   useEffect(() => source.listen?.(() => setCount(source.count())), [source]);
@@ -152,6 +153,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
         app={app}
         source={source}
         label="Inspections"
+        folds={{folded, onFold}} bandsAs="tag"
         views={VIEWS}
         bar="icons"
         today="2026-12-13"

@@ -146,7 +146,9 @@ export function useTurns(props: TableViewProps, box: {current: HTMLDivElement | 
   const reset = JSON.stringify([view?.reset,size]);
   const [place,keep] = useKept('pages.'+label, {reset, turns:{} as Record<string,number>});
   const turns = place.reset === reset ? place.turns : {};
-  const page = showing(base,size,turns);
+  const folds = props.folds;
+  const hidden = folds?.searching ? [] : folds?.folded ?? (props.bandsAs ? [] : undefined);
+  const page = showing(base,size,turns,hidden);
   const names = { ...pageWords,...options.names };
   type Section = typeof page.sections[number];
   const pending = useRef<{row:number; top:number; explicit:boolean; select:boolean} | null>(null);
@@ -157,30 +159,37 @@ export function useTurns(props: TableViewProps, box: {current: HTMLDivElement | 
     keep({reset, turns:{...turns,[s.band]:n}});
     if (n !== s.current) options.onPage?.(n,page.groups ? s.band : undefined);
   };
-  const reveal = (at:number) => {
-    const s = page.locate(at);
-    if (!page.enabled || !s || at < s.offset) return;
+  const reveal = (at:number, current = page) => {
+    const s = current.locate(at);
+    if (!page.enabled || !s || (!size && !s.shut) || at < s.offset) return;
+    if (s.shut && folds) folds.onFold(folds.folded.filter(b => b !== s.band));
     const i = at-s.offset;
-    turn(s,1+Math.floor(i/size),s.first+i%size);
+    const width = size || s.count;
+    turn(s,1+Math.floor(i/width),s.first+i%width);
   };
   const revealAdded = (row: import('../core/windowed.ts').Row) => {
     const key = rowKey?.(row,base.count()-1);
-    const index = key && !base.loading ? base.read(0,base.count()).findIndex((r,i) => rowKey!(r,i) === key) : -1;
-    const at = index < 0 ? base.count()-1 : index;
-    const s = showing(base,size,turns).locate(at);
-    if (s) turn(s,1+Math.floor((at-s.offset)/size),s.first+(at-s.offset)%size);
+    const current = showing(base,size,turns,hidden);
+    const index = key && !base.loading ? base.read(0,base.count()).findIndex((r,i) =>
+      !base.bandAt?.(i) && rowKey!(r,i) === key) : -1;
+    // An app can fill defaults or copy the draft when inserting it. Look for the group that grew.
+    const before = new Map(page.sections.map(s => [s.band,s.count]));
+    const grew = current.sections.find(s => s.count > (before.get(s.band) ?? 0));
+    reveal(index >= 0 ? index : grew ? grew.offset + grew.count - 1 : base.count()-1, current);
   };
-  const state = size ? base.stands?.() : undefined;
+  const state = size || hidden ? base.stands?.() : undefined;
   const ready = state === undefined || state === 'here';
+  const paged = !!size && page.enabled;
+  const revealNeeded = paged || page.sections.some(s => s.shut);
   const [printing, setPrinting] = useState(false);
   useEffect(() => {
-    if (!page.enabled) return;
+    if (!paged) return;
     const print = matchMedia('print');
     const update = () => setPrinting(print.matches);
     update();
     print.addEventListener('change', update);
     return () => print.removeEventListener('change', update);
-  }, [page.enabled]);
+  }, [paged]);
   useLayoutEffect(() => {
     if (!ready) return;
     if (place.reset !== reset || page.sections.some(s => (turns[s.band] ?? 1) !== s.current)) {
@@ -198,6 +207,7 @@ export function useTurns(props: TableViewProps, box: {current: HTMLDivElement | 
     if (!ready || !page.enabled || !page.count) return;
     const previous = seen.current;
     seen.current = {open:openRow,chosen:props.chosen};
+    if (!revealNeeded) return;
     if (props.chosen != null && props.chosen !== previous.chosen) reveal(props.chosen);
     if (openRow == null || openRow === previous.open) return;
     if (base.locateRow) {
@@ -205,23 +215,24 @@ export function useTurns(props: TableViewProps, box: {current: HTMLDivElement | 
       void base.locateRow(openRow).then(i => { if (live && i != null) reveal(i); }, () => {});
       return () => {live=false;};
     }
+    if (folds && !rowKey && Number.isInteger(Number(openRow))) reveal(Number(openRow));
     if (rowKey && !base.loading) {
       const i = base.read(0,page.count).findIndex((row,i) => !base.bandAt?.(i) && rowKey(row,i) === openRow);
       if (i >= 0) reveal(i);
     }
   },[openRow,props.chosen,ready,!!page.count,reset]);
   useLayoutEffect(() => {
-    const other = page.enabled && props.picked ? [...props.picked.rows].filter(i => page.local(i)<0).length : 0;
+    const other = page.enabled && props.picked ? [...props.picked.rows].filter(i => page.local(i)<0 && !page.locate(i)?.shut).length : 0;
     view?.outside(other);
-  },[props.picked,place,reset,page.count]);
-  const pager = (s?:Section) => page.enabled && s && s.last>1 ?
+  },[props.picked,place,reset,page.count,hidden]);
+  const pager = (s?:Section) => page.enabled && s && !s.shut && s.last>1 ?
     <Pager count={s.count} current={s.current} label={s.band || label} size={size} atLeast={base.atLeast?.()} names={names} sizes={sizes} onPage={n => turn(s,n)}/> : null;
   const foot = !page.groups && pager(page.sections[0]);
   const framed = !follow && props.look !== 'list' && !!(view || pages);
   const controls = foot || (framed && !view && <SizeButton {...sizes} missing={page.groups===null} inBar/>);
   const step = (row:number, by:number) => {
     const s = page.section(row);
-    if (!page.enabled || !s || s.last<2) return false;
+    if (!page.enabled || !s || s.shut || s.last<2) return false;
     turn(s,s.current+by);
     return true;
   };
@@ -245,7 +256,7 @@ export function useTurns(props: TableViewProps, box: {current: HTMLDivElement | 
     /** Wrap the grid when the size choice must remain available. */
     framed,
     /** Draw all rows of the current page for print. */
-    printing, names,
+    printing: paged && printing, names, revealNeeded,
     /** Locate an inserted row after the source has changed. */
     revealAdded,
     /** Turn the group containing the keyboard row. */
@@ -255,7 +266,7 @@ export function useTurns(props: TableViewProps, box: {current: HTMLDivElement | 
     /** Only a heading with multiple pages needs extra room. */
     headingHeight(i:number,line:number) {
       const s = page.section(i);
-      return s && s.last>1 ? heights.get(page.absolute(i)) ?? line*3 : line;
+      return s && !s.shut && s.last>1 ? heights.get(page.absolute(i)) ?? line*3 : line;
     },
     /** Pager beside a group heading, in displayed coordinates. */
     band:(i:number) => {
