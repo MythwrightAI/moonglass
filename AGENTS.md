@@ -587,6 +587,9 @@ the shot `totals`),
 `node test/twowriters.mjs` (two writers alternating letters in code, Markdown, plain text, details, an option’s About,
 a title, the list and inbox searches and a filter’s value (moonglass-323),
 a backward selection, scrolling, room below, refused input, opening and reopening, interrupted composition and undo),
+`node test/savedwhile.mjs` (a thing's details written in while the change before is being saved, the app's answers and news
+let go by hand: letters kept on one line, many lines and a day in every order, refusals and throws, Esc, Enter and leaving,
+an undo still shown, a colour dragged),
 `node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, its Remove plain at rest and in the error ink pointed at or with
@@ -712,7 +715,7 @@ scrolled, moved through by key, dragged and printed, a chosen card taller than i
 prose drawn as before, the ninth and further standing where the eighth does, ten messages of thousands of marks each under
 2,000 px at 600 px wide with nothing sideways and the last in sight after End; it needs `./build` and no server,
 `--shots <folder>` writes the list with and without the rules).
-All two hundred and forty-four use `src/check/browser.mjs`.
+All two hundred and forty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

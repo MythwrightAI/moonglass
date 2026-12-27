@@ -1,0 +1,25 @@
+{
+  "version": "0.401.0",
+  "changes": [
+    {
+      "id": "enter-then-leaving-tells-once",
+      "kind": "means",
+      "says": "An Inspector tells onChange once when Enter is pressed in a box of words and the box is then left, also while the answer is still out. It used to tell it twice. What is typed while a change is being saved now stays. Enter and Esc go by what was sent last until every change is answered and the newest has come back, then by what the app holds. A refused choice goes back to what the app holds, with the reason under it.",
+      "decide": "An app has nothing to change. Where its own checks or stand-ins count the calls of an Inspector's onChange after Enter, expect one.",
+      "kept": [
+        "kept/enter-then-leaving-tells-once.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Inspector"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

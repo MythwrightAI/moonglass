@@ -19,6 +19,10 @@
 //
 // A part there says `headed` to have its title over it, with a line above (moonglass-245).
 //
+// The app's news of a change the box itself sent never writes over what is typed since, however soon or late it comes and
+// whatever is answered first (moonglass-382); any other value is written in. A box with nothing typed since comes to say what
+// the app holds once every change is answered and the newest has come, a choice as soon as the newest has.
+//
 // A text of many lines (`kind: 'lines'`, moonglass-244) stands whole, its box as tall as its words: Enter begins a line, and it is
 // written as it is left, or by Ctrl+Enter.
 //
@@ -27,8 +31,9 @@
 
 import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dateInWords, type ReaderClock } from '../core/moments.ts';
+import { answeredSent, goesBy, heardValue, rested, sending, type Sending, type Step } from '../core/textchange.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { ask } from '../core/cells.ts';
 import { readColour } from '../core/field.ts';
@@ -166,37 +171,67 @@ function dateLabel(field: InspectField) {
 }
 
 function Words({ field, writes, today, onChange, onReset, offersOf, details }: FieldProps & { field: InspectField }) {
-  const [revision, resetDay] = useState(0);
   const [text, setText] = useState(field.value);
   const lines = useTextChange<HTMLTextAreaElement>(text);
   const holder = useRef<HTMLSpanElement>(null);
   const [wrong, setWrong] = useState<string | null>(null);
-  const shown = useRef(field.value);
-  const keepFocus = useRef(false);
+  // What a day's box is given: the day sent last, so that the app's news of it changes nothing there.
+  const [given, giveDay] = useState<{ value: string; takenBack?: { said: string; typed: string } }>({ value: field.value });
+  const list = useRef<Sending>(null);
+  const holds = useRef(field.value);
+  holds.current = field.value;
+  const heard = useRef(field.value);
+  const asked = useRef(0);
+  const saying = useRef(text);
+  saying.current = text;
+  // Whether the box's words are a value's: nothing is typed there that Enter would tell of it.
+  const says = (value: string) => {
+    if (field.kind === 'choice') return saying.current === value;
+    const words = holder.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(':scope > input, :scope > .mg-inspect-lines > textarea, .mg-datefield > input')?.value;
+    if (words === undefined) return false;
+    if (field.kind === 'date') return words === value || words === dateLabel({ ...field, value });
+    return (field.kind === 'lines' ? linesWrite : fieldWrites)(words, value) === null;
+  };
+  const write = (value: string) => {
+    setText(value);
+    giveDay({ value });
+  };
+  // After an answer or the box's own news: a box at rest comes to say what the app holds.
+  const settle = (step: Step) => {
+    const rest = rested(step, holds.current, says, field.kind === 'choice');
+    list.current = rest.list;
+    if (rest.write) write(holds.current);
+  };
+  // What the app says it is now, written in as it changes where it is somebody else's.
   useLayoutEffect(() => {
-    if (keepFocus.current) holder.current?.querySelector('input')?.focus();
-    keepFocus.current = false;
-  }, [revision]);
-  // What the app says it is now, written in only as it changes: never over what is being typed on a first draw.
-  useEffect(() => {
-    if (shown.current === field.value) return;
-    shown.current = field.value;
-    setText(field.value);
+    if (heard.current === field.value) return;
+    heard.current = field.value;
+    const news = heardValue(list.current, field.value);
+    list.current = news.list;
+    if (news.own) return settle(news);
+    write(field.value);
     setWrong(null);
   }, [field.value]);
+  const latest = () => goesBy(list.current, holds.current);
   const commit = async (said: string, typed = false) => {
-    const next = field.kind === 'choice' ? (said === field.value ? null : said) : (field.kind === 'lines' ? linesWrite : fieldWrites)(said, field.value);
+    const last = latest();
+    const next = field.kind === 'choice' ? (said === last ? null : said) : (field.kind === 'lines' ? linesWrite : fieldWrites)(said, last);
     if (next === null) return;
-    const answer = await onChange(field.id, next);
-    const refused = typeof answer === 'string' && answer ? answer : null;
-    // Taken, what was written is what it says: the app's value coming back a frame later does not write over keys
-    // typed meanwhile.
-    if (!refused) shown.current = next;
-    if (refused && field.kind === 'date' && !typed) {
-      keepFocus.current = !!holder.current?.contains(document.activeElement);
-      resetDay(n => n + 1);
-    }
-    setWrong(refused);
+    // Listed before the app is asked: its news may come before its answer.
+    const [listed, one] = sending(list.current, holds.current, next);
+    list.current = listed;
+    const words = typed ? holder.current?.querySelector('input')?.value : undefined;
+    giveDay({ value: next });
+    const turn = ++asked.current;
+    const { why } = await ask(async () => (await onChange(field.id, next)) || undefined);
+    settle(answeredSent(list.current, one, why !== undefined, holds.current));
+    // Only the newest change's answer says or clears the reason.
+    if (turn !== asked.current) return;
+    setWrong(why ?? null);
+    if (why === undefined || field.kind !== 'date') return;
+    // A refused day goes back: one typed to the words typed for it, one chosen to the day before.
+    const back = latest();
+    giveDay({ value: back, takenBack: { said: next, typed: words ?? back } });
   };
   const box = (one: InspectField, own: boolean) => {
     const tagged = details && one.kind === 'choice' && (one.options ?? []).some((option) => option.tone !== null);
@@ -218,7 +253,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
         </select>
       );
     const putBack = () => {
-      setText(field.value);
+      setText(latest());
       setWrong(null);
     };
     if (one.kind === 'lines')
@@ -293,7 +328,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
           )}
           {day ? (
             <span class="mg-inspect-day" onKeyDown={(event) => event.stopPropagation()}>
-              <DateField key={revision} atRest={dateLabel(field)} onTyped={(next) => void commit(next ?? '', true)} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={field.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
+              <DateField atRest={dateLabel({ ...field, value: given.value })} takenBack={given.takenBack} onTyped={(next) => void commit(next ?? '', true)} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={given.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
             </span>
           ) : (
             box(field, true)

@@ -8,6 +8,7 @@
     "src/preact/diagram#DiagramViewProps.opensAt": "as before",
     "src/core/diagram#DiagramNode.hollow": "as before",
     "src/preact/fields#DateField.atRest": "as before",
+    "src/preact/fields#DateField.takenBack": "as before",
     "src/preact/fields#DateField.onTyped": "as before",
     "src/preact/inspector#InspectField.dayAs": "as before",
     "src/preact/inspector#InspectField.hours": "as before",

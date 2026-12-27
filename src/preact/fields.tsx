@@ -452,7 +452,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
  * field to show.
  * @also date picker, day, due date, range of time
  */
-export function DateField({ atRest, onTyped, value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { atRest?: string; onTyped?: (day: Day | null) => void; value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
+export function DateField({ atRest, takenBack, onTyped, value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { atRest?: string; /** With a value put back after a refusal: the words sent, and what was typed for them. */ takenBack?: { said: string; typed: string }; onTyped?: (day: Day | null) => void; value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [words, setWords] = useState(value ?? '');
   const [editing, edit] = useState(false);
   const display = !editing && words === (value ?? '') ? atRest : undefined;
@@ -488,10 +488,12 @@ export function DateField({ atRest, onTyped, value, onChange, onProblem, label, 
   // The words last read, so that leaving the box after Enter says the same thing no second time.
   const told = useRef<string | null>(null);
   // Apply Clear before the next keystroke. A passive effect can overwrite the first edit.
+  // A day taken back after a refusal: where the box still says the day sent, it says what was typed for it again, and
+  // leaving does not tell that a second time (moonglass-382).
   useLayoutEffect(() => {
-    told.current = null;
-    setWords(value ?? '');
-  }, [value]);
+    told.current = takenBack?.typed ?? null;
+    setWords((now) => (!takenBack ? value ?? '' : now === takenBack.said ? takenBack.typed : now));
+  }, [value, takenBack]);
   // The keyboard on the day chosen, before the next key: at once where the calendar is drawn (a month moved under the
   // keyboard), else as it first opens.
   useLayoutEffect(() => {
