@@ -11,6 +11,7 @@
     "src/preact/fields#DateField.atRest": "as before",
     "src/preact/fields#DateField.takenBack": "as before",
     "src/preact/fields#DateField.onTyped": "as before",
+    "src/preact/fields#DateField.onSays": "as before",
     "src/preact/inspector#InspectField.dayAs": "as before",
     "src/preact/inspector#InspectField.hours": "as before",
     "src/preact/views#TableViewsProps.fields": "as before",

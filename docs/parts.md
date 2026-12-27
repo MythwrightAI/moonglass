@@ -1210,6 +1210,8 @@ outlines, from the palette.
 - `<Inspector thing={id} …>` and `<TitleField thing={id} …>` say which thing they show (decision 0217). Letters typed then stay
   when somebody else changes the field, and a line under the box says what they wrote: Enter or leaving keeps one's own, Esc
   takes theirs. Another `thing` takes nothing over. Without it their value is written in over the letters.
+- Letters not yet left are dropped when the app itself opens another thing, as by a key. To have them saved first, leave
+  the box before changing `thing`: `(document.activeElement as HTMLElement).blur()`.
 
 `test/pillbox.test.ts`, `test/columns.mjs` with the shot `pill-box`. The demo's Columns, from the palette.
 

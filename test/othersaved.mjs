@@ -23,7 +23,7 @@ page.on('pageerror', (error) => errors.push(error.message));
  * `what`: an Inspector of one field, a TitleField, or a TagBox or PillBox with a key of the thing. `window.news(value, thing)`
  * is what the app says; `window.asks` what it was told, each with the thing open as it was asked.
  */
-function mount({ what, kind, value, thing, suffix, dialog, plain }) {
+function mount({ what, kind, value, thing, suffix, dialog, plain, width, look = 'details' }) {
   const { kit, jsx, preact } = window.moonglassParts;
   const stage = document.getElementById('saved') ?? document.body.appendChild(document.createElement('div'));
   stage.id = 'saved';
@@ -43,12 +43,13 @@ function mount({ what, kind, value, thing, suffix, dialog, plain }) {
       kind === 'tags'
         ? { id: 'plan', label: 'Plan', kind, value: now, offers: ['a', 'b', 'c', 'd'], onChange: (told) => asked(told, of) }
         : { id: 'plan', label: 'Plan', kind, value: now, suffix, options: kind === 'choice' ? ['a', 'b', 'c'].map((one) => ({ value: one })) : undefined };
-    return jsx.jsx(kit.Inspector, { look: 'details', today: '2026-12-27', ...named, parts: [{ fields: [field] }], onChange: (_id, told) => asked(told, of) });
+    return jsx.jsx(kit.Inspector, { look, today: '2026-12-27', ...named, parts: [{ fields: [field] }], onChange: (_id, told) => asked(told, of) });
   };
   window.news = (now, of = window.thing) => {
     window.thing = of;
     const part = make(now, of);
-    preact.render(dialog ? jsx.jsx(kit.Dialog, { open: true, label: 'Order', onClose: () => window.shut++, children: part }) : part, stage);
+    const held = width ? jsx.jsx('div', { id: 'narrow', style: { width: `${width}px` }, children: part }) : part;
+    preact.render(dialog ? jsx.jsx(kit.Dialog, { open: true, label: 'Order', onClose: () => window.shut++, children: held }) : held, stage);
   };
   window.news(value, thing);
 }
@@ -352,6 +353,62 @@ try {
     must((await words()) === '7' && (await line()) === null, `the box says ${JSON.stringify(await words())}, the line ${JSON.stringify(await line())}`);
   });
 
+  const day = kinds[4];
+  for (const [typed, theirs] of [['30/12/2026', '2026-12-30'], ['today', '2026-12-27']]) {
+    for (const [how, keep] of [['Enter', () => press('Enter')], ['leaving', leave]]) {
+      await check(`5. a day typed as ${typed}, the day they saved: ${how} takes the line away and sends nothing`, async (must) => {
+        await open(day);
+        await write(typed);
+        await news(theirs);
+        await keep();
+        must((await line()) === null, `the line says ${JSON.stringify(await line())}`);
+        must((await words()) === theirs, `the box says ${JSON.stringify(await words())}`);
+        must(same(await told(), []), `the app was told ${JSON.stringify(await told())}`);
+      });
+    }
+  }
+  await check('6. a day with its calendar open: the first Esc closes it, the second takes theirs', async (must) => {
+    const calendar = page.locator('#saved .mg-calendar');
+    await open(day);
+    await page.locator('#saved .mg-field-button').click();
+    await frames();
+    await box.click();
+    must((await calendar.count()) === 1, 'the press into the box closed the calendar');
+    await write(day.C);
+    await news(day.X);
+    await press('Escape');
+    await calendar.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+    must((await calendar.count()) === 0, 'the calendar is still open');
+    must((await words()) === day.C, `the box says ${JSON.stringify(await words())}`);
+    must((await line()) === sayOf(day, day.X), `the line says ${JSON.stringify(await line())}`);
+    await press('Escape');
+    must((await words()) === day.X, `after the second Esc the box says ${JSON.stringify(await words())}`);
+    must((await line()) === null, `the line says ${JSON.stringify(await line())}`);
+    await leave();
+    must(same(await told(), []), `the app was told ${JSON.stringify(await told())}`);
+  });
+  const link = `https://example.com/${'a'.repeat(40)}`;
+  for (const [name, one, more] of [['an Inspector', kinds[0], {}], ['an Inspector of a design tool', kinds[0], { look: 'inspector' }], ['a TitleField', kinds[5], {}]]) {
+    await check(`7. ${name} 260 px wide: a link of 60 letters breaks in the line`, async (must) => {
+      await open(one, { width: 260, ...more });
+      await write('mine');
+      await news(link);
+      const wide = await page.locator('#narrow').evaluate((el) => [el, ...el.querySelectorAll('*:not(input)')].filter((each) => each.clientWidth && each.scrollWidth > each.clientWidth + 1).map((each) => `${each.className || each.id} holds ${each.scrollWidth} px in ${each.clientWidth}`));
+      must(wide.length === 0, wide.join(', '));
+    });
+  }
+  // How an app keeps the letters as it opens another thing itself, as by a key: it leaves the box first.
+  for (const one of [kinds[0], kinds[1], kinds[4], kinds[5]]) {
+    await check(`8. ${one.name}: the box left by the app before another thing tells the first the letters once`, async (must) => {
+      await open(one);
+      await write(one.C);
+      await page.evaluate((value) => (document.activeElement.blur(), window.news(value, 'second')), one.A);
+      await frames();
+      must(same(await asks(), [[one.C, 'first', 'first']]), `the app was asked ${JSON.stringify(await asks())}`);
+      must((await words()) === one.A, `the box says ${JSON.stringify(await words())}`);
+    });
+  }
+
   await check('4. the simulation’s one run: a run begun again writes its values in', async (must) => {
     await page.goto(`${address}/templates/?t=simulation&keep=0`);
     const seed = page.locator('[data-sim-params] [data-field="seed"] input');
@@ -382,4 +439,4 @@ try {
 } finally {
   await browser.close();
 }
-end();
+process.exit(end('othersaved'));

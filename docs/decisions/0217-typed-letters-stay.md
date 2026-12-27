@@ -50,4 +50,4 @@ This stands on the rule of moonglass-382 for one's own news, and changes nothing
 ## Where it lives
 
 `heardOver` and `theirsSaid` in `src/core/textchange.ts`, `meet` in `src/preact/savedtext.ts`, `src/preact/inspector.tsx`,
-`TitleField` in `src/preact/fields.tsx`; `test/theirs.test.ts`, `test/othersaved.mjs`; the notes in `updates/0.404.0.json`.
+`TitleField` in `src/preact/fields.tsx`; `test/theirs.test.ts`, `test/othersaved.mjs`; the notes in `updates/0.406.0.json`.

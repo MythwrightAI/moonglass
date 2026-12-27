@@ -893,6 +893,10 @@
 }
 
 /* What somebody else wrote while one types (moonglass-384). Empty, it is there to be read out and takes no room. */
+/* A link or a path is one long word: it breaks rather than run out of a narrow panel. */
+.mg-theirs {
+  overflow-wrap: anywhere;
+}
 .mg-theirs:empty {
   position: absolute;
   margin: 0;

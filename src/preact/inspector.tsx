@@ -354,11 +354,10 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details, thi
             <span
               class="mg-inspect-day"
               onKeyDown={(event) => event.stopPropagation()}
-              // Esc in the box takes theirs: the date field puts it in. Typed to be theirs, there is nothing left to tell.
-              onKeyDownCapture={(event) => event.key === 'Escape' && event.target === typedIn.current && sent.agree()}
+              // Typed to be theirs, there is nothing left to tell. What else brings the box to their day, the date field says.
               onInput={(event) => (event.target as HTMLInputElement).value === sent.theirs() && sent.agree()}
             >
-              <DateField atRest={dateLabel({ ...field, value: given.value })} takenBack={given.takenBack} onTyped={(next) => void commit(next ?? '', true)} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={given.value || null} today={today} aria-invalid={wrong ? true : undefined} aria-describedby={described} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
+              <DateField atRest={dateLabel({ ...field, value: given.value })} takenBack={given.takenBack} onSays={() => sent.agree()} onTyped={(next) => void commit(next ?? '', true)} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={given.value || null} today={today} aria-invalid={wrong ? true : undefined} aria-describedby={described} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
             </span>
           ) : (
             box(field, true)

@@ -1,11 +1,11 @@
 {
-  "version": "0.404.0",
+  "version": "0.406.0",
   "changes": [
     {
       "id": "details-say-which-thing",
       "kind": "choice",
-      "says": "An Inspector and a TitleField take `thing`, the id of what they show. With it, letters typed stay when somebody else changes the field, and a line under the box says what they wrote: Enter or leaving keeps one’s own, Esc takes theirs, also in a dialog, which then stays open for that press. Another `thing` begins every box anew, so nothing typed or chosen for one is carried to the next. Without it, their value is written over the letters as before, and a tag chosen for one thing can be shown in the next, and written into it, where both had the same tags.",
-      "decide": "Give each Inspector and TitleField the id of the thing it shows. Leave it out only where the app wants their value written over typed letters.",
+      "says": "An Inspector and a TitleField take `thing`, the id of what they show. With it, letters typed stay when somebody else changes the field, and a line under the box says what they wrote: Enter or leaving keeps one’s own, Esc takes theirs, also in a dialog, which then stays open for that press. Another `thing` begins every box anew, so nothing typed or chosen for one is carried to the next. Without it, their value is written over the letters as before, and a tag chosen for one thing can be shown in the next, and written into it, where both had the same tags. Letters not yet left are dropped when the app itself opens another thing, as by a key.",
+      "decide": "Give each Inspector and TitleField the id of the thing it shows. Leave it out only where the app wants their value written over typed letters. Where the app opens another thing itself and the letters are to be saved first, it leaves the box before it changes `thing`: `(document.activeElement as HTMLElement).blur()`.",
       "kept": [
         "kept/details-say-which-thing.tsx"
       ],

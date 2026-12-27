@@ -555,7 +555,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
  * field to show. Used for one thing after another in one place, it takes a `key` of the thing.
  * @also date picker, day, due date, range of time
  */
-export function DateField({ atRest, takenBack, onTyped, value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { atRest?: string; /** With a value put back after a refusal: the words sent, and what was typed for them. */ takenBack?: { said: string; typed: string }; onTyped?: (day: Day | null) => void; value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
+export function DateField({ atRest, takenBack, onTyped, onSays, value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { atRest?: string; /** With a value put back after a refusal: the words sent, and what was typed for them. */ takenBack?: { said: string; typed: string }; onTyped?: (day: Day | null) => void; /** The box has come to say `value`, however it was written, or Esc has put it in: there is nothing to tell. */ onSays?: () => void; value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [words, setWords] = useState(value ?? '');
   const [editing, edit] = useState(false);
   const display = !editing && words === (value ?? '') ? atRest : undefined;
@@ -623,13 +623,14 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
     else focusLater(() => grid.current?.querySelector<HTMLElement>('[data-at]'));
   }, [open, at]);
   const read = () => {
-    if (words.trim() === (value ?? '').trim() && words.trim() === sent.latest().trim()) return onProblem?.(null);
+    if (words.trim() === (value ?? '').trim() && words.trim() === sent.latest().trim()) return (onSays?.(), onProblem?.(null));
     if (must && !words.trim()) return onProblem?.('Choose a day.');
     if (words === told.current) return;
     told.current = words;
     if (!words.trim()) return (onProblem?.(null), (onTyped ?? tell)(null));
     const got = readDay(time && words.endsWith(time) ? words.slice(0, -time.length) : words, today);
     if ('problem' in got) return onProblem?.(got.problem);
+    if (got.day + time === value) onSays?.();
     onProblem?.(null);
     const reason = unavailable?.(got.day);
     if (reason) return onProblem?.(reason);
@@ -698,7 +699,7 @@ export function DateField({ atRest, takenBack, onTyped, value, onChange, onProbl
           if (event.key === 'Enter') (event.preventDefault(), read());
           if (event.key === 'ArrowDown' && event.altKey) (event.preventDefault(), setAt(begins), setOpen(true));
           // Esc puts back what it said; with nothing to put back it is left to whatever holds the field.
-          const back = event.key === 'Escape' ? sent.back(words) : null; if (back !== null) (event.preventDefault(), event.stopPropagation(), (told.current = null), setWords(back), onProblem?.(null));
+          const back = event.key === 'Escape' ? sent.back(words) : null; if (back !== null) (event.preventDefault(), event.stopPropagation(), (told.current = null), setWords(back), onSays?.(), onProblem?.(null));
         }}
       />
       <button type="button" class="mg-field-button" aria-label={`Choose ${label.toLowerCase()} in a calendar`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (setAt(begins), setOpen(!open))}>
