@@ -713,6 +713,7 @@ never a deletion.
 
 ## How the code is written
 
+- **A box leaves function keys to the app** unless it answers them with `preventDefault()`. Bind in `not-typing` to leave a key out of boxes.
 - **Warn before removing a feature.** Give it a `going` note first, then a `gone` note naming the target. Try apps with `node scripts/tryapps.mjs <folder>...` (0214).
 - **List a command where the app has what it needs** (0213), by `shown`, leaving its keys and calls by id alone.
 

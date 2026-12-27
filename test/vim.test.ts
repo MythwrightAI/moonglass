@@ -200,3 +200,11 @@ test('Delete takes the letter under the caret; "_ takes words away and keeps the
   assert.equal(vimKey(VIM_START, { text: 'abc', caret: 1 }, 'Delete').field.text, 'ac');
   assert.equal(text('one two', 0, 'yw"_dwP'), 'one two', 'what was yanked is still there to put');
 });
+
+test('Normal leaves F1 to the app while d waits for its motion', () => {
+  const { state, field } = typed('two words', 0, 'd');
+  const next = vimKey(state, field, 'F1');
+  assert.equal(next.handled, false);
+  assert.equal(next.state.pending, 'd');
+  assert.equal(vimKey(next.state, next.field, 'w').field.text, 'words');
+});

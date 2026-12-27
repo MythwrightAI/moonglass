@@ -1,0 +1,12 @@
+{
+  "version": "0.365.0",
+  "changes": [
+    {
+      "id": "function-keys-in-boxes",
+      "kind": "choice",
+      "says": "F1 through F24 with or without Shift bound in anywhere, or in any context a text box stands in, now work in that box unless it prevents the default. F6 stays out of open modals and F1 leaves another modal alone.",
+      "decide": "Bind in not-typing to keep a key out of boxes, or have a context of your own leave boxes out, as an F2 that renames would otherwise be heard while somebody writes there. Remove window listeners that run the same command. F1 toggles twice if a listener runs before the kit without preventDefault or after it even with preventDefault. An earlier listener that prevents the default replaces the kit and can go too.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

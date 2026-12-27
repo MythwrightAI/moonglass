@@ -26,7 +26,7 @@ import type { TableSource } from './windowed.ts';
 import type { RowAction } from './picking.ts';
 import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
-import { firstShownStop, focusLater } from './keyboard.ts';
+import { firstShownStop, focusLater, modalsOpen } from './keyboard.ts';
 import { Peeks } from './peek.ts';
 import { Places } from './places.ts';
 import type { MotionChoice } from './presence.ts';
@@ -395,7 +395,7 @@ export class MoonGlass {
 
   /** Gives the keyboard to the next pane (`1`) or the one before (`-1`); whether there was one. */
   focusPane(way: 1 | -1): boolean {
-    if (typeof document === 'undefined') return false;
+    if (typeof document === 'undefined' || modalsOpen().length) return false;
     const panes = [...document.querySelectorAll<HTMLElement>(PANES)].filter((one) => one.getClientRects().length > 0 && !one.parentElement?.closest(PANES));
     const at = paneStep(panes.length, panes.indexOf(paneOf(document.activeElement) as HTMLElement), way);
     const pane = at === null ? undefined : panes[at];
@@ -639,6 +639,8 @@ export class MoonGlass {
   pressed(press: string, at: Element | null, mac = false): Binding | null {
     const depth = (id: string) => this.contexts.get(id)?.depth ?? 0;
     for (const binding of resolve(this.bindings(), press, this.contextsAt(at, press), depth, mac)) {
+      // A dialog's key can close it, but must not open a second modal over the one taking keys.
+      if (this.madeForDialogs.has(binding.command!) && binding.command !== `dialog.${this.dialogs.open}` && typeof document !== 'undefined' && modalsOpen().length) return null;
       if (this.run(binding.command!)) return binding;
     }
     return null;

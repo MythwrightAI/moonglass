@@ -56,6 +56,21 @@ async function exercise(page, id) {
   }
   const focused = locator => locator.evaluate(e => e === document.activeElement);
   const field = find(fields[id]);
+  if (id === 'spreadsheet') {
+    await page.focus('.sg-scroll');
+    await press('F2');
+    const editor = find('.sg-editor');
+    await editor.fill('unfinished');
+    await record('begin editing', '', await focused(editor), 'sheet.edit');
+    const sheets = await page.locator('.sg-tab').count();
+    for (const key of ['Shift+F11', 'F2']) {
+      await press(key);
+      await frame();
+      await record(key + ' while editing', '', await page.locator('.sg-tab').count() === sheets &&
+        await focused(editor) && await editor.inputValue() === 'unfinished');
+    }
+    await press('Escape');
+  }
   async function visibility() {
     const rows = page.locator('.il-row');
     const list = find('.il-list');

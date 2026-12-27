@@ -4,6 +4,8 @@
 // the keyboard is still where it was when it was asked, or nowhere (what held it left the page), and never out of a
 // modal: keys already going somewhere chosen since are never taken.
 
+import type { Pressed } from './commands.ts';
+
 /** Whether a focus asked for when the keyboard was at `was` may be given now that it is at `now`. */
 export function mayFocusLater(was: unknown, now: unknown, nowhere: unknown, modalOpen: boolean): boolean {
   if (modalOpen) return false;
@@ -21,13 +23,18 @@ export function modalsKeepOut<M>(now: readonly M[], before: readonly M[], holds:
 }
 
 /** The modals open and not leaving. */
-const modalsOpen = (): Element[] => [...document.querySelectorAll('[aria-modal="true"]:not([inert])')];
+export const modalsOpen = (): Element[] => [...document.querySelectorAll('[aria-modal="true"]:not([inert])')];
 
 /** Whether text is typed into what has the keyboard: a text box, a text area, an editable page; not a slider, a checkbox or a button. */
 export function typesText(at: Element | null): boolean {
   if (!at) return false;
   if ((at as HTMLElement).isContentEditable || at.tagName === 'TEXTAREA') return true;
   return at.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((at as HTMLInputElement).type);
+}
+
+/** A text box leaves shortcuts with Ctrl, Alt or Command and the function keys to the app. */
+export function boxLeaves(press: Pressed): boolean {
+  return press.ctrlKey || press.metaKey || press.altKey || /^F([1-9]|1[0-9]|2[0-4])$/.test(press.key);
 }
 
 const BUTTONS = 'button, summary, input[type="button"], [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], input[type="checkbox"], input[type="radio"]';

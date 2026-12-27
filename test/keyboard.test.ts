@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { focusLater, mayFocusLater, modalsKeepOut } from '../src/core/keyboard.ts';
+import { boxLeaves, focusLater, mayFocusLater, modalsKeepOut } from '../src/core/keyboard.ts';
 
 const body = { name: 'body' };
 const field = { name: 'the palette field' };
@@ -96,4 +96,15 @@ test('a picker opened from a button in a dialog is given the keyboard, and not o
   modals.push(thing('palette'));
   frame();
   assert.equal(page.activeElement, button);
+});
+
+test('a box leaves modified shortcuts and F1 through F24 to the app, even with Shift', () => {
+  for (const shiftKey of [false, true]) {
+    const press = { ctrlKey: false, metaKey: false, altKey: false, shiftKey };
+    for (let n = 1; n <= 24; n++) assert.ok(boxLeaves({ ...press, key: 'F' + n }));
+    for (const key of ['a', ' ', 'ArrowUp', 'Escape', 'PageUp', 'Insert', 'ContextMenu', 'F0', 'F01', 'F25', 'F100']) {
+      assert.equal(boxLeaves({ ...press, key }), false, key);
+      for (const held of ['ctrlKey', 'altKey', 'metaKey']) assert.ok(boxLeaves({ ...press, key, [held]: true }));
+    }
+  }
 });

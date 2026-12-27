@@ -1,10 +1,10 @@
 // Hears every key pressed on the page and runs what the layered keymap binds it to where the keyboard is. A press
-// that something on the page already answered is left alone, and while something is being typed in a box, only
-// presses held with Ctrl, Alt or Command are heard, so letters and the space bar go to the box. Keys may be held.
+// that something on the page already answered is left alone, and while something is being typed in a box, the box
+// keeps text and editing keys, leaving function keys and modified shortcuts to the app. Keys may be held.
 
 import type { MoonGlass } from '../core/app.ts';
 import { Holds, keysSaid, pressOf, takenKeys } from '../core/commands.ts';
-import { typesText } from '../core/keyboard.ts';
+import { boxLeaves, typesText } from '../core/keyboard.ts';
 import { tellOnce } from './developing.ts';
 import { mac } from './palette.tsx';
 
@@ -33,7 +33,7 @@ export function hearKeys(app: MoonGlass): () => void {
     if (event.repeat && holds.isHeld(event.code)) return event.preventDefault();
     const press = pressOf(event);
     if (!press) return;
-    if (typingIn(event.target) && !(event.ctrlKey || event.metaKey || event.altKey)) return;
+    if (typingIn(event.target) && !boxLeaves(event)) return;
     const ran = app.pressed(press, document.activeElement, mac);
     if (!ran) return;
     event.preventDefault();

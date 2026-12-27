@@ -6,7 +6,7 @@
 //   node test/peek.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -79,6 +79,12 @@ try {
   await titled(order);
   const again = await peek();
   said(elsewhere === 0 && again?.title === order, `another tab shows no peek, and the Dealers' is kept as it was (${again?.title})`);
+
+  await viewOpened(page);
+  await page.focus('.mg-peek .demo-places-notes');
+  await page.keyboard.press('Escape');
+  await viewOpened(page);
+  said((await peek())?.title === order, 'Esc in the notes leaves the side peek open');
 
   // Esc shuts it, the keyboard back on the Peek that opened it.
   await page.locator('.mg-peek').focus();

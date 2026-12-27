@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.365.0 (2026-12-26)
+
+- **Function keys** (moonglass-346). F1 through F24, also with Shift, reach the keymap from text boxes.
+  F1 opens help while writing. F6 moves through boxes in either direction. Both leave other modals alone.
+
 ## 0.364.0 (2026-12-26)
 
 - **Dock** (moonglass-344). A window opened narrow gives the middle the same room as one narrowed later.

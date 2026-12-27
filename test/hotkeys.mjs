@@ -7,7 +7,7 @@
 //   node test/hotkeys.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -114,6 +114,46 @@ try {
   const backOne = await paneNow();
   const distinct = new Set(visited.filter(Boolean));
   said(distinct.size >= 4 && visited.every(Boolean) && backOne === visited.at(-2), `F6 goes round the panes (${[...distinct].join(', ')}), Shift+F6 back (${backOne})`);
+
+  for (const [key, target] of [
+    ['F1', '.mg-dialog-section'],
+    ['Control+k', '.mg-palette-field'],
+    ['Control+Shift+f', '.mg-search-all .mg-palette-field'],
+  ]) {
+    await page.keyboard.press(key);
+    const at = page.locator(target + ':focus');
+    await at.waitFor();
+    const held = await at.evaluate((one) => [false, true].map((shiftKey) => {
+      const free = one.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6', shiftKey, bubbles: true, cancelable: true }));
+      const kept = document.activeElement === one;
+      one.focus();
+      return { free, kept };
+    }));
+    said(held.every(({ free, kept }) => free && kept), 'F6 both ways stays unclaimed inside ' + target + ' ' + JSON.stringify(held));
+    if (key !== 'F1') {
+      await page.keyboard.press('F1');
+      await viewOpened(page);
+      said(await at.count() === 1 && await page.locator('[aria-modal="true"]').count() === 1, 'F1 leaves ' + target + ' alone');
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[aria-modal="true"]', { state: 'detached' });
+  }
+
+  await page.keyboard.press('Alt+n');
+  const field = page.locator('.notes .mg-composer-field');
+  await field.waitFor();
+  await viewOpened(page);
+  await field.focus();
+  const home = await paneNow();
+  for (const key of ['F6', 'Shift+F6']) {
+    const path = [];
+    do {
+      await page.keyboard.press(key);
+      path.push(await paneNow());
+    } while (path.at(-1) !== home && path.length < 20);
+    said(new Set(path).size >= 4 && path.every(Boolean) && await field.evaluate(one => one === document.activeElement),
+      key + ' leaves the composer and comes back through ' + path.join(', '));
+  }
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

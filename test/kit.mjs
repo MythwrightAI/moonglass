@@ -7,7 +7,7 @@
 //   node test/kit.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first);
 //   its shots are held to docs/shots/baseline/ (decision 0024)
 
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
@@ -303,6 +303,20 @@ try {
   await page.waitForTimeout(400);
   const back = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
   said(byRail === 1 && (await page.locator('.mg-dialog').count()) === 0 && back === 'Help and settings', `the rail's button opens it, a click on the scrim closes it, and the keyboard goes back to the button (${back})`);
+  await page.keyboard.press('Alt+n');
+  const draft = page.locator('.notes .mg-composer-field');
+  await draft.waitFor();
+  await viewOpened(page);
+  await draft.fill('Please send the');
+  await draft.evaluate(one => one.setSelectionRange(7, 7));
+  await page.keyboard.press('F1');
+  await viewOpened(page);
+  const helping = await page.locator('.mg-dialog[aria-label="Help and settings"] :focus').count();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-dialog', { state: 'detached' });
+  await viewOpened(page);
+  said(helping === 1 && await draft.evaluate(one => one === document.activeElement && one.value === 'Please send the' &&
+    one.selectionStart === 7 && one.selectionEnd === 7), 'F1 opens help from a composer and Esc returns the words, caret and keyboard');
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 
@@ -331,6 +345,10 @@ try {
     await small.click('#check-opens');
     await small.waitForSelector(`${innerOne}[data-presence="shown"]`);
   };
+  await small.focus('#check-opens');
+  await small.keyboard.press('F1');
+  await viewOpened(small);
+  said(await small.locator('#check-opens:focus').count() === 1 && await small.locator('[aria-modal="true"]').count() === 1, 'F1 leaves another dialog alone');
   await openInner();
   const placed = await small.evaluate((innerOne) => {
     const sheet = document.querySelector(innerOne);
