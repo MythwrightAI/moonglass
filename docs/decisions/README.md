@@ -255,4 +255,4 @@ that exists, and this index to every entry with its status and date.
 | [0213](0213-command-lists.md) | List commands where the app has what they need | proposed | 2026-12-26 |
 | [0214](0214-going.md) | A removal warning lasts through the last day | proposed | 2026-12-26 |
 | [0215](0215-numbered-pages.md) | Optional numbered pages for tables | proposed | 2026-12-26 |
-| [0216](0216-a-plain-arrow-ends-a-choice-of-several.md) | A plain arrow ends a choice of several lines of an outline | proposed | 2026-12-27 |
+| [0216](0216-a-plain-arrow-ends-a-choice-of-several.md) | A plain arrow ends a choice of several lines of an outline | accepted | 2026-12-27 |
