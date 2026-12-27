@@ -9,6 +9,7 @@
 :root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
   --mg-line-height: 1.45;
   --mg-button-height: 28px;
+  --mg-inbox-fold: 27px;
   /* A sign-in field as its words and room make it: 13 px on 1.45, 6 px in above and below, its edge (gap 204). */
   --mg-signin-field-height: calc(13px * var(--mg-size) * 1.45 + 14px);
 }

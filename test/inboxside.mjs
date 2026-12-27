@@ -98,15 +98,65 @@ try {
   });
   said(switched, 'the app can switch lists under the pointer without a tab press or a count of new lines');
 
+  const steady = await page.evaluate(async () => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;top:0;width:249px;height:340px;z-index:99999;background:var(--mg-panel-solid)';
+    document.body.append(box);
+    const rows = (title, more) => (more ? ['New ' + title, title] : [title]).map(id => ({ id, title: id, said: 'Delivered.' }));
+    const draw = (more) => {
+      const source = { lines: () => rows('Main', more), listen: () => () => {} };
+      const after = { lines: rows('Foot', more), label: 'Earlier', open: true, onOpen() {} };
+      preact.render(jsx.jsx(kit.InboxLines, { after, source, title: 'Inbox', back: { label: 'Back', onPress() {} }, said: 'All read',
+        all: { label: 'Read all', disabled: true, why: 'Paused', onPress() { box.dataset.pressed = 'yes'; } },
+        label: 'Both lists', dwell: 0, look: 'side' }), box);
+    };
+    draw(false);
+    const positions = () => [...box.querySelectorAll('[data-line]')].map(el => el.getBoundingClientRect().top);
+    box.querySelector('.mg-inbox').dispatchEvent(new PointerEvent('pointerenter'));
+    await Promise.resolve();
+    const before = positions();
+    draw(true);
+    await Promise.resolve();
+    const held = positions();
+    const waiting = box.querySelector('.mg-inbox-waiting');
+    const count = waiting?.textContent;
+    box.id = 'arrival-check';
+    const top = box.querySelector('.mg-inbox-lines').getBoundingClientRect().top;
+    while (waiting.dataset.presence === "entering") await new Promise(requestAnimationFrame);
+    const offset = waiting.getBoundingClientRect().top - top;
+    const plain = !box.querySelector('.mg-inbox-fold .mg-icon');
+    const all = box.querySelector('.mg-inbox-all');
+    all.click();
+    const reason = all.getAttribute('aria-label')?.includes('Paused') && !box.dataset.pressed;
+    return { offset, plain, reason, count, held, before };
+  });
+  said(steady.offset >= 0 && steady.offset <= 8, 'the count overlays only the head of the lines');
+  said(steady.plain && steady.reason, 'the group can have no icon and the disabled button names the app reason');
+  if (process.argv.includes('--shots')) {
+    await page.waitForTimeout(350);
+    await page.locator('#arrival-check').screenshot({ path: 'test/out/arrivals-310.png' });
+  }
+  const stayed = await page.evaluate(async ({ count, held, before }) => {
+    const { preact } = window.moonglassParts;
+    const box = document.querySelector('#arrival-check');
+    box.querySelector('.mg-inbox-waiting').click();
+    await Promise.resolve();
+    const released = box.querySelectorAll('[data-line]').length;
+    preact.render(null, box);
+    box.remove();
+    return count === '2 new lines' && released === 4 && held.length === 2 && held.every((top, i) => top === before[i]);
+  }, steady);
+  said(stayed, 'both lists stay at the same pixels while pointed at and release both arrivals on request');
   const filters = page.locator('[data-demo-sought] .mg-inbox-tabs [role="tab"]');
   const results = page.locator('[data-demo-sought] .mg-inbox-line');
   const total = await results.count();
   await filters.last().click();
   await page.waitForFunction(() => document.querySelectorAll('[data-demo-sought] .mg-inbox-line').length === 2, null, { timeout: 3000 }).catch(() => {});
-  said(await results.count() === 2 && total > 2, `Unread shows just the two unread lines (${await results.count()} of ${total})`);
+  said(await results.count() === 2 && total > 2, `Alerts shows just the two alerts (${await results.count()} of ${total})`);
   await filters.first().click();
   await page.waitForFunction((total) => document.querySelectorAll('[data-demo-sought] .mg-inbox-line').length === total, total, { timeout: 3000 });
-  said(await results.count() === total, 'All restores the full list');
+  said(await results.count() === total, 'Messages restores the full list');
   let at = await read(inbox);
   const [long, , short] = at.lines;
   said(at.name.size === '14px' && at.name.weight === '700' && /Inbox/.test(at.name.text) && at.said.size === '12px' && at.said.text === '2 unread' && near(at.all.height, 26) && at.all.size === '12px', `the panel's name at ${at.name.size} and ${at.name.weight}, what waits said at ${at.said.size} (${at.said.text}) with ${at.all.text} ${at.all.height} px tall`);
@@ -197,7 +247,17 @@ try {
   await page.click(`${inbox} .mg-inbox-all`);
   await page.waitForFunction((inbox) => document.querySelector(`${inbox} .mg-inbox-head-said`)?.textContent === 'All read', inbox, { timeout: 5000 });
   at = await read(inbox);
-  said(at.all.disabled && at.lines.every((one) => one.title.weight === '500'), 'Mark all as read reads every line and is then not to be pressed');
+  const readAll = page.locator(inbox + ' .mg-inbox-all');
+  said(await readAll.getAttribute('aria-disabled') === 'true' && at.lines.every(one => one.title.weight === '500'), 'read all stays reachable while disabled');
+  const tipShows = words => page.locator('.mg-tip:not([data-presence="leaving"])').filter({ hasText: words })
+    .waitFor({ timeout: 1800 }).then(() => true, () => false);
+  await page.mouse.move(0, 0);
+  await readAll.hover();
+  said(await tipShows('Everything has been read.'), 'the pointer gets the reason');
+  await page.mouse.move(0, 0);
+  await page.focus(inbox + ' .mg-inbox-line[tabindex="0"]');
+  await page.keyboard.press('Shift+Tab');
+  said(await readAll.evaluate(el => el === document.activeElement) && await tipShows('Everything has been read.'), 'Tab reaches the reason too');
   await page.focus(`${inbox} .mg-inbox-line[tabindex="0"]`);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
@@ -233,6 +293,92 @@ try {
   await page.click(`${sought} .mg-inbox-entry`);
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Saved opened')), null, { timeout: 3000 }).catch(() => {});
   said(await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Saved opened'))), 'Saved pressed, the app opens it');
+  const panel = page.locator(sought);
+  const field = panel.locator('input');
+  const fold = panel.locator('.mg-inbox-fold');
+  const link = panel.locator('.mg-inbox-elsewhere');
+  const empty = panel.locator('.mg-inbox-empty');
+  said(await panel.locator('.mg-inbox-entry').count() === 3, 'three app entries lead the inbox');
+  await field.fill('primer');
+  said(await fold.getAttribute('aria-expanded', { timeout: 1500 }) === 'true' && !await empty.count(), 'a result at the foot opens the fold and replaces the empty sentence');
+  await fold.hover();
+  said(await tipShows('Search'), 'the fold explains why search keeps it open');
+  await page.mouse.move(0, 0);
+  for (const [width, head, rowHeight, entryHeight, otherHeight] of [[1280, 27, 50, 28, 28], [390, 40, 60, 36, 34]]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await field.fill('primer');
+    await panel.locator(".mg-inbox-foot ul:not([data-presence=entering]):not([data-presence=leaving])").waitFor({ state: "attached", timeout: 2000 });
+    await panel.locator(".mg-inbox-foot ul").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    const measures = await panel.evaluate(el => {
+      const rect = selector => el.querySelector(selector).getBoundingClientRect();
+      const head = rect('.mg-inbox-fold');
+      const line = rect('[data-line="primer"]');
+      return [head.height, line.height, rect('.mg-inbox-entry').height, line.top - head.bottom, head.top - rect('.mg-inbox-foot').top];
+    });
+    await field.fill('dispatch');
+    const other = await link.evaluate(el => el.getBoundingClientRect().height);
+    said([head, rowHeight, entryHeight, 0, 5, otherHeight].every((n, i) => near(n, [...measures, other][i])), width + ' px heading, row, shortcut, gaps and other tab match the reference (' + [...measures, other].join(', ') + ')');
+  }
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await field.fill('zzzzz');
+  said(await empty.textContent() === 'No matching orders or messages.', 'the app supplies the search sentence');
+  await field.fill('dispatch');
+  said(!await empty.count() && near((await link.boundingBox()).height, 28), 'another tab has the result, with a 28 px way there instead of an empty sentence');
+  await link.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.dataset.line === 'dispatch', null, { timeout: 1500 }).catch(() => {});
+  said(await results.first().evaluate(el => el === document.activeElement), 'the other tab gives its first result the keyboard');
+  said(await results.count() === 1, 'Enter switches tabs with the query intact');
+  await filters.first().click();
+  await field.fill('');
+  said(await fold.getAttribute('aria-expanded') === 'false' && near((await fold.boundingBox()).height, 27), 'the 27 px heading returns to its previous fold');
+  await panel.locator('.mg-inbox-entry').first().focus();
+  const press = (key) => page.keyboard.press(key);
+  for (let i = 0; i < 3 + await results.count(); i++) await press('ArrowDown');
+  said(await fold.evaluate(el => el === document.activeElement), 'Down crosses all entries and lines to the fold');
+  await press('Enter');
+  await press('ArrowDown');
+  said(await panel.locator('[data-line="primer"]:focus').count() === 1, 'Down enters the open group');
+  await press('b');
+  await page.mouse.move(0, 0);
+  await field.fill('primer');
+  said(!await fold.count() && await results.count() === 1, 'Take back moves the result into the main list');
+  const paint = panel.locator('[data-line="primer"]');
+  await paint.hover();
+  await paint.locator('[data-change="away"]').click();
+  said(await paint.getAttribute('data-gone') === 'true' && !await paint.locator('button').count() && !await panel.locator('.mg-inbox-waiting').count(), 'a press puts the line away faint in place without counting it');
+  await page.mouse.move(0, 0);
+  said(await panel.locator('.mg-inbox-foot [data-line="primer"]').count() === 1, 'the line moves to the foot when the pointer leaves');
+  await field.fill('Friday');
+  await results.first().press('e');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('mg-inbox-fold'), null, { timeout: 1500 }).catch(() => {});
+  said(await fold.evaluate(el => el === document.activeElement), 'putting away the last result gives the fold the keyboard');
+  const fallback = await page.evaluate(async () => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = document.createElement('div');
+    document.body.append(box);
+    const draw = id => {
+      const source = { lines: () => id ? [{ id, title: id, read: true }] : [], listen: () => () => {}, change() { draw(''); return true; } };
+      const elsewhere = id === 'a' ? { label: 'Next', onPress: () => draw('b') } : undefined;
+      preact.render(jsx.jsx(kit.InboxLines, { source, label: 'Lists', entry: { label: 'Saved', onPress() {} }, elsewhere, dwell: 0 }), box);
+    };
+    draw('a');
+    box.querySelector('.mg-inbox').dispatchEvent(new PointerEvent('pointerenter'));
+    await Promise.resolve();
+    box.querySelector('.mg-inbox-elsewhere').click();
+    await new Promise(requestAnimationFrame);
+    const switched = !!box.querySelector('[data-line="b"]');
+    box.querySelector('.mg-inbox').dispatchEvent(new PointerEvent('pointerleave'));
+    await Promise.resolve();
+    const line = box.querySelector('[data-line]');
+    line.focus();
+    line.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+    await new Promise(requestAnimationFrame);
+    const focused = box.querySelector('.mg-inbox-entry') === document.activeElement;
+    preact.render(null, box);
+    box.remove();
+    return switched && focused;
+  });
+  said(fallback, 'without shows a press replaces held lines and without a group the entry gets focus');
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

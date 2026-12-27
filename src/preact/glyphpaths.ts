@@ -6,6 +6,7 @@ export const PATHS: Record<string, string> = {
   pause: 'M7 5h4v14H7zM13 5h4v14h-4z',
   step: 'M6 5v14l9-7zM17 5h2v14h-2z',
   back: 'M18 5v14l-9-7zM5 5h2v14H5z',
+  restore: 'M9 4L3 10l6 6M3 10h11a6 6 0 0 1 6 6v4',
   palette: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
   dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   menu: 'M4 7h16M4 12h16M4 17h16',

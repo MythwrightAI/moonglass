@@ -1,0 +1,12 @@
+{
+  "version": "0.372.0",
+  "changes": [
+    {
+      "id": "inbox-read-reason",
+      "kind": "choice",
+      "says": "In InboxLines, Up and Home from the first line now reach an existing entry. A disabled read-all button remains in the Tab order and explains why it is unavailable. Apps can supply all.why.",
+      "decide": "Check the keyboard order for an inbox with an entry and provide a reason if read-all is disabled for another reason.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

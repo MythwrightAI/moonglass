@@ -85,3 +85,21 @@ test('under its buttons a line shows nothing of when, however long, and the butt
   assert.match(sheet, /\.mg-inbox-line\[data-acts\]:hover \.mg-inbox-meta/);
   assert.match(rule('\n.mg-inbox-buttons {'), /var\(--mg-inbox-ground/);
 });
+
+test('a search opens matching lines at the foot without changing the saved fold', async () => {
+  const { inboxFoot } = await import('../src/core/inbox.ts');
+  assert.deepEqual(inboxFoot(false, ' trim ', 1), { open: true, forced: true });
+  assert.deepEqual(inboxFoot(false, ' ', 1), { open: false, forced: false });
+  assert.deepEqual(inboxFoot(true, '', 1), { open: true, forced: false });
+  assert.deepEqual(inboxFoot(false, 'trim', 0), { open: false, forced: false });
+});
+
+test('a transfer in either direction leaves a gap in its own list and only arrivals count', async () => {
+  const { heldInbox } = await import('../src/core/inbox.ts');
+  const before = ['+orders', '+paint', '-trim'];
+  const now = ['+orders', '+trim', '-paint', '-delivery'];
+  assert.deepEqual(heldInbox(before, now, true), {
+    order: before, gone: ['+paint', '-trim'], waiting: ['-delivery'],
+  });
+  assert.deepEqual(heldInbox(before, now, false), { order: now, gone: [], waiting: [] });
+});

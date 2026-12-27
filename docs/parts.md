@@ -2093,6 +2093,12 @@ addSettingsPage(app, { dialog: 'help', id: 'system', path: '/system', title: 'Sy
   when on its first row at 12.5 px (when 11.5 px, faint); the words under them on two lines at most, on 1.35; `where`
   faint under them; the round unread dot 6 by 13 px in.
 - `title` (14 px, 700) with `back` and `titleEnd`; `said` and `all` a row over the lines.
+- A disabled `all` stays reachable by Tab. Set `all.why` when there is another reason besides everything being read.
+- `entry` accepts one shortcut or an array. `empty` is text or a function of whether the search has words.
+- Give `elsewhere` a label and onPress to switch tabs with the search intact. This replaces the empty sentence.
+- Give `after` a label, optional mark, filtered lines, open and onOpen. Search reveals matching lines without changing open.
+  Use distinct ids across the two lists. Supply acts with a label, key, glyph name as mark and onPress(line).
+  The arrows visit entries, lines, the other tab link, the fold and its visible lines in order.
 - A line's buttons are a bookmark and an ×, 20 px each, ending where when ends; `d` does a line all the same, and `acts` draws Done
   (moonglass-211). Resting on a line, or reaching it by the keys, says all of it in a tip at its right: `title` in `where`: `said`.
 

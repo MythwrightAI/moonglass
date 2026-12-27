@@ -1,6 +1,10 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/inbox#InboxProps.why": "inbox-read-reason",
+    "src/preact/inbox#InboxProps.empty": "as before",
+    "src/preact/inbox#InboxProps.after": "as before",
+    "src/preact/inbox#InboxProps.elsewhere": "as before",
     "src/preact/search#SearchBase.today": "as before",
     "src/preact/search#SearchOptions.kinds": "as before",
     "src/preact/search#SearchOptions.count": "as before",

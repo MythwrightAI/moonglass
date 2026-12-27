@@ -3,7 +3,7 @@
 // line its sender and when over its words on two lines at most, the workspace at the panel's foot (gap 179); Saved under
 // its way back, each line where it was said.
 
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { InboxChange, InboxLine, InboxSource } from '../src/core/inbox.ts';
 import { Glyph, InboxLines, ViewTabs, WorkspaceSwitcher } from '../src/preact/index.ts';
@@ -94,12 +94,35 @@ function SideInbox({ app }: { app: MoonGlass }) {
 
 /** The inbox with its search and Saved between its name and its lines, as Mythwright's side panel (gap 199). */
 function SoughtInbox({ app, source }: { app: MoonGlass; source: InboxSource }) {
-  const [at, setAt] = useState('all');
+  const [at, setAt] = useState('Messages');
   const [words, setWords] = useState('');
-  const sought = useMemo<InboxSource>(() => {
-    const wanted = words.trim().toLowerCase();
-    return { ...source, lines: () => source.lines().filter((one) => (at === 'all' || !one.read) && (!wanted || `${one.title} ${one.said}`.toLowerCase().includes(wanted))) };
-  }, [source, words, at]);
+  const [open, setOpen] = useState(false);
+  const [away, setAway] = useState(['primer']);
+  const [extra, setExtra] = useState<InboxLine[]>([
+    { id: 'primer', title: 'Paint', said: 'Primer delivered.', read: true, when: '1h' },
+    { id: 'dispatch', title: 'Dispatch', said: 'The shipment has left.', read: true, when: '2h' },
+    { id: 'audit', title: 'Inspection', said: 'Two cars passed.', read: true, when: '3h' },
+  ]);
+  const other = at === 'Messages' ? 'Alerts' : 'Messages';
+  const wanted = words.trim().toLowerCase();
+  const matches = (tab: string) => (tab === 'Messages' ? [...source.lines(), extra[0]!] : extra.slice(1))
+    .filter(one => (one.title + ' ' + one.said).toLowerCase().includes(wanted));
+  const here = matches(at);
+  const count = wanted && matches(other).length;
+  const restore = (line: InboxLine) => setAway(ids => ids.filter(id => id !== line.id));
+  const sought: InboxSource = {
+    ...source,
+    lines: () => here.filter(one => !away.includes(one.id)),
+    change(ids, what) {
+      if (what === 'away' || what === 'done') setAway(current => [...current, ...ids]);
+      else if (what === 'back') setAway(current => current.filter(id => !ids.includes(id)));
+      else {
+        setExtra(rows => rows.map(row => ids.includes(row.id) ? { ...row, saved: what === "save" ? true : what === "unsave" ? false : row.saved, read: what === "read" ? true : what === "unread" ? false : row.read } : row));
+        return source.change(ids, what);
+      }
+      return true;
+    },
+  };
   return (
     <div class="demo-sideinbox-panel" data-demo-sought>
       <InboxLines
@@ -110,9 +133,19 @@ function SoughtInbox({ app, source }: { app: MoonGlass; source: InboxSource }) {
         dwell={0}
         title="Inbox"
         shows={at}
-        tabs={<ViewTabs label="Inbox" tabs={[{ id: 'all', name: 'All' }, { id: 'unread', name: 'Unread' }]} at={at} onPick={setAt} />}
+        tabs={<ViewTabs label="Inbox" tabs={['Messages', 'Alerts'].map(id => ({ id, name: id }))} at={at} onPick={setAt} />}
         seek={{ value: words, onInput: setWords, placeholder: 'Search the inbox', keys: 'Alt /' }}
-        entry={{ label: 'Saved', count: SAVED.length, mark: <Glyph name="bookmark" path="M6 3h12v18l-6-4-6 4z" />, tip: 'What you saved to come back to', onPress: () => app.toasts.add('Saved opened') }}
+        entry={at === 'Messages' ? [
+          { label: 'Saved', count: SAVED.length, mark: <Glyph name="bookmark" />, onPress: () => app.toasts.add('Saved opened') },
+          { label: 'Shop', count: 3, mark: <Glyph name="archive" />, onPress: () => app.toasts.add('Shop opened') },
+          { label: 'Body', count: 1, mark: '#', onPress: () => app.toasts.add('Body opened') },
+        ] : undefined}
+        empty={searching => searching ? 'No matching orders or messages.' : at === 'Messages' ? 'No messages waiting.' : 'No alerts waiting.'}
+        elsewhere={count ? { label: count + (count === 1 ? ' result in ' : ' results in ') + other, onPress: () => setAt(other) } : undefined}
+        after={{
+          label: 'Put away', mark: <Glyph name="archive" />, open, onOpen: setOpen, lines: here.filter(one => away.includes(one.id)),
+          acts: [{ label: 'Take back', key: 'b', mark: 'restore', onPress: restore }],
+        }}
         onOpen={(line) => app.toasts.add(`${line.title}: opened`)}
       />
     </div>

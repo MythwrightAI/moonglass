@@ -163,3 +163,17 @@ export function changeSaid(change: InboxChange, count: number): string {
 export function waitingSaid(count: number): string {
   return count === 0 ? '' : count === 1 ? '1 new line' : `${count} new lines`;
 }
+
+/** Matching lines stay visible until the search clears, without writing the app's fold preference. */
+export function inboxFoot(open: boolean, words: string, matches: number) {
+  const forced = words.trim() !== '' && matches > 0;
+  return { open: open || forced, forced };
+}
+
+/** The first character tags the section. A transfer fades in its old place but only a new id counts. */
+export function heldInbox(shown: readonly string[], now: readonly string[], holding: boolean) {
+  const held = heldOrder(shown, now, holding);
+  if (!held.waiting.length) return held;
+  const known = new Set(shown.map(key => key.slice(1)));
+  return { ...held, waiting: held.waiting.filter(key => !known.has(key.slice(1))) };
+}

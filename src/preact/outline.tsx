@@ -97,7 +97,7 @@ export function focusOutlineSearch(label: string): boolean {
   return Boolean(box);
 }
 
-const BOX = (open: boolean) => (
+export const foldBox = (open: boolean) => (
   <svg class="mg-outline-box" viewBox="0 0 11 11" aria-hidden="true">
     <rect x="0.5" y="0.5" width="10" height="10" />
     <path d={open ? 'M3 5.5h5' : 'M3 5.5h5M5.5 3v5'} />
@@ -575,7 +575,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     setDrag(null);
     if (was?.drop) void (was.ids.length > 1 ? moveSeveral(was.ids, dropPlaceSeveral(nodes, was.ids, was.drop), was.id) : move(was.id, dropPlace(nodes, was.id, was.drop)));
   };
-  const twist = (branch: boolean, isOpen: boolean) => (!branch ? '' : fold === 'box' ? BOX(isOpen) : fold === 'plus' ? (isOpen ? '−' : '+') : fold === 'triangle' ? (isOpen ? '▾' : '▸') : '');
+  const twist = (branch: boolean, isOpen: boolean) => (!branch ? '' : fold === 'box' ? foldBox(isOpen) : fold === 'plus' ? (isOpen ? '−' : '+') : fold === 'triangle' ? (isOpen ? '▾' : '▸') : '');
   const turnAll = (to: boolean) => {
     setOpen(() => new Set(to ? branches(nodes) : []));
     setShutBare(new Set(to ? [] : nodes.filter(bare).map((one) => one.id)));
