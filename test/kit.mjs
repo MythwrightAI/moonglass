@@ -331,13 +331,14 @@ try {
     const Words = preact.createContext('lost');
     const box = Object.assign(document.createElement('div'), { id: 'check-dialogs' });
     document.body.append(box);
-    const said = { outer: true, inner: false };
+    const said = { outer: true, inner: false, box: true };
     window.dialogsSaid = said;
     const draw = () => {
       const inner = h(kit.Dialog, { open: said.inner, label: 'The inner one', size: 'large', onClose: () => ((said.inner = false), draw()), children: h(Words.Consumer, { children: (words) => h('p', { id: 'check-words', style: 'height:1200px', children: words }) }) });
       const opens = h('button', { type: 'button', id: 'check-opens', class: 'mg-control mg-button', onClick: () => ((said.inner = true), draw()), children: 'Open another' });
-      preact.render(h(Words.Provider, { value: 'reached', children: h(kit.Dialog, { open: said.outer, label: 'The outer one', look: 'plain', onClose: () => ((said.outer = false), draw()), children: [opens, inner] }) }), box);
+      preact.render(h(Words.Provider, { value: 'reached', children: h(kit.Dialog, { open: said.outer, label: 'The outer one', look: 'plain', onClose: () => ((said.outer = false), draw()), children: [said.box && h('input', { id: 'check-box', 'aria-label': 'A box to write in' }), opens, inner] }) }), box);
     };
+    window.withoutBox = () => ((said.box = false), draw());
     draw();
   });
   const innerOne = '.mg-dialog[aria-label="The inner one"]';
@@ -345,10 +346,24 @@ try {
     await small.click('#check-opens');
     await small.waitForSelector(`${innerOne}[data-presence="shown"]`);
   };
-  await small.focus('#check-opens');
+  // Written in, a dialog keeps the keyboard; from a button in it F1 opens Help over it, and Esc comes back to it (moonglass-349).
+  await small.focus('#check-box');
   await small.keyboard.press('F1');
   await viewOpened(small);
-  said(await small.locator('#check-opens:focus').count() === 1 && await small.locator('[aria-modal="true"]').count() === 1, 'F1 leaves another dialog alone');
+  said(await small.locator('#check-box:focus').count() === 1 && await small.locator('[aria-modal="true"]').count() === 1, 'F1 in a box of another dialog leaves that dialog alone');
+  await small.evaluate(() => window.withoutBox());
+  await small.focus('#check-opens');
+  await small.keyboard.press('F1');
+  const help = '.mg-dialog[aria-label="Help and settings"]';
+  await small.waitForSelector(`${help} .mg-dialog-section:focus`);
+  const over = await small.evaluate((help) => {
+    const at = document.querySelector(help).getBoundingClientRect();
+    return Boolean(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)?.closest(help));
+  }, help);
+  await small.keyboard.press('Escape');
+  await small.waitForSelector(help, { state: 'detached' });
+  await small.waitForSelector('#check-opens:focus');
+  said(over && await small.evaluate(() => window.dialogsSaid.outer), 'from a button in it F1 opens Help over it, and Esc closes Help alone and gives the keyboard back');
   await openInner();
   const placed = await small.evaluate((innerOne) => {
     const sheet = document.querySelector(innerOne);

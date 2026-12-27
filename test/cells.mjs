@@ -222,17 +222,26 @@ try {
     document.documentElement.toggleAttribute('data-light', wore.light);
   }, wore);
 
-  // The chosen cell glows at full, and is a plain mark at flat.
+  // A cell chosen by a press has no mark of its own, only its row (moonglass-348). The first arrow marks the cell it goes to: it
+  // glows at full, and has a plain line at flat.
   await page.click('[role="tab"]:has-text("Parts")');
   await cell(0, 0).click();
   const glow = async (tier) => {
     await page.click(`.mg-segments button:has-text("${tier}")`);
     await cell(0, 0).click();
-    return page.evaluate((selector) => getComputedStyle(document.querySelector(`${selector} .mg-at`)).boxShadow, table);
+    const marks = () => page.evaluate((selector) => {
+      const at = document.querySelector(`${selector} .mg-at`);
+      return { cell: getComputedStyle(at).boxShadow, row: getComputedStyle(at.closest('.mg-row')).boxShadow };
+    }, table);
+    const pressed = await marks();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction((selector) => document.querySelector(`${selector} .mg-at`)?.closest('.mg-row').getAttribute('aria-rowindex') === '3', table);
+    return { pressed, keyed: (await marks()).cell };
   };
   const full = await glow('full');
   const flat = await glow('flat');
-  said(full.includes('14px') && !flat.includes('14px') && flat.includes('inset'), `the chosen cell glows at full only (full: ${full}; flat: ${flat})`);
+  said([full, flat].every((one) => one.pressed.cell === 'none' && one.pressed.row.includes('inset')), `a press marks the row and not the cell, at full and at flat (cell ${flat.pressed.cell}; row ${flat.pressed.row})`);
+  said(full.keyed.includes('14px') && !flat.keyed.includes('14px') && flat.keyed.includes('inset'), `an arrow marks the cell, which glows at full only (full: ${full.keyed}; flat: ${flat.keyed})`);
 
   // Reduced motion: calm, so nothing in the table eases.
   await page.emulateMedia({ reducedMotion: 'reduce' });
