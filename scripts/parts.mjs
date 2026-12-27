@@ -285,7 +285,7 @@ if (asked > 0) {
   for (const one of missing) console.error(one);
   if (process.argv.includes('--check')) {
     if (stale) console.error(`${LIST} is not what the code says: write it again with node scripts/parts.mjs.`);
-    if (stale || missing.length) process.exit(1);
+    if (stale || missing.length) process.exitCode = 1;
   } else writeFileSync(join(ROOT, LIST), text);
-  console.log(`${list.length} parts, ${list.filter((one) => one.panel).length} ready as a panel, ${list.filter((one) => one.picture).length} with a picture`);
+  if (!process.exitCode) console.log(`${list.length} parts, ${list.filter((one) => one.panel).length} ready as a panel, ${list.filter((one) => one.picture).length} with a picture`);
 }

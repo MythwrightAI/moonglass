@@ -171,7 +171,8 @@ if (process.argv[1] === import.meta.filename) {
     const faults = faultsOfAnswers(answers, wanted, readUpdates().flatMap((one) => one.changes.map((change) => change.id)));
     for (const fault of faults) console.log(fault);
     if (!faults.length) console.log(`pass ${wanted.length} answered`);
-    process.exit(faults.length ? 1 : 0);
+    process.exitCode = faults.length ? 1 : 0;
+  } else {
+    for (const one of wanted) console.log(`${one.padEnd(64)} ${answers[one] ?? '?'}`);
   }
-  for (const one of wanted) console.log(`${one.padEnd(64)} ${answers[one] ?? '?'}`);
 }

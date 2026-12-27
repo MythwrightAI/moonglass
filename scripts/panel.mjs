@@ -114,7 +114,7 @@ else if (what === 'look' && existsSync(join(resolve(named ?? '.'), 'main.tsx')))
   if (says) console.log(says);
   for (const one of pictures) console.log(`look at ${relative(process.cwd(), one)}`);
   console.log(`${wrong.length ? `${wrong.length} wrong` : 'nothing wrong that can be told from here: look at the pictures'}, in ${((performance.now() - began) / 1000).toFixed(1)} s`);
-  process.exit(wrong.length ? 1 : 0);
+  process.exitCode = wrong.length ? 1 : 0;
 } else if (what === 'page') {
   const { paged } = await import('./bench/app.mjs');
   const folder = resolve(named ?? '.');
@@ -136,7 +136,7 @@ else if (what === 'look' && existsSync(join(resolve(named ?? '.'), 'main.tsx')))
     for (const one of looked.pictures) console.log(`look at ${relative(process.cwd(), one)}`);
   }
   console.log(`${lines.length ? `${lines.length} wrong` : 'nothing wrong that can be told from here: look at the pictures'}, in ${((performance.now() - began) / 1000).toFixed(1)} s`);
-  process.exit(lines.length ? 1 : 0);
+  process.exitCode = lines.length ? 1 : 0;
 } else if (what === 'bench' || what === 'keep') {
   const { bench } = await import('./bench/server.mjs');
   const folder = folderOf(named);

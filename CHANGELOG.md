@@ -6,6 +6,7 @@ checked with, and its own check says when the moon glass beside it is another.
 
 ## 0.372.0 (2026-12-26)
 
+- The update command sends its whole report through a pipe, even to a slow reader, in plain text and JSON (moonglass-351).
 - InboxLines accepts several entries, app wording for empty lists, a way to results in another tab and a folded group with its own actions. Search opens matching groups temporarily. A disabled read-all button explains why.
 
 ## 0.370.0 (2026-12-26)

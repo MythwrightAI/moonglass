@@ -40,8 +40,14 @@ async function parsed(files) {
       realpath: (one) => one,
     },
   });
-  const { program } = api.updateSnapshot({ openProjects: ['/app/tsconfig.json'] }).getProjects()[0];
-  const out = files.map(([file, text]) => {
+  try {
+    const { program } = api.updateSnapshot({ openProjects: ['/app/tsconfig.json'] }).getProjects()[0];
+    return files.map(([file, text]) => read(program, file, text));
+  } finally {
+    api.close();
+  }
+
+  function read(program, file, text) {
     const source = program.getSourceFile(pathOf(file));
     if (!source) throw new Error(`the compiler does not read ${file}`);
     // We stripped a byte-order mark, which the app's text has.
@@ -88,9 +94,7 @@ async function parsed(files) {
     walk(source);
     const statements = bounds.map((one) => ({ ...one, spread: spreads.some((at) => one.start <= at && at < one.end) }));
     return [file, { faults, values, tags, statements, strings, imports }];
-  });
-  api.close();
-  return out;
+  }
 }
 
 if (process.argv[1] === import.meta.filename) process.stdout.write(JSON.stringify(await parsed(JSON.parse(readFileSync(0, 'utf8')))));

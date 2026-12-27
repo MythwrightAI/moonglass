@@ -669,27 +669,29 @@ async function writeChanges(folder, options) {
   }
 }
 
-if (process.argv[1] === import.meta.filename) {
+async function main() {
   const words = process.argv.slice(2);
   const after = (name) => (words.includes(name) ? words[words.indexOf(name) + 1] : null);
   const write = words.includes('--write');
   if (write && (words.includes('--kept') || words.includes('--to'))) {
     console.error('Use --write with an app and the current source, without --kept or --to.');
-    process.exit(2);
+    return 2;
   }
   if (words.includes('--kept')) {
     const { faults, count, mended } = await keptFaults();
     for (const one of faults) console.log(one);
     console.log(faults.length ? `${faults.length} faults` : `pass ${count} kept lines found by their notes and no other, ${mended} mended by their lines`);
-    process.exit(faults.length ? 1 : 0);
+    return faults.length ? 1 : 0;
   }
   const folder = words.find((one, at) => !one.startsWith('--') && !['--to', '--from'].includes(words[at - 1]));
   if (!folder || !existsSync(folder)) {
     console.error('Say which app to look at: node scripts/update.mjs ../my-app');
-    process.exit(2);
+    return 2;
   }
   const options = { to: after('--to'), by: words.includes('--from') ? (after('--from') ?? '') : null };
   const said = write ? await writeChanges(folder, options) : await look(folder, options);
   console.log(words.includes('--json') ? JSON.stringify({ ...said, left: said.from ? leftOf(said).length : null }, null, 2) : report(said));
-  process.exit(said.unsettled.length ? 2 : leftOf(said).length ? 1 : 0);
+  return said.unsettled.length ? 2 : leftOf(said).length ? 1 : 0;
 }
+
+if (process.argv[1] === import.meta.filename) process.exitCode = await main();
