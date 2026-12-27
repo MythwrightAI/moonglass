@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.394.0 (2026-12-27)
+
+- In Grid iron, where the keyboard is now shows in grey at every drawing level, dark and light: the frame round a table's
+  cell, the row the arrows are on, and the lit line in the offers of a message box, help while writing code, a search's
+  filters, the emoji and a calendar's day. Orange is left for what somebody chose, such as a ticked row. The other looks
+  are as they were.
+
 ## 0.393.0 (2026-12-27)
 
 - A line dragged in a side panel lands where it is aimed. It went wrong where only the lines scroll under a head that stays,

@@ -445,8 +445,12 @@ select.mg-cell-input {
   background: linear-gradient(var(--mg-row-tint), var(--mg-row-tint)), var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
 }
 
-.mg-table[data-pinned] .mg-row[aria-selected='true'] > :is(.mg-cell-tools, .mg-cell-menu) {
+.mg-table[data-pinned] .mg-row[aria-selected='true']:where(.mg-row-picked) > :is(.mg-cell-tools, .mg-cell-menu) {
   background: linear-gradient(color-mix(in srgb, var(--mg-accent) 10%, transparent), color-mix(in srgb, var(--mg-accent) 10%, transparent)), var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
+.mg-table[data-pinned] .mg-row[aria-selected='true']:not(:where(.mg-row-picked)) > :is(.mg-cell-tools, .mg-cell-menu) {
+  background: linear-gradient(color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 10%, transparent), color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 10%, transparent)), var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
 }
 
 .mg-table[data-pinned][data-lined] :is(.mg-row > .mg-cell-tools, .mg-row > .mg-cell-menu, .mg-cell-pinned-head) {
@@ -800,8 +804,12 @@ button.mg-linked-row {
   --mg-row-tint: color-mix(in srgb, var(--mg-accent) 8%, transparent);
 }
 
-.mg-row[aria-selected='true'] {
+.mg-row[aria-selected='true']:where(.mg-row-picked) {
   --mg-row-tint: color-mix(in srgb, var(--mg-accent) 10%, transparent);
+}
+
+.mg-row[aria-selected='true']:not(:where(.mg-row-picked)) {
+  --mg-row-tint: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 10%, transparent);
 }
 
 .mg-table .mg-band > .mg-band-cell:has(.mg-band-fold, .mg-band-label) {

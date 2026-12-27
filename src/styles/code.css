@@ -335,11 +335,11 @@
 }
 
 .mg-code-help [aria-selected='true'] {
-  background: color-mix(in srgb, var(--mg-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 22%, transparent);
 }
 
 .mg-code-help [role='option']:hover {
-  outline: 1px solid var(--mg-accent);
+  outline: 1px solid var(--mg-focus-ink, var(--mg-accent));
 }
 
 /* The mask travels with the viewport, starting just beyond the sticky numbers. */

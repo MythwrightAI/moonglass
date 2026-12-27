@@ -44,7 +44,7 @@ It runs:
   tests, offline. Where there is no cargo, it says so and passes.
 
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
-navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys; switches in a row in grid iron, dark and light, turned at once by a press and
+navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys; where the keyboard is in grid iron, grey at every tier on the cell, its row and the lit line of each short list, a ticked row in the accent; switches in a row in grid iron, dark and light, turned at once by a press and
 by Space, refused and put back, no row opened, one that may not be turned faint; the shots `cell-switches` and `cell-switches-light`),
 `node test/duration.mjs` (duration cells, a unit deleted and asked about, sorting and totals, a filter and its chip, Esc back to the chip, a group
 keeping its exact length, a colour rule and invalid lengths refused),

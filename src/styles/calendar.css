@@ -48,7 +48,7 @@
 }
 
 .mg-week-day[aria-selected='true'] {
-  background: color-mix(in srgb, var(--mg-accent) 7%, transparent);
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 7%, transparent);
   color: var(--mg-text);
 }
 
