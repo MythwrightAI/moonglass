@@ -168,12 +168,41 @@ export function parseInline(text: string, refs: References = new Map()): Inline[
   return read(text, refs, 0);
 }
 
+/**
+ * Whether a code span's words have a space at both ends to take off, and more than spaces between. A line or paragraph
+ * separator may stand there once. Read once, where a pattern went back over a long run of spaces (moonglass-379).
+ */
+function paddedCode(code: string): boolean {
+  if (code.length < 3 || !code.startsWith(' ') || !code.endsWith(' ')) return false;
+  const inner = code.slice(1, -1);
+  const ends = inner.match(/[\r\u2028\u2029]/g);
+  return ends ? ends.length === 1 : /[^ ]/.test(inner);
+}
+
+/** `<name@host.tld>` at the start: the host's dot is looked for once the host is read whole, not from each place. */
+function mailIn(rest: string): RegExpExecArray | null {
+  const found = /^<([^\s<>@]+@([^\s<>@]+))>/.exec(rest);
+  return found && found[2]!.slice(1, -1).includes('.') ? found : null;
+}
+
 /** `parseInline`, for words that stand in `depth` links and emphasis. */
 function read(text: string, refs: References, depth: number): Inline[] {
   const looked = lookedIn(text);
   const out: Inline[] = [];
+  // The words so far, and the spaces at their end, counted apart: a line's end asks about them without reading the words
+  // again, which made many short lines take time about the square of their length (moonglass-379).
   let plain = '';
+  let spaces = 0;
+  const say = (words: string) => {
+    if (words === ' ') spaces += 1;
+    else {
+      plain += ' '.repeat(spaces) + words;
+      spaces = 0;
+    }
+  };
   const flush = () => {
+    plain += ' '.repeat(spaces);
+    spaces = 0;
     if (plain) out.push({ kind: 'text', text: plain });
     plain = '';
   };
@@ -193,20 +222,17 @@ function read(text: string, refs: References, depth: number): Inline[] {
         continue;
       }
       if (next !== undefined && ESCAPABLE.includes(next)) {
-        plain += next;
+        say(next);
         at += 2;
         continue;
       }
     }
     if (one === '\n') {
       // Two spaces or more at a line's end break it; else the line goes on as a space.
-      if (/ {2,}$/.test(plain)) {
-        plain = plain.replace(/ +$/, '');
+      if (spaces >= 2) {
+        spaces = 0;
         push({ kind: 'break' });
-      } else {
-        plain = plain.replace(/ +$/, '');
-        plain += ' ';
-      }
+      } else spaces = 1;
       at += 1;
       continue;
     }
@@ -215,17 +241,17 @@ function read(text: string, refs: References, depth: number): Inline[] {
       const end = text.indexOf(run, at + run.length);
       if (end > 0 && text[end + run.length] !== '`') {
         let code = text.slice(at + run.length, end).replace(/\n/g, ' ');
-        if (/^ .*[^ ].* $/.test(code)) code = code.slice(1, -1);
+        if (paddedCode(code)) code = code.slice(1, -1);
         push({ kind: 'code', text: code });
         at = end + run.length;
         continue;
       }
-      plain += run;
+      say(run);
       at += run.length;
       continue;
     }
     if (one === '<') {
-      const auto = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i.exec(rest) ?? /^<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/.exec(rest);
+      const auto = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i.exec(rest) ?? mailIn(rest);
       if (auto) {
         const href = auto[1]!.includes(':') ? auto[1]! : `mailto:${auto[1]}`;
         push({ kind: 'link', href, children: [{ kind: 'text', text: auto[1]! }] });
@@ -300,7 +326,7 @@ function read(text: string, refs: References, depth: number): Inline[] {
         continue;
       }
     }
-    plain += one;
+    say(one);
     at += 1;
   }
   flush();

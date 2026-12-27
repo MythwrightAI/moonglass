@@ -144,6 +144,11 @@
   accent-color: var(--mg-accent);
 }
 
+/* Its words may be narrower than a wide block of code or table in them, which then scrolls in its own box. */
+.mg-prose-task-body {
+  min-width: 0;
+}
+
 .mg-prose-task[data-done='true'] > .mg-prose-task-body {
   color: var(--mg-dim);
 }
@@ -159,6 +164,26 @@
 
 .mg-prose blockquote > :last-child {
   margin-bottom: 0;
+}
+
+/* The ninth quote or list in each other and every one further in takes no room at the side, in every look
+   (moonglass-379): at a hundred, no room was left for the words. Its class is said twice to win over a look's own rule.
+   A task's box there hangs at the left of its item, as a list's mark does, so that items with no words of their own add
+   no lines. */
+.mg-prose .mg-prose-deep.mg-prose-deep {
+  padding: 0;
+  border: 0;
+}
+
+.mg-prose .mg-prose-deep > .mg-prose-task {
+  display: block;
+  position: relative;
+}
+
+.mg-prose .mg-prose-deep > .mg-prose-task > input {
+  position: absolute;
+  right: 100%;
+  margin-right: calc(8px * var(--mg-density));
 }
 
 .mg-prose hr {

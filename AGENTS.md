@@ -708,7 +708,11 @@ top claimed, the three buttons flush with the corner and no Tab stops, the palet
 `node test/noheight.mjs` (a board, channel, log, file page and session list with no height, the board resized,
 scrolled, moved through by key, dragged and printed, a chosen card taller than its column, a channel following its foot and opening at unread messages).
 `node test/changenotes.mjs` (threads under changed and kept lines, wrapped and scrolled, a reply kept through folds, resizing and scrolling, the keys and both layouts, shots `change-notes` and `change-notes-side`).
-All two hundred and forty-three use `src/check/browser.mjs`.
+`node test/deepquotes.mjs` (very many quotes and lists in each other, on a page of its own: eight deep in every look of
+prose drawn as before, the ninth and further standing where the eighth does, ten messages of thousands of marks each under
+2,000 px at 600 px wide with nothing sideways and the last in sight after End; it needs `./build` and no server,
+`--shots <folder>` writes the list with and without the rules).
+All two hundred and forty-four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

@@ -33,8 +33,15 @@ export interface WrittenNumber {
 
 /** A length of time in parts, the longest first: `5 min 28 s`, `1h 05m`. In the unit of its first part. */
 function timeInParts(said: string): WrittenNumber | null {
-  const parts = [...said.matchAll(/(\d+(?:\.\d+)?)\s*([a-zµ]+)\s*/gi)];
-  if (parts.length < 2 || parts.map((one) => one[0]).join('') !== said) return null;
+  // Part after part from the start, so that digits with no unit are looked at once and not again from each of them.
+  const part = /(\d+(?:\.\d+)?)\s*([a-zµ]+)\s*/iy;
+  const parts: RegExpExecArray[] = [];
+  let read = 0;
+  for (let found = part.exec(said); found; found = part.exec(said)) {
+    parts.push(found);
+    read = part.lastIndex;
+  }
+  if (parts.length < 2 || read !== said.length) return null;
   const sizes = parts.map(([, , unit]) => TIMES[unit === 'm' ? 'min' : unit!]);
   if (sizes.some((size, n) => size === undefined || (n > 0 && size >= sizes[n - 1]!))) return null;
   const whole = parts.reduce((sum, [, digits], n) => sum + Number(digits) * sizes[n]!, 0);
@@ -57,7 +64,10 @@ function single(text: string): WrittenNumber | null {
 }
 
 /** A cell as a number with its unit, a range as its middle (`10–20` is 15), or null where it is none (`2026-11-30`, `v1.2`, `three`). */
-export function numberWritten(text: string): WrittenNumber | null {
+export function numberWritten(written: string): WrittenNumber | null {
+  // A run of four spaces or more reads as its first and its last (and a line's end, where it holds one). The patterns
+  // below would otherwise go back over a long run from each of its places.
+  const text = written.replace(/\s{4,}/g, (run) => `${run[0]}${/[\n\r\u2028\u2029]/.exec(run.slice(1, -1))?.[0] ?? ''}${run.at(-1)}`);
   // By an en or em dash, a hyphen with room either side, or `to`. A hyphen between digits alone is a date or a version.
   const ranged = /^\s*[~≈]?\s*(.+?)\s*(?:[–—]|\s-\s|\sto\s)\s*(.+?)\s*$/.exec(text);
   if (ranged) {
@@ -70,7 +80,9 @@ export function numberWritten(text: string): WrittenNumber | null {
 
 /** The unit a heading says its numbers are in: `Latency (ms)`, `Size [MB]`, `Dropped %`. */
 function headingUnit(heading: string): string {
-  return /[([]\s*([^)\]]{1,12}?)\s*[)\]]\s*$/.exec(heading)?.[1] ?? (/(?:^|\s)%$/.test(heading.trim()) ? '%' : '');
+  // A unit is twelve characters at most, so a longer run of spaces is cut to what no unit could hold either.
+  const short = heading.replace(/\s{14,}/g, (run) => run.slice(0, 12) + run.at(-1));
+  return /[([]\s*([^)\]]{1,12}?)\s*[)\]]\s*$/.exec(short)?.[1] ??(/(?:^|\s)%$/.test(heading.trim()) ? '%' : '');
 }
 
 /** A column's cells as numbers of one unit, null for one that says nothing; or null where it is a column of words. */

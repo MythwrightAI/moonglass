@@ -1,0 +1,15 @@
+{
+  "version": "0.400.0",
+  "changes": [
+    {
+      "id": "deep-quotes-and-lists-take-no-room",
+      "kind": "looks",
+      "says": "Past eight quotes or lists in each other, the words move no further to the right, so a message of very many is no longer thousands of pixels tall. Wide code or a wide table in a task scrolls in its own box. An app has nothing to do.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

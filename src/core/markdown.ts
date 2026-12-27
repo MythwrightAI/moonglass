@@ -57,16 +57,18 @@ interface Gathered {
   lineEnds?: number[];
 }
 
-const FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
-const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})/;
+const ATX_OPEN = /^ {0,3}(#{1,6})/;
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}> ?/;
-const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])(?:([ \t]+)(.*)|$)/;
+// The spaces after the mark are taken all at once, so that a long run is not given back a space at a time.
+const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])(?:([ \t]+)(?![ \t])(.*)|$)/;
 const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
 const HTML = /^ {0,3}<(?:\/?[a-zA-Z][\w-]*(?:[\s/>]|$)|!--)/;
 const REF = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*(<[^>]*>|\S+)(?:[ \t]+("[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$/;
 const NOTE = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
-const DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+// The spaces after a cell are one run, shared out between two patterns only where a last `|` parts them.
+const DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*(?:\|[ \t]*)?$/;
 
 const blank = (line: string) => /^[ \t]*$/.test(line);
 /** A line with its tabs made spaces, to the next stop of four. */
@@ -78,6 +80,40 @@ const dedent = (line: string, n: number) => {
   const lead = Math.min(n, indentOf(flat));
   return flat.slice(lead);
 };
+
+/**
+ * Words without the spaces and tabs at their end, looked for from the end: a pattern for it looks again from every space
+ * of a run that does not end the words (moonglass-379).
+ */
+function trimEndBlank(text: string): string {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t')) end -= 1;
+  return text.slice(0, end);
+}
+
+/** A line that opens a code fence: its indent, its mark and its language. No backtick may follow the mark. */
+function fenceOf(line: string): { lead: string; mark: string; lang: string } | null {
+  const open = FENCE_OPEN.exec(line);
+  if (!open) return null;
+  const rest = line.slice(open[0].length);
+  if (rest.includes('`')) return null;
+  return { lead: open[1]!, mark: open[2]!, lang: /^\s*(\S*)/.exec(rest)![1]! };
+}
+
+/** A line that is a heading by its `#`: how many, and its words without a closing run of `#`. */
+function atxOf(line: string): { level: number; text: string } | null {
+  const open = ATX_OPEN.exec(line);
+  if (!open) return null;
+  const rest = line.slice(open[0].length);
+  if (rest && rest[0] !== ' ' && rest[0] !== '\t') return null;
+  let text = trimEndBlank(rest.replace(/^[ \t]+/, ''));
+  let closing = text.length;
+  while (closing > 0 && text[closing - 1] === '#') closing -= 1;
+  if (closing < text.length && (text[closing - 1] === ' ' || text[closing - 1] === '\t')) text = trimEndBlank(text.slice(0, closing));
+  // A line or paragraph separator, or a lone return, ends a heading's line: such a line is none.
+  if (/[\r\u2028\u2029]/.test(text)) return null;
+  return { level: open[1]!.length, text: text.trim() };
+}
 
 /** The cells of a table's row, an escaped `|` kept in its cell. */
 function cells(line: string): string[] {
@@ -106,7 +142,7 @@ function cells(line: string): string[] {
 
 /** Whether a line begins a block that ends a paragraph before it; where `full`, a quote's or a list's mark is words. */
 function interrupts(line: string, full = false): boolean {
-  if (FENCE.test(line) || ATX.test(line) || RULE.test(line) || HTML.test(line)) return true;
+  if (fenceOf(line) || atxOf(line) ||RULE.test(line) || HTML.test(line)) return true;
   if (full) return false;
   if (QUOTE.test(line)) return true;
   const item = ITEM.exec(line);
@@ -130,20 +166,20 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0, d
       at += 1;
       continue;
     }
-    const fence = FENCE.exec(line);
+    const fence = fenceOf(line);
     if (fence) {
-      const [, lead, mark] = fence;
+      const { lead, mark } = fence;
       const body: string[] = [];
       at += 1;
-      const closes = new RegExp(`^ {0,3}${mark![0] === '`' ? '`' : '~'}{${mark!.length},}[ \\t]*$`);
-      while (at < lines.length && !closes.test(lines[at]!)) body.push(dedent(lines[at++]!, lead!.length));
+      const closes = new RegExp(`^ {0,3}${mark[0] === '`' ? '`' : '~'}{${mark.length},}[ \\t]*$`);
+      while (at < lines.length && !closes.test(lines[at]!)) body.push(dedent(lines[at++]!, lead.length));
       at += 1;
-      out.push({ kind: 'code', lang: fence[3]!.toLowerCase(), text: body.join('\n') });
+      out.push({ kind: 'code', lang: fence.lang.toLowerCase(), text: body.join('\n') });
       continue;
     }
-    const atx = ATX.exec(line);
+    const atx = atxOf(line);
     if (atx) {
-      out.push({ kind: 'heading', level: atx[1]!.length as 1, text: (atx[2] ?? '').trim() });
+      out.push({ kind: 'heading', level: atx.level as 1, text: atx.text });
       at += 1;
       continue;
     }
@@ -236,7 +272,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0, d
       text.push(lines[at]!);
       at += 1;
     }
-    const said = text.map((one) => one.replace(/^[ \t]+/, '')).join('\n').replace(/[ \t]+$/, '');
+    const said = trimEndBlank(text.map((one) => one.replace(/^[ \t]+/, '')).join('\n'));
     out.push(heading ? { kind: 'heading', level: heading, text: said } : { kind: 'paragraph', text: said });
   }
   return out;

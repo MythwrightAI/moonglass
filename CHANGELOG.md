@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.400.0 (2026-12-27)
+
+- A message of very many quotes or lists in each other can be read past: beyond eight, the words move no further to the
+  right. Wide code or a wide table in a task stays in its own box instead of widening the message. A very long run of
+  spaces, very many short lines and other long runs in a message or a written table are now read at once, where they held
+  the window up for seconds. An app has nothing to change.
+
 ## 0.399.0 (2026-12-27)
 
 - In a side panel where several lines can be chosen, a plain arrow, Home or End now ends the choice, as in most file

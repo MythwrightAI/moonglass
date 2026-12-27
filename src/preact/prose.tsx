@@ -130,6 +130,8 @@ interface Drawing {
   props: ProseProps;
   prefix: string;
   tasks: number;
+  /** How many quotes and lists stand round what is being drawn. */
+  depth: number;
   /** How many fenced blocks the app has drawn so far, each's index. */
   fenced: number;
   /** How many times each footnote has been referred to so far, for each reference's own anchor. */
@@ -401,6 +403,20 @@ function onlyComments(text: string): boolean {
   return found;
 }
 
+/**
+ * How many quotes and lists in each other move the words to the right (moonglass-379). One further in is drawn as what
+ * it is, and heard as deep, but takes no room at the side: at a hundred, words stood one letter under another.
+ */
+const STEPS = 8;
+
+/** What stands in a quote or a list, drawn one step further in. */
+function within<T>(drawing: Drawing, draw: () => T): T {
+  drawing.depth += 1;
+  const drawn = draw();
+  drawing.depth -= 1;
+  return drawn;
+}
+
 function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Drawing, tight = false): ComponentChildren[] {
   return list.map((one, at) => {
     switch (one.kind) {
@@ -428,7 +444,11 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
         return tight ? <span key={at}>{inline(one.children, drawing)}</span> : <p key={at}>{inline(one.children, drawing)}</p>;
       }
       case 'quote':
-        return <blockquote key={at}>{blocks(withCards(one.children, drawing.props), drawing)}</blockquote>;
+        return (
+          <blockquote key={at} class={drawing.depth >= STEPS ? 'mg-prose-deep' : undefined}>
+            {within(drawing, () => blocks(withCards(one.children, drawing.props), drawing))}
+          </blockquote>
+        );
       case 'rule':
         return <hr key={at} />;
       case 'html':
@@ -487,24 +507,27 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
       }
       case 'list': {
         const inItem = (children: readonly Block[]) => (one.tight ? children : withCards(children, drawing.props));
+        const deep = drawing.depth >= STEPS;
+        const inside = (children: readonly Block[]) => within(drawing, () => blocks(inItem(children), drawing, one.tight));
         const items = one.items.map((item, index) => {
-          if (item.task === null) return <li key={index}>{blocks(inItem(item.children), drawing, one.tight)}</li>;
+          if (item.task === null) return <li key={index}>{inside(item.children)}</li>;
           const task = drawing.tasks++;
           const onTask = drawing.props.onTask;
           return (
             <li key={index} class="mg-prose-task" data-done={item.task ? 'true' : 'false'}>
               <input type="checkbox" checked={item.task} disabled={!onTask} aria-label={item.task ? 'Done' : 'To do'} onChange={(event) => onTask?.(task, (event.currentTarget as HTMLInputElement).checked)} />
-              <div class="mg-prose-task-body">{blocks(inItem(item.children), drawing, one.tight)}</div>
+              <div class="mg-prose-task-body">{inside(item.children)}</div>
             </li>
           );
         });
         const tasks = one.items.some((item) => item.task !== null);
+        const names = [tasks && 'mg-prose-tasks', deep && 'mg-prose-deep'].filter(Boolean).join(' ') || undefined;
         return one.ordered ? (
-          <ol key={at} start={one.start === 1 ? undefined : one.start} class={tasks ? 'mg-prose-tasks' : undefined}>
+          <ol key={at} start={one.start === 1 ? undefined : one.start} class={names}>
             {items}
           </ol>
         ) : (
-          <ul key={at} class={tasks ? 'mg-prose-tasks' : undefined}>
+          <ul key={at} class={names}>
             {items}
           </ul>
         );
@@ -521,7 +544,7 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
 export function Prose(props: ProseProps): JSX.Element {
   const doc = useMemo(() => props.doc ?? parseMarkdown(props.source ?? ''), [props.doc, props.source]);
   const prefix = props.id ?? 'prose';
-  const drawing: Drawing = { props, prefix, tasks: 0, fenced: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
+  const drawing: Drawing = { props, prefix, tasks: 0, depth: 0, fenced: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
   const pieces = withCards(doc.blocks, props);
   const body = blocks(pieces, drawing);
   // "New page" under the last page block, where the app offers one.
