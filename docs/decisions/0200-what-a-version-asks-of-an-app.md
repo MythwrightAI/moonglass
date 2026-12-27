@@ -12,7 +12,7 @@ proposed
 
 An app built on moon glass was brought to a newer version by somebody reading the changelog. From 0.252.0 to 0.311.0 the
 compiler said one thing of the new client, and 39 of its lists would have gone on loading where they held nothing: an option
-with no answer compiles. The owner asked that updates between the parts of the factory be seamless, for the apps made with
+with no answer compiles. Updates between the parts of the factory are to be seamless, for the apps made with
 them too.
 
 ## Decision

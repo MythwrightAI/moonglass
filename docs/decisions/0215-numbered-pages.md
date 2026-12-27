@@ -10,7 +10,7 @@ proposed
 
 ## Context
 
-The owner asked for pages as a built-in option. Windowing keeps drawing cheap but gives readers no page number to share.
+Pages are wanted as a built-in option. Windowing keeps drawing cheap but gives readers no page number to share.
 
 ## Decision
 
