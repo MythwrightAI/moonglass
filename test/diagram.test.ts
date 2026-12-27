@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Diagram } from '../src/core/diagram.ts';
-import { diagramFault, diagramSaid, diagramWidth, layDiagram, NODE_GAP, RANK_GAP, spread, toneColour } from '../src/core/diagram.ts';
+import { against, looks, rgb, sheet } from './lookcolours.ts';
+import { CATEGORICAL, diagramFault, diagramSaid, diagramWidth, layDiagram, NODE_GAP, RANK_GAP, spread, toneColour } from '../src/core/diagram.ts';
 
 const measure = (label: string) => ({ width: label.length * 7, height: 16 });
 const line: Diagram = {
@@ -108,4 +109,39 @@ test('two links between the same two things bow apart, each its words at its mid
   assert.equal(back!.points.length, 3);
   assert.ok(Math.abs(on!.points[1]![0] - back!.points[1]![0]) >= 2 * 14 - 0.01, 'their middles stand apart');
   assert.deepEqual(on!.at, on!.points[1]);
+});
+
+test('hollow roles keep their layout and links and are read together by meaning', () => {
+  const company = {
+    nodes: [{ id: 'a', label: 'Owner' }, { id: 'b', label: 'Buyer' }, { id: 'c', label: 'Press lead' }],
+    edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'a', to: 'c' }],
+  };
+  const roles = (flags: (boolean | string)[]): Diagram => ({
+    ...company, nodes: company.nodes.map((node, i) => ({ ...node, hollow: flags[i] })),
+  });
+  const vacant = roles([false, 'nobody in it', 'nobody in it']);
+  const laid = layDiagram(vacant, measure);
+  assert.deepEqual({ ...laid, nodes: laid.nodes.map(({ hollow, ...node }) => node) }, layDiagram(company, measure));
+  const sentence = 'Diagram: 3 things; Owner to Buyer; Buyer to Press lead; Owner to Press lead';
+  assert.equal(diagramSaid(company), sentence + '.');
+  assert.equal(diagramSaid(roles([false, '', false])), sentence + '.');
+  assert.equal(diagramSaid(vacant), sentence + '; nobody in it: Buyer, Press lead.');
+  assert.equal(diagramSaid(roles(['', true, 'open'])), sentence + '; drawn hollow: Buyer; open: Press lead.');
+});
+
+test('hollow outlines contrast at least three to one with every page, with or without a tone', () => {
+  const css = sheet('diagram.css');
+  const mix = Number(/stroke: color-mix\(in srgb, var\(--mg-diagram-light\), var\(--mg-text\) (\d+)%\)/.exec(css)?.[1] ?? 0) / 100;
+  for (const { name, light, said } of looks) {
+    const ground = said('page-ground') ?? said('bg')!;
+    const ink = said('text')!;
+    const hues = CATEGORICAL[light ? 'light' : 'dark'];
+    for (const hue of hues) {
+      const stroke = rgb(hue).map((c, i) => light ? Math.round(c + (ink[i]! - c) * mix) : c);
+      const ratio = against(stroke, ground);
+      assert.ok(ratio >= 3, `${name} ${hue} reads ${ratio.toFixed(2)} to one`);
+    }
+    assert.ok(against(said('dim')!, ground) >= 3, name);
+  }
+  assert.match(css, /\[data-hollow\] .mg-diagram-shape \{[^}]*stroke: var\(--mg-dim\)/);
 });

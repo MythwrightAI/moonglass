@@ -91,6 +91,16 @@ function Diagrams({ app }: { app: MoonGlass }) {
   return (
     <div class="demo-diagrams">
       <Prose source={PAGE} id="diagrams" fences={{ mermaid }} />
+      <p>At the print shop, the hollow role is vacant.</p>
+      <DiagramView app={app} diagram={{
+        name: 'Print shop',
+        nodes: [
+          { id: 'owner', label: 'Owner', tone: 0 },
+          { id: 'press', label: 'Press lead', tone: 2 },
+          { id: 'buyer', label: 'Buyer', tone: 3, hollow: 'nobody in it' },
+        ],
+        edges: [{ from: 'owner', to: 'press' }, { from: 'owner', to: 'buyer' }],
+      }} />
     </div>
   );
 }

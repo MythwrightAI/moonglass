@@ -1,6 +1,7 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/diagram#DiagramNode.hollow": "as before",
     "src/preact/fields#DateField.atRest": "as before",
     "src/preact/fields#DateField.onTyped": "as before",
     "src/preact/inspector#InspectField.dayAs": "as before",

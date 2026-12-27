@@ -63,17 +63,19 @@ function Drawing({ laid, light, size, label, scale = 1 }: { laid: LaidDiagram; l
       ))}
       {laid.nodes.map((one) => {
         const hue = toneColour(one.tone, light);
-        const style = hue ? { fill: hue } : undefined;
+        const style = hue && one.hollow
+          ? { '--mg-diagram-hue': toneColour(one.tone, false)!, '--mg-diagram-light': toneColour(one.tone, true)! }
+          : hue ? { fill: hue } : undefined;
         const cx = one.x + one.width / 2;
         const cy = one.y + one.height / 2;
         return (
-          <g key={one.id} class="mg-diagram-node" data-id={one.id} data-shape={one.shape ?? 'box'} data-tone={hue ? one.tone : undefined}>
+          <g key={one.id} class="mg-diagram-node" data-id={one.id} data-shape={one.shape ?? 'box'} data-hollow={one.hollow || undefined} data-tone={hue ? one.tone : undefined}>
             {one.shape === 'diamond' ? (
               <polygon points={`${cx},${one.y} ${one.x + one.width},${cy} ${cx},${one.y + one.height} ${one.x},${cy}`} class="mg-diagram-shape" style={style} />
             ) : (
               <rect x={one.x} y={one.y} width={one.width} height={one.height} rx={one.shape === 'round' ? one.height / 2 : 2} class="mg-diagram-shape" style={style} />
             )}
-            <text x={cx} y={cy} class="mg-diagram-words" text-anchor="middle" dominant-baseline="central" style={hue ? { fill: ON_COLOUR } : undefined}>
+            <text x={cx} y={cy} class="mg-diagram-words" text-anchor="middle" dominant-baseline="central" style={hue && !one.hollow ? { fill: ON_COLOUR } : undefined}>
               {one.label}
             </text>
           </g>

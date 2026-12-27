@@ -50,7 +50,7 @@ async function open(tier, links) {
   const given = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
   await page.evaluate(() => document.activeElement?.blur());
   await page.waitForSelector(`${view} .mg-diagram-svg`);
-  return { page, errors, given };
+  return { page, errors, given, palette };
 }
 
 const focused = (page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
@@ -155,6 +155,50 @@ for (const tier of ['full', 'flat']) {
     await page.close();
   }
 }
+// A hollow role in the company keeps its hue at the edge and the page's ink inside.
+for (const tier of ['full', 'flat']) {
+  const { page, palette } = await open(tier);
+  const company = page.locator(`${view} .mg-diagram`).last();
+  for (const light of [false, true]) {
+    if (light) {
+      await palette('Theme: light');
+      await page.waitForSelector('html[data-light]');
+    }
+    async function check(box, where) {
+      const at = await box.locator('[data-id="buyer"][data-hollow]').evaluate(node => {
+        const shape = getComputedStyle(node.querySelector('rect'));
+        const words = getComputedStyle(node.querySelector('text'));
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--mg-text)';
+        document.body.append(probe);
+        const ink = getComputedStyle(probe).color;
+        probe.remove();
+        const owner = node.ownerSVGElement.querySelector('[data-id="owner"] rect');
+        return { dash: shape.strokeDasharray, filled: getComputedStyle(owner).strokeDasharray, fill: shape.fill, width: shape.strokeWidth, stroke: shape.stroke, words: words.fill, ink };
+      }, undefined, { timeout: 3000 });
+      const hue = light ? 'color(srgb 0.592157 0.413333 0.0345098)' : 'rgb(201, 133, 0)';
+      said(at.filled === 'none', `${tier} ${where} filled Owner has no dash`);
+      said(at.dash === '5px, 4px' && at.fill === 'none' && at.width === '1.5px' && at.words === at.ink && at.stroke === hue,
+        `${tier} ${light ? 'light' : 'dark'} ${where} Buyer ${JSON.stringify(at)}`);
+    }
+    await company.scrollIntoViewIfNeeded();
+    await check(company, 'page');
+    if (tier === 'full') await company.locator('.mg-diagram-svg').screenshot({ path: `test/out/company-${light ? 'light' : 'dark'}.png` });
+    await company.locator('.mg-diagram-act:text-is("Open")').click();
+    await check(page.locator('.mg-diagram-whole-box'), 'whole');
+    await page.keyboard.press('Escape');
+    await page.locator('.mg-diagram-whole-box').waitFor({ state: 'detached' });
+    const full = company.locator('.mg-diagram-act:text-is("Full screen")');
+    if (await full.count()) {
+      await full.click();
+      await check(company.locator('[data-full]'), 'full screen');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.fullscreenElement);
+    }
+  }
+  await page.close();
+}
+
 // Exercise the demo's renderer with the same links in both directions of layout.
 const links = `a[Start] -- antidisestablishment --> b[Review]
 b -- try --> a

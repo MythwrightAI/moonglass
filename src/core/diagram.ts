@@ -12,6 +12,8 @@ export interface DiagramNode {
   label: string;
   shape?: 'box' | 'round' | 'diamond';
   tone?: number;
+  /** Draw with a dashed outline and no fill. Words say why it is hollow when read aloud. An empty string leaves it filled. */
+  hollow?: boolean | string;
 }
 
 /** A link from one thing to another, with words on it or none, drawn dashed where it is said so. */
@@ -112,6 +114,15 @@ export function diagramFault(diagram: Diagram): string | null {
 export function diagramSaid(diagram: Diagram): string {
   const named = new Map(diagram.nodes.map((one) => [one.id, one.label]));
   const links = diagram.edges.map((one) => `${named.get(one.from) ?? one.from} to ${named.get(one.to) ?? one.to}${one.label ? ` (${one.label})` : ''}`);
+  const groups = new Map<string, string[]>();
+  for (const { hollow, label } of diagram.nodes) {
+    if (!hollow) continue;
+    const meaning = hollow === true ? 'drawn hollow' : hollow;
+    const group = groups.get(meaning);
+    if (group) group.push(label);
+    else groups.set(meaning, [label]);
+  }
+  for (const [meaning, labels] of groups) links.push(`${meaning}: ${labels.join(', ')}`);
   const things = `${diagram.nodes.length} ${diagram.nodes.length === 1 ? 'thing' : 'things'}`;
   return `${diagram.name ?? 'Diagram'}: ${things}${links.length ? `; ${links.join('; ')}` : ''}.`;
 }

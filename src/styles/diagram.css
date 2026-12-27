@@ -36,6 +36,22 @@
   stroke-width: 1;
 }
 
+.mg-diagram-node[data-hollow] .mg-diagram-shape {
+  fill: none;
+  stroke: var(--mg-dim);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+}
+
+.mg-diagram-node[data-hollow][data-tone] .mg-diagram-shape {
+  stroke: var(--mg-diagram-hue);
+}
+
+/* The light palette needs up to 39% of the text ink to clear 3:1 on every page. */
+:root[data-light] .mg-diagram-node[data-hollow][data-tone] .mg-diagram-shape {
+  stroke: color-mix(in srgb, var(--mg-diagram-light), var(--mg-text) 40%);
+}
+
 .mg-diagram-words {
   fill: var(--mg-text);
 }
