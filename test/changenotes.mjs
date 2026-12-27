@@ -120,6 +120,13 @@ try {
   said(await settled(), 'side by side the two sides stay in step under a thread');
   await page.mouse.move(1490, 990);
   await page.evaluate(() => document.activeElement?.blur());
+  // The picture stands by line 27, 384 px down, whatever was said under the lines after it.
+  await page.evaluate(([diff, key]) => {
+    const row = document.querySelector(key).closest('.mg-diff-row').getBoundingClientRect();
+    document.querySelector(`${diff} .mg-diff-rows`).scrollTop += Math.round(row.top - Math.floor(document.querySelector(diff).getBoundingClientRect().top) - 384);
+  }, [diff, under('newer:27')]);
+  await viewOpened(page);
+  await settled();
   await shot('change-notes-side');
   await page.focus(rows);
   await page.keyboard.press('End');
@@ -229,6 +236,51 @@ try {
     for (const key of ['n', 'p', 'ArrowRight', 'ArrowDown', 'End']) await page.keyboard.press(key);
     await frames();
     said(before === await panel.evaluate(el => [el.scrollTop, el.scrollLeft].join()), layout + ' keeps navigation keys inside a reply');
+  }
+  // Enough replacements for pairing to move the foot by more than a screen.
+  await page.evaluate(() => {
+    const { kit, preact, jsx } = window.moonglassParts;
+    // Rough: every third line wraps over several rows, so that the heights reckoned before measuring are off.
+    window.swap = (layout, long, line, side, height, rough) => {
+      const text = word => Array.from({ length: 80 }, (_, i) => word + i + (rough && i % 3 === 0 ? ' and more'.repeat(60) : '')).join('\n');
+      preact.render(jsx.jsx(kit.DiffView, {
+        older: text('before'), newer: text('after'), label: 'Swap', layout, long, tall: '380px',
+        onLine: line ? undefined : () => {}, notes: line ? [{ side, line, under: jsx.jsx('textarea', { style: { height: height + 'px' } }) }] : [],
+      }), document.querySelector('#review-thread'));
+    };
+  });
+  for (const long of ['wrap', 'scroll']) {
+    for (const [line, side, height, rough] of [[80, 'newer', 180], [0], [80, 'older', 180], [45, 'newer', 600], [44, 'newer', 120], [60, 'newer', 120, true], [80, 'newer', 180, true]]) {
+      for (const app of [true, false]) {
+        const swap = layout => page.evaluate(args => window.swap(...args), [app ? layout : undefined, long, line, side, height, rough]);
+        await swap('one');
+        await frames();
+        await panel.focus();
+        await page.keyboard.press('End');
+        await frames();
+        const target = line ? panel.locator('.mg-diff-under') : panel.locator('.is-line');
+        if (line) {
+          await draft.fill('Hold this');
+          await target.evaluate(el => el.scrollIntoView({ block: el.offsetHeight > 380 ? 'start' : 'center' }));
+          await frames();
+        }
+        const position = async () => !(await target.count()) ? [-999,-999,0] : target.evaluate(el => {
+          const box = el.closest('.mg-diff-rows');
+          const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientTop;
+          return [top, top + el.offsetHeight, box.clientHeight];
+        });
+        const [start] = await position();
+        for (const layout of ['side', 'one']) {
+          if (app) await swap(layout);
+          else await page.locator('#review-thread [role=radio]').filter({hasText:layout === 'side' ? 'Side by side' : 'One column'}).first().click({timeout:2000});
+          await frames();
+          const [top, bottom, room] = await position();
+          const visible = height > room ? Math.abs(top) <= 2 : top >= -2 && bottom <= room + 2;
+          said(visible && (![44, 60].includes(line) || near(start, top, 2)) && (!line || side === 'older' || await draft.inputValue() === 'Hold this'),
+            [long, rough ? 'rough' : 'plain', app ? 'app' : 'switch', layout, side, line, 'from', start, 'to', top, bottom, 'in', room].join(' '));
+        }
+      }
+    }
   }
   await page.evaluate(() => {
     const host = document.querySelector('#review-thread');

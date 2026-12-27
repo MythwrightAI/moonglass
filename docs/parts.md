@@ -1918,6 +1918,7 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
   whatever you draw. `onLine={(place) => …}` is told the line chosen, by a press on its number or the arrows and Enter: put your box
   under it as a note and give it the keyboard. Taking it away returns focus to the lines. A draft stays mounted when scrolled away.
   Use `lineSaid` for the number’s tip and `Replies.onPostAway` to dismiss the post box with Escape.
+  When switching layouts a paired row keeps the newer line’s draft. A draft on the removed half can be lost when the two lines share one row. Keep such drafts in the app by side and line number.
   With `onLine`, ↑ ↓ Home End choose a line. In a pair ← → change sides where possible, otherwise they scroll long lines.
 - `problems` are marked on their lines and said under the code: `[{ line: 3, from: 6, to: 9, kind: 'warn', says: 'There is no paint
   called “blu”.' }]`, the first line and the first letter being 1. Without `from` the whole line's words are marked. A press on

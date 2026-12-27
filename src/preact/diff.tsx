@@ -128,7 +128,9 @@ const NO_NOTES: ReadonlyArray<DiffNote<ComponentChildren>> = [];
  * @panel
  * @also compare, changes, versions, review
  */
-export function DiffView({ older, newer, label, layout: asked, long = 'wrap', onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head, notes = NO_NOTES, onLine, lineSaid = 'Choose this line' }: DiffViewProps) {
+export function DiffView({ older, newer, label, layout: asked, long = 'wrap', onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head, notes: given, onLine, lineSaid = 'Choose this line' }: DiffViewProps) {
+  const notes = given ?? NO_NOTES;
+  const review = !!given || !!onLine;
   const [own, setOwn] = useState<'one' | 'side'>('one');
   const layout = asked ?? own;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
@@ -171,6 +173,7 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
   useLayoutEffect(() => {
     if (!within.current || within.current.isConnected) return;
     within.current = null;
+    if (carry?.thread) return;
     focusLater(() => (document.activeElement === null || document.activeElement === document.body ? box.current : null), { still: true });
   });
 
@@ -243,11 +246,43 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
     return () => watch.disconnect();
   }, [rooms, unders, row]);
   const anchor = useRef<{ index: number; offset: number } | null>(null);
+  // Read the outgoing DOM before reconciliation. The switch has already taken focus,
+  // so remember the last thread independently of document.activeElement.
+  const lastThread = useRef<string | null>(null);
+  const restoredTop = useRef<number | null>(null);
+  type Place = { key: string; offset: number; thread: boolean };
+  const previous = useRef<{ layout: string; lines: typeof lines; read: () => Place | null } | null>(null);
+  const restore = useRef<Place | null>(null);
+  const carry = review && previous.current?.lines === lines && previous.current.layout !== layout
+    ? previous.current.read() : null;
+  useLayoutEffect(() => {
+    previous.current = review ? { layout, lines, read() {
+      const el = box.current!;
+      const top = el.getBoundingClientRect().top + el.clientTop;
+      const visible = (node: Element) => {
+        const rect = node.getBoundingClientRect();
+        return rect.bottom > top && rect.top < top + el.clientHeight;
+      };
+      const thread = lastThread.current && el.querySelector<HTMLElement>(`[data-under="${lastThread.current}"]`);
+      if (thread && visible(thread))
+        return { key: thread.dataset.under!, offset: thread.getBoundingClientRect().top - top, thread: true };
+      const chosen = el.querySelector('.is-line');
+      if (chosen && on && visible(chosen))
+        return { key: placeKey(on), offset: chosen.getBoundingClientRect().top - top, thread: false };
+      const index = space.at(el.scrollTop);
+      const first = rows[index];
+      if (!first) return null;
+      const place = placesOf(first)[0];
+      return { key: place ? placeKey(place) : rowKeyOf(first), offset: space.top(index) - el.scrollTop, thread: false };
+    } } : null;
+  });
   const jumping = useRef<number | null>(null);
   useLayoutEffect(() => {
     setAt(null);
     revealLine.current = null;
-    jumping.current = scroll ? changes[0] ?? null : null;
+    restore.current = carry;
+    if (carry) anchor.current = null;
+    jumping.current = scroll && !carry ? changes[0] ?? null : null;
     const el = box.current!;
     el.scrollLeft = 0;
     if (jumping.current !== null) el.scrollTop = jumping.current * row;
@@ -281,6 +316,35 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
       anchor.current = { index, offset: el.scrollTop - space.top(index) };
       revise(n => n + 1);
       return;
+    }
+    const keep = restore.current;
+    if (keep && el.clientHeight) {
+      const index = rows.findIndex(one => one.kind === 'fold' ? rowKeyOf(one) === keep.key :
+        placesOf(one).some(place => placeKey(place) === keep.key));
+      const before = el.scrollTop;
+      restore.current = null;
+      if (index >= 0) {
+        const item = drawn[indices.indexOf(index)];
+        const node = keep.thread ? item?.querySelector<HTMLElement>(`[data-under="${keep.key}"]`) : item?.firstElementChild;
+        if (node) {
+          const rect = node.getBoundingClientRect();
+          const offset = keep.thread ? Math.max(0, Math.min(keep.offset, el.clientHeight - rect.height)) : keep.offset;
+          el.scrollTop += rect.top - el.getBoundingClientRect().top - el.clientTop - offset;
+        } else {
+          // Bring a virtual line into the measured window first.
+          el.scrollTop = space.top(index) - keep.offset;
+          if (!item) restore.current = keep;
+        }
+        const top = el.scrollTop;
+        restoredTop.current = top;
+        // The rows that come into sight here are measured next, and lines that wrap may be taller than was reckoned: the
+        // place is put right again after each measuring, until nothing moves it.
+        if (Math.abs(top - before) > 1) {
+          restore.current = keep;
+          revise(n => n + 1);
+        }
+        setView(was => was.top === top ? was : { ...was, top });
+      }
     }
     if (jumping.current !== null) {
       const target = drawn[indices.indexOf(jumping.current)]?.firstElementChild;
@@ -410,12 +474,18 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
           </>
         )}
       </div>
-      <div class="mg-diff-rows" ref={box} role="document" aria-label={label} aria-description={`Lines taken out are from ${names[0]}, lines put in from ${names[1]}.`} tabIndex={0} onKeyDown={onKey} onFocusIn={notes.length ? event => { within.current = (event.target as Element).closest('.mg-diff-under') && (event.target as Element); } : undefined} style={{ maxHeight: tall }}>
+      <div class="mg-diff-rows" ref={box} role="document" aria-label={label} aria-description={`Lines taken out are from ${names[0]}, lines put in from ${names[1]}.`} tabIndex={0} onKeyDown={onKey} onScroll={review ? () => {
+        if (box.current!.scrollTop !== restoredTop.current && within.current !== document.activeElement) lastThread.current = null;
+        restoredTop.current = null;
+      } : undefined} onFocusIn={notes.length ? event => {
+        lastThread.current = (event.target as Element).closest<HTMLElement>('.mg-diff-under')?.dataset.under ?? null;
+        within.current = lastThread.current ? (event.target as Element) : null;
+      } : undefined} style={{ maxHeight: tall }}>
         <div class="mg-diff-space" style={{ height: `${sight.height}px` }}>
           {indices.map(index => {
             const one = rows[index]!;
             return (
-              <div key={notes.length || onLine ? rowKeyOf(one) : index} data-index={unders.has(index) ? index : undefined} class={`mg-diff-row${index === at ? ' is-at' : ''}`} style={{ top: `${space.top(index)}px` }}>
+              <div key={review ? rowKeyOf(one.kind === 'pair' && one.right ? one.right : one) : index} data-index={unders.has(index) ? index : undefined} class={`mg-diff-row${index === at ? ' is-at' : ''}`} style={{ top: `${space.top(index)}px` }}>
                 {draw(one)}
                 {unders.get(index)?.map(place => (
                   <div key={placeKey(place)} class="mg-diff-under" data-under={placeKey(place)} role="group" aria-label={`Line ${place.line}${place.side === 'older' ? ', taken out' : ''}`}>

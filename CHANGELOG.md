@@ -8,6 +8,7 @@ checked with, and its own check says when the moon glass beside it is another.
 
 - `DiffView` can show a thread under a line and let readers choose a line by number or with the keyboard.
   `Replies` can dismiss a new post with Escape (moonglass-236).
+- Switching such a comparison between one column and side by side keeps the comment or the chosen line in sight.
 
 ## 0.377.0 (2026-12-27)
 
