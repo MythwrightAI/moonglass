@@ -1,0 +1,28 @@
+{
+  "version": "0.398.0",
+  "changes": [
+    {
+      "id": "code-escape-goes-on",
+      "kind": "choice",
+      "says": "In a CodeView one writes in, Tab after Esc now goes on past the code instead of into it again, and Enter goes back to writing. The box is a group named by its label and \"Enter goes back to writing\".",
+      "decide": "An app has nothing to change. If its help or its own checks say that Tab after Esc goes back into the code, say Enter there. A check that finds the box by part of its label now finds the group too.",
+      "kept": [
+        "kept/code-escape-goes-on.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "CodeView"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -517,6 +517,155 @@ try {
     await page.locator('.mg-tip').getByText(name, { exact: true }).waitFor({ timeout: 3000 });
   }
   said(true, 'both tips show the whole name');
+
+  // After Esc, Tab goes on past the code (moonglass-375), on a page of its own with something before and after the box.
+  await page.setViewportSize({ width: 1440, height: 860 });
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`${address}/?still&tier=full`);
+  await waitForBadge(page, '.line-badge');
+  const own = await build({
+    bundle: true, write: false,
+    stdin: { resolveDir: process.cwd(), contents: `
+      import { h, render } from 'preact';
+      import { CodeView } from './src/preact/code.tsx';
+      const host = document.body.appendChild(document.createElement('div'));
+      host.id = 'esc';
+      host.style.cssText = 'position:fixed;left:40px;top:40px;width:520px;padding:16px;display:grid;gap:12px;justify-items:start;background:var(--mg-bg);z-index:9999';
+      window.hints = 0;
+      window.showCode = (props) => {
+        render(null, host);
+        render([
+          h('button', { type: 'button', class: 'mg-button', id: 'esc-before' }, 'Before'),
+          h('div', { style: 'justify-self:stretch' }, h(CodeView, { label: 'The script', editable: true, tall: '160px', ...props })),
+          h('button', { type: 'button', class: 'mg-button', id: 'esc-after', onClick: () => window.hints++ }, 'Hint'),
+        ], host);
+      };
+    ` },
+  });
+  await page.addScriptTag({ content: own.outputFiles[0].text });
+  const script = Array.from({ length: 60 }, (_, i) => `const station${i + 1} = ${i + 1};`).join('\n');
+  const show = async (props = {}) => {
+    await page.evaluate((props) => window.showCode(props), { text: script, find: false, ...props });
+    await frames();
+  };
+  const writing = page.locator('#esc .mg-code-area');
+  const codeBox = page.locator('#esc .mg-code-box');
+  const holds = () => page.evaluate(() => {
+    const el = document.activeElement;
+    return el?.matches('.mg-code-area') ? 'code' : el?.matches('.mg-code-box') ? 'box' : el?.id || el?.getAttribute('aria-label') || el?.textContent || el?.tagName;
+  });
+  const state = () => writing.evaluate((el) => ({ value: el.value, from: el.selectionStart, to: el.selectionEnd, top: el.closest('.mg-code-box').scrollTop }));
+  const caret = async (from, to = from, top = 0) => {
+    await writing.click({ position: { x: 60, y: 8 } });
+    await writing.evaluate((el, [from, to, top]) => { el.setSelectionRange(from, to); el.closest('.mg-code-box').scrollTop = top; }, [from, to, top]);
+    await frames();
+  };
+  const press = async (...keys) => {
+    const seen = [];
+    for (const key of keys) {
+      await page.keyboard.press(key);
+      await frames();
+      seen.push(await holds());
+    }
+    return seen;
+  };
+
+  await show();
+  await caret(0);
+  const onward = await press('Escape', 'Tab', 'Enter');
+  said(onward.join() === 'box,esc-after,esc-after' && await page.evaluate(() => window.hints) === 1 && (await state()).value === script,
+    `Esc, Tab, Enter presses the button under the code and writes nothing (${onward.join(', ')})`);
+  const returned = await press('Shift+Tab', 'Tab');
+  said(returned[0] === 'code' && returned[1] === 'code' && (await state()).value !== script, `Shift+Tab from that button goes back into the code, where Tab indents (${returned.join(', ')})`);
+
+  await show();
+  await caret(0);
+  const backward = await press('Escape', 'Shift+Tab', 'Tab');
+  said(backward.join() === 'box,esc-before,code', `Esc and Shift+Tab goes to the thing before, and Tab from there into the code (${backward.join(', ')})`);
+
+  // Enter goes back, with the chosen words and the scrolling as they were.
+  await show();
+  const at = script.indexOf('station30');
+  await caret(at, at + 9, 400);
+  await press('Escape');
+  const left30 = await state();
+  const entered = await press('Enter');
+  const after = await state();
+  said(entered[0] === 'code' && after.value === script && after.from === at && after.to === at + 9 && left30.top === 400 && after.top === 400,
+    `Enter on the box goes back to writing with the words chosen and the scrolling kept, writing no line (${entered[0]}, ${after.from}–${after.to}, ${after.top}px)`);
+  await caret(at);
+  await press('Escape', 'Enter');
+  await page.keyboard.type('x');
+  await frames();
+  said((await state()).value === script.slice(0, at) + 'x' + script.slice(at), 'Esc, Enter and a letter: it lands where the caret was');
+  await page.keyboard.press('Enter');
+  await frames();
+  said((await state()).value.length === script.length + 2, 'Enter while writing still writes a line');
+
+  // Back by a press, by the search and by F8, Tab indents again.
+  const indents = async (how) => {
+    const was = (await state()).value.length;
+    const [now] = await press('Tab');
+    said(now === 'code' && (await state()).value.length > was, `after Esc and ${how}, Tab indents (${now})`);
+  };
+  await show();
+  await caret(0);
+  await press('Escape');
+  await writing.click({ position: { x: 60, y: 8 } });
+  await indents('a press in the code');
+  await show({ find: true });
+  await caret(0);
+  const sought = await press('Escape', 'Control+f', 'Escape');
+  said(sought.join() === 'box,Find in The script,code', `Ctrl+F from the box searches, and Esc goes into the code (${sought.join(', ')})`);
+  await indents('the search');
+  await show({ problems: [{ line: 3, says: 'There is no station 3.' }] });
+  await caret(0);
+  await press('Escape', 'F8');
+  await indents('F8');
+  await caret(0);
+  const listed = await press('Escape', 'Tab');
+  said(listed[1]?.includes('There is no station 3.'), `Esc and Tab goes to the first problem under the code (${listed.join(', ')})`);
+  await press('Enter');
+  await indents('a problem pressed');
+
+  // What is seen and heard on the box.
+  const named = () => codeBox.evaluate((el) => ({ role: el.getAttribute('role'), label: el.getAttribute('aria-label') }));
+  const mark = () => codeBox.evaluate((el) => { const s = getComputedStyle(el); return { shadow: s.boxShadow, style: s.outlineStyle, color: s.outlineColor, offset: s.outlineOffset }; });
+  const ringed = (s) => s.style === 'solid' && !/, 0\)$|transparent/.test(s.color);
+  await show();
+  await caret(0);
+  const name = await named();
+  said(name.role === 'group' && name.label === 'The script: Enter goes back to writing', `a screen reader hears which box it is and that Enter goes back (${name.role}: ${name.label})`);
+  await press('Escape');
+  const glow = await mark();
+  await page.evaluate(() => document.documentElement.dataset.tier = 'flat');
+  const flat = await mark();
+  await page.emulateMedia({ forcedColors: 'active' });
+  const forced = await mark();
+  await page.emulateMedia({ forcedColors: 'none' });
+  said(glow.shadow !== 'none' && ringed(flat) && ringed(forced), `the box with the keyboard is marked: a glow at full, a ring at flat (${flat.color}) and in forced colours (${forced.color})`);
+  await page.evaluate(() => document.documentElement.dataset.tier = 'full');
+  await show({ look: 'page', find: true });
+  await caret(0);
+  const paged = await press('Escape', 'Tab');
+  await press('Shift+Tab', 'Escape');
+  const inside = await mark();
+  said(paged.join() === 'box,esc-after' && ringed(inside) && inside.offset === '-1px' && inside.shadow === 'none', `look="page": the same keys (${paged.join(', ')}), the mark a line inside it (${inside.style}, ${inside.offset})`);
+  await show({ editable: false });
+  await codeBox.focus();
+  const reading = await named();
+  const read = await press('Enter', 'Tab');
+  said(reading.role === 'document' && reading.label === 'The script' && read.join() === 'box,esc-after', `a box only read is as before (${reading.role}: ${reading.label}; ${read.join(', ')})`);
+
+  // The box as it has the keyboard after Esc, dark and light, for whoever looks at the work.
+  for (const look of ['dark', 'light']) {
+    await page.evaluate((light) => { if (light) document.documentElement.dataset.light = 'true'; else delete document.documentElement.dataset.light; }, look === 'light');
+    await show({ tall: '120px' });
+    await caret(0);
+    await press('Escape');
+    await page.locator('#esc').screenshot({ path: `test/out/code-escaped-${look}.png` });
+  }
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

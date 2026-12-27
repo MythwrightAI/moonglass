@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.398.0 (2026-12-27)
+
+- In a box of code one writes in, Esc and then Tab now goes on to what stands under the code, so it can be reached with
+  the keyboard alone, and Enter goes back to writing where one was. An app has nothing to change.
+
 ## 0.397.0 (2026-12-27)
 
 - A page with very many tags that are never closed no longer holds the window up while it is shown or its colours are

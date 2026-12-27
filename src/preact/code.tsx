@@ -2,7 +2,8 @@
 // a time so a long file stays fast; a search (Ctrl+F) with Enter and Shift+Enter between what it finds. Editable, the
 // words are a browser's own text box laid over the coloured lines, its letters clear and its caret and choice seen, so
 // typing, choosing, the clipboard and undo (Ctrl+Z, Ctrl+Shift+Z) are the browser's; Tab indents the lines chosen and
-// Shift+Tab takes an indent off, Esc gives Tab back to the page. The rules are `core/code.ts`.
+// Shift+Tab takes an indent off, Esc gives Tab back to the page (the box has the keyboard, and Enter goes back to the
+// words). The rules are `core/code.ts`.
 
 import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
@@ -349,6 +350,8 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     }
     if (event.key === 'Escape') {
       event.preventDefault();
+      // The words lie after the box in the page: no stop of Tab while the box has the keyboard, so Tab goes on past them.
+      el.tabIndex = -1;
       box.current?.focus();
       return;
     }
@@ -370,8 +373,21 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     }
     typed();
   };
+  // The words are a stop of Tab again once the box has lost the keyboard, to them or to anything else. A window left
+  // behind leaves the box its keyboard.
+  const onBoxBlur = () => {
+    if (document.activeElement !== box.current) area.current?.removeAttribute('tabindex');
+  };
   const onBoxKey = (event: KeyboardEvent) => {
-    if (!editable && onProblemKey(event)) return;
+    // A key of the box's own, not one that came up from the words in it.
+    const own = event.target === box.current;
+    if ((!editable || own) && onProblemKey(event)) return;
+    if (editable && own && event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      area.current?.focus({ preventScroll: true });
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
       event.preventDefault();
       openFind();
@@ -433,7 +449,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
           </span>}
         </div>
       )}
-      <div class="mg-code-box" ref={box} tabIndex={editable ? -1 : 0} role={editable ? undefined : 'document'} aria-label={editable ? undefined : label} onKeyDown={onBoxKey} style={{ maxHeight: tall ?? (paged ? undefined : '420px') }}>
+      <div class="mg-code-box" ref={box} tabIndex={editable ? -1 : 0} role={editable ? 'group' : 'document'} aria-label={editable ? `${label}: Enter goes back to writing` : label} onKeyDown={onBoxKey} onBlur={onBoxBlur} style={{ maxHeight: tall ?? (paged ? undefined : '420px') }}>
         <div class="mg-code-space" style={{ height: `${lines.rows.length * row + 2 * pad}px`, minWidth: `max(100%, calc(${longest}ch + var(--mg-code-gutter) + 24px))` }}>
           {visible.map((tokens, k) => {
             const at = sight.first + k;

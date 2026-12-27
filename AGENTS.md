@@ -203,7 +203,8 @@ choosing in the others, the canvas fitted, panned and fitted again, a run laid o
 `node test/values.mjs` (the Values: raw a row at a time, Tree by the switch with its keys and a press, a search opening
 what it finds, Copy, a difference marked and folded; the shot `value-views`), `node test/changes.mjs` (the Changes:
 a difference in one column and side by side, words marked, a fold opened, n and p; code coloured and numbered, a
-search, edited with Tab and undo, a line too long fading where it is cut and its number never; the shot `changes-views`),
+search, edited with Tab and undo, a line too long fading where it is cut and its number never, after Esc Tab, Shift+Tab
+and Enter past the box and back into it; the shot `changes-views`),
 `node test/atlas.mjs` (the Atlas, a graph drawn as Mythwright's: the kit's tools hidden for the page's head, its filter
 and kinds, the boxed stage and its status line, round dots sized by their links with titles under them, laid out tight, a
 click, Enter and Esc, 3D through the three module with the arrows, its stage as Mythwright's (the stage's ground, titles

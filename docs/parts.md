@@ -1932,7 +1932,9 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
   a sentence, or F8 and Shift+F8, puts the keyboard on its letters. `test/codeproblems.mjs`, in the demo's Recipe.
 - `CodeView`: lines coloured by language (the plain highlighter) beside their numbers, a row at a time; Ctrl+F and
   Enter, Shift+Enter between matches. `editable`: the browser's own text box over the coloured rows, so typing, the
-  clipboard and undo are the browser's; Tab indents the lines chosen, Shift+Tab takes an indent off, Esc gives Tab back.
+  clipboard and undo are the browser's; Tab indents the lines chosen, Shift+Tab takes an indent off. Esc leaves the keyboard on the box: then Tab goes on to
+  what follows the code (a problem under it first), Shift+Tab back to what is before it, and Enter goes back to writing
+  at the same place.
 - For an app's own language pass `language={lamp}` in place of `lang` and `languages={[lamp]}` to Prose.
   See [Lamps](../demo/language.tsx) and [CodeLanguage](../src/core/language.ts). All members are optional.
   `names` lists fence aliases. `tokens(line, state, stateOnly)` returns the line as tokens including spaces,

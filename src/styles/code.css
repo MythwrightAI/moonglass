@@ -168,6 +168,19 @@
   font-size: calc(12.5px * var(--mg-size));
 }
 
+/* After Esc the box has the keyboard, and on a page it fills its room: the line is inside it (moonglass-201). */
+.mg-code.is-editable[data-look='page'] > .mg-code-box:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 55%, transparent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .mg-code.is-editable[data-look='page'] > .mg-code-box:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 .mg-code[data-look='page'] .mg-code-num {
   z-index: 1;
   padding: 0 3px 0 5px;
