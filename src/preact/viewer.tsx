@@ -244,11 +244,45 @@ function Picture({ url, name }: { url: string; name: string }) {
     else return;
     event.preventDefault();
   };
-  // A drag pans a picture larger than its box.
+  // Ctrl and the wheel (a pinch on a touchpad) zoom about the pointer; the listener is not passive, so the page's own zoom is
+  // kept from it.
+  const nowRef = useRef(now);
+  nowRef.current = now;
+  const aim = useRef<{ x: number; y: number; from: number } | null>(null);
+  useEffect(() => {
+    const element = box.current!;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = element.getBoundingClientRect();
+      aim.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, from: nowRef.current };
+      setScale(zoomStep(nowRef.current, event.deltaY < 0 ? 1 : -1));
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, []);
+  // What was under the pointer stays under it as the scale changes.
+  useLayoutEffect(() => {
+    const at = aim.current;
+    const element = box.current;
+    if (!at || !element || at.from === now) return;
+    aim.current = null;
+    const ratio = now / at.from;
+    element.scrollLeft = (element.scrollLeft + at.x) * ratio - at.x;
+    element.scrollTop = (element.scrollTop + at.y) * ratio - at.y;
+  }, [now]);
+  // A drag pans a picture larger than its box; a press on the zoom's buttons is theirs, never taken by the drag.
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   return (
     <div class="mg-viewer-picture" ref={box} tabIndex={0} aria-label={`${name}, ${Math.round(now * 100)}%: + and − zoom, 0 fits, 1 is 100%`} onKeyDown={onKeyDown}
+      onDblClick={(event) => {
+        if ((event.target as Element).closest('.mg-viewer-zoom')) return;
+        const rect = box.current!.getBoundingClientRect();
+        aim.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, from: now };
+        setScale(scale === 'fit' && fitted < 1 ? 1 : 'fit');
+      }}
       onPointerDown={(event) => {
+        if (event.button !== 0 || (event.target as Element).closest('.mg-viewer-zoom')) return;
         const element = box.current!;
         drag.current = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop };
         element.setPointerCapture(event.pointerId);

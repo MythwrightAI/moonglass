@@ -315,7 +315,8 @@
 .mg-viewer-picture {
   position: relative;
   display: grid;
-  place-items: center;
+  /* Safe: a picture larger than its box starts at its top and left, so all of it can be scrolled to. */
+  place-items: safe center;
   flex: 1;
   min-width: 0;
   overflow: auto;

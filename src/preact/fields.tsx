@@ -10,6 +10,7 @@ import { useTextChange } from './textchange.ts';
 import type { ComponentChildren, VNode } from 'preact';
 import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { toneOf } from '../core/tone.ts';
 import type { TagFace } from '../core/cardtag.ts';
 import { faceNamed, offeredFaces } from '../core/cardtag.ts';
 import type { Day, TypedWords } from '../core/field.ts';
@@ -392,7 +393,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
     <div ref={box} class={`mg-tagbox${people ? ' is-people' : ''}${faceOf ? ' is-faced' : ''}`} role={faceOf ? 'group' : undefined} aria-label={faceOf ? label : undefined} onClick={() => input.current?.focus()}>
       {faceOf && tags.map((tag) => <CardTag key={tag} face={faceOf(tag) ?? { title: tag }} onOpen={onOpen && (() => onOpen(tag))} onRemove={() => (onChange(tags.filter((one) => one !== tag)), focusLater(() => input.current))} />)}
       {!faceOf && tags.map((tag) => (
-        <span key={tag} class="mg-tag">
+        <span key={tag} class="mg-tag" data-tone={people ? undefined : toneOf(tag)}>
           {tag}
           <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(tags.filter((one) => one !== tag))}>
             <svg viewBox="0 0 12 12" aria-hidden="true">

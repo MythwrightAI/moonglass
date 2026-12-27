@@ -358,6 +358,8 @@ const views: View[] = [
 - A column pulled wider is a change of its view: `widths` on a `View`, `{ title: 620 }`, told through `onViews` or a draft of a shared
   view (moonglass-219). Two presses on the edge, or Usual width in the column's menu (`width` among `columnMenu.lines`' kit lines), put
   it back. `withWidth` makes the next widths of a view.
+- Use `View.widths` for widths that travel with a view. They win over the field’s width. Use `TableViews.onWidths` for
+  widths the app keeps itself. It receives every shown width by field id once on release or double press to reset.
 - `columnMenu.insert` adds Insert left and Insert right. The app makes the column and answers its id, and the view shows it
   there; a shared view's is a draft, as a column moved is. Nothing answered, nothing moved: say why not yourself.
 
@@ -446,6 +448,7 @@ useUnsaved(draft !== saved, () => save(draft));                              // 
 ```tsx
 <a {...peekLink(app, '/dealers/lyon')}>Peek</a>        // shown at the tab's right, the tab where it was
 app.peeks.open('dealers', '/dealers/lyon');            // the same from code; step, close, of, shown, tabs, listen
+app.peeks.resize(420); // shared by all tabs, read with app.peeks.resized(), reset with app.peeks.resize(null)
 <a {...peekLink(app, '/tables/notes/settings', { width: 388 })}>Settings</a>  // this opening 388 px wide
 ```
 
@@ -888,7 +891,7 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 ## Replies drawn as a tree
 
 ```tsx
-<Replies replies={replies} answer={answered} asked={openedAt} time={(at) => when(at)}
+<Replies replies={replies} offers={names} triggers={["@"]} answer={answered} asked={openedAt} time={(at) => when(at)}
   onReply={(words, parent) => api.reply(words, parent)} onMark={(seq) => api.answer(seq)} />
 ```
 
@@ -2066,7 +2069,7 @@ addSettingsPage(app, { dialog: 'help', id: 'system', path: '/system', title: 'Sy
 ## Inbox lines as a side panel draws them
 
 ```tsx
-<InboxLines look="side" source={box} label="Inbox" title="Inbox" said="2 unread" all={{ label: 'Mark all as read', onPress }} />
+<InboxLines look="side" tabs={tabs} shows={listId} source={box} label="Inbox" title="Inbox" said="2 unread" all={{ label: 'Mark all as read', onPress }} />
 <InboxLines look="side" source={saved} label="Saved" title="Saved" back={{ label: 'Back to the inbox', onPress }} />
 ```
 

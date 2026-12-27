@@ -103,3 +103,15 @@ test('a surface loaded on demand and taken down before it loaded is never made',
   await new Promise((done) => setTimeout(done, 0));
   assert.deepEqual(made, []);
 });
+
+test('a rail hears a panel put away or restored by the room changing, once per change', () => {
+  const app = made();
+  const seen: (string | undefined)[] = [];
+  app.listen(() => seen.push(app.away.get('photo')));
+  app.setAway(new Map([['photo', 's']]));
+  app.setAway(new Map([['photo', 's']]));
+  app.shownAway = 's';
+  app.setAway(new Map());
+  assert.deepEqual(seen, ['s', undefined]);
+  assert.equal(app.shownAway, null);
+});

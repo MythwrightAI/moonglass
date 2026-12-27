@@ -120,8 +120,7 @@ function useNarrow(app: MoonGlass, box: { current: HTMLElement | null }) {
     tell(node.second);
   };
   tell(app.dock.root);
-  app.away = away;
-  if (app.shownAway && !narrow.away.has(app.shownAway)) app.shownAway = null;
+  useLayoutEffect(() => app.setAway(away));
   return { ...narrow, moved, width };
 }
 

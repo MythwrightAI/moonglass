@@ -19,8 +19,8 @@
   position: relative;
 }
 
-/* The chosen cell is marked while the table has the keyboard; the row stays marked whether or not. */
-.mg-table:focus .mg-cell.mg-at,
+/* The chosen cell gets its mark from the first key. Its row stays marked after a mouse press. */
+.mg-table:focus-visible .mg-cell.mg-at,
 .mg-table:focus-within .mg-cell.mg-cell-edit {
   box-shadow: var(--mg-cell-at, inset 0 0 0 1px var(--mg-focus-ink, var(--mg-accent)));
   z-index: 1;

@@ -105,6 +105,44 @@ try {
   said(met.side !== undefined && Math.round(met.side - met.main) === 1, `with no edge, the main group stands over the side group's border (${met.side === undefined ? 'no side group' : Math.round(met.side - met.main)} px), one line where they meet`);
   said(usual.rail === 52 && usual.edge === 8 && thin.rail === 44 && thin.edge === 1 && Math.round(usual.main - thin.main) === 15 && grabbed.every(Boolean) && Math.round(dragged.main - thin.main) === 40, `the rail ${usual.rail} then ${thin.rail} px wide, an edge ${usual.edge} then ${thin.edge} px of room, the main group ${Math.round(usual.main - thin.main)} px further left; the thin edge grabbed 4 px either side and dragged (${Math.round(dragged.main - thin.main)} px)`);
 
+  // One group with two views, in a rail narrower than usual.
+  const glided = await page.evaluate(async () => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;display:flex;top:0;left:0;--mg-rail-width:44px';
+    document.body.append(box);
+    const items = ['one', 'two'].map((view) => ({ view, name: view, icon: 'dot' }));
+    const draw = (active, folded = false, away = false, shownAway = null) => {
+      const app = { listen: () => () => {}, bindings: () => [], away: new Map(away ? [[active, 'side']] : []), shownAway, dock: { root: { kind: 'group', folded, id: 'views', tabs: ['one', 'two'], active } } };
+      preact.render(jsx.jsx(kit.Rail, { app, items }), box);
+    };
+    const pressed = () => box.querySelector('[aria-pressed="true"]') !== null;
+    draw('one', true);
+    const folded = pressed();
+    draw('one', false, true);
+    const away = pressed();
+    draw('one', false, true, 'side');
+    const restored = pressed();
+    draw('one');
+    const mark = box.querySelector('.mg-rail-glide');
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const first = mark?.getBoundingClientRect();
+    draw('two');
+    await new Promise(requestAnimationFrame);
+    const move = mark?.getAnimations()[0];
+    const frames = move?.effect.getKeyframes();
+    await move?.finished.catch(() => {});
+    const end = mark?.getBoundingClientRect();
+    const [one, two] = box.querySelectorAll('button');
+    const ok = frames?.length === 2 && frames[0].transform !== frames[1].transform && first.top === one.getBoundingClientRect().top && end.top === two.getBoundingClientRect().top &&
+      end.left === box.getBoundingClientRect().left && box.querySelectorAll('.mg-rail-glide').length === 1;
+    preact.render(null, box);
+    box.remove();
+    return { ok: Boolean(ok), folded, away, restored };
+  });
+  said(!glided.folded && !glided.away && glided.restored, 'only a visible group presses a rail button, including a panel shown over the middle');
+  said(glided.ok, 'one bar glides between the chosen views at the rail’s edge');
+
   // The rail's places as near as the app says, a dot's ink a look's, and somebody's face at its foot (moonglass-200).
   const places = await page.evaluate(async () => {
     const { app } = window.moonglassDemo;

@@ -4,7 +4,7 @@
 }
 
 .mg-view[data-peeked] {
-  right: var(--mg-peek-width);
+  right: var(--mg-peek-preview, var(--mg-peek-width));
 }
 
 .mg-peek {
@@ -15,11 +15,35 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  width: var(--mg-peek-width);
+  width: var(--mg-peek-preview, var(--mg-peek-width));
   min-width: 0;
   background: var(--mg-panel-solid);
   border-left: 1px solid var(--mg-line);
   outline: none;
+}
+
+/* The edge a person drags to resize it: a strip over its left border, said by the pointer's shape alone while pointed
+   at or dragged, with no accent drawn on it; from the keyboard a quiet line says where the arrow keys go. */
+.mg-peek-grip {
+  --mg-focus-glow: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  z-index: 3;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.mg-peek-grip:focus-visible:not([data-dragging])::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 1px;
+  background: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-peek[hidden] {

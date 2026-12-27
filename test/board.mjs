@@ -44,6 +44,9 @@ try {
   const last = await focused();
   said(across === 'SO-52000' && along === 'SO-52001' && last === 'SO-52003', `the arrows go across and along the columns, End to a column's last (${across}, ${along}, ${last})`);
 
+  // Keep the two refusals visible through the extra drag and the card-opened shot.
+  await page.evaluate(() => window.moonglassDemo.app.toasts.hold(true));
+
   // Alt and an arrow move a card to the column beside; one past a column's limit is refused, and stays.
   await page.keyboard.press('Alt+ArrowRight');
   await page.waitForTimeout(250);
@@ -88,6 +91,18 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(300);
   said((await columnOf('SO-52012')) === 'ordered' && (await page.locator('.mg-board-ghost').count()) === 0, 'Esc calls a drag off and the card stays');
+
+  // The release went elsewhere after the ghost reached another column.
+  await page.mouse.move(second.x + 40, second.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(into.x + 60, into.y + 60, { steps: 8 });
+  await page.waitForSelector('[data-column-id="building"] .mg-board-drop');
+  await page.evaluate(() => window.addEventListener('pointerup', (event) => event.stopImmediatePropagation(), { once: true, capture: true }));
+  await page.mouse.up();
+  await page.mouse.move(into.x + 65, into.y + 60);
+  await page.waitForSelector('.mg-board-ghost', { state: 'detached' });
+  await page.mouse.click(2, 2);
+  said(await columnOf('SO-52012') === 'ordered', 'a move without the button cancels a missed release without dropping the card');
 
   // Enter opens a card; the end of a long column is reached by End, still drawing only those in sight.
   await page.locator('[data-card="SO-52012"]').focus();
@@ -153,6 +168,7 @@ try {
   // The plain shot is written before the baseline masks are applied.
   const hidden = pictures.shooting && await page.addStyleTag({ content: '.mg-toasts { visibility: hidden !important }' });
   await pictures.look(page, 'card-opened', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  await page.evaluate(() => window.moonglassDemo.app.toasts.hold(false));
   if (hidden) await hidden.evaluate((style) => style.remove());
   const two = await middle('SO-52015');
   await page.mouse.dblclick(two.x, two.y);

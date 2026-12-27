@@ -1,0 +1,96 @@
+{
+  "version": "0.366.1",
+  "changes": [
+    {
+      "id": "shared-peek-width",
+      "kind": "choice",
+      "says": "A width chosen by dragging or using the arrows overrides each opening's width in every tab until a double press resets it.",
+      "decide": "Decide whether to save app.peeks.resized() between sessions and restore it with app.peeks.resize(width). Pass null to restore opening widths.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "view-tab-hover-ink",
+      "kind": "looks",
+      "says": "Pointing at a view tab brightens its words without filling its background.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "eight-tooth-settings-cog",
+      "kind": "looks",
+      "says": "The settings cog (gear icon) now has eight teeth around an open centre. Apps using the built-in gear pick up the new drawing automatically.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "word-tag-tones",
+      "kind": "looks",
+      "says": "TagBox uses the same name-based tones as Pill. Check custom chip colours against the new backgrounds. The people look keeps its plain tags.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "quiet-peek-edge",
+      "kind": "looks",
+      "says": "The resize pointer identifies the side peek edge during hover and drag. Keyboard focus draws a thin line. Check the contrast of --mg-focus-ink in custom looks.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "rail-view-glide",
+      "kind": "looks",
+      "says": "Rail draws one moving bar at its edge for each independent dock group. Check custom styles that targeted a pressed button’s ::before. Calm motion and flat views place the bar immediately.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "cell-mark-by-key",
+      "kind": "looks",
+      "says": "A table marks its chosen cell from the first keyboard move. Pressing a cell with the pointer still selects the row.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "rail-visible",
+      "kind": "looks",
+      "says": "A rail button is pressed only while its view is visible. A folded group or a panel put away for lack of room loses the mark until shown again.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "viewer-picture-zoom",
+      "kind": "looks",
+      "says": "The picture viewer zooms by its buttons, by Ctrl with the wheel and by a double press. The whole enlarged picture can be reached by scrolling.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

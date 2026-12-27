@@ -161,7 +161,13 @@
     "src/templates/kit#MountOptions.label": "as before",
     "src/templates/kit#MountOptions.name": "as before",
     "src/templates/kit#MountOptions.panelMenu": "tier-in-view",
-    "src/templates/kit#MountOptions.shared": "as before"
+    "src/templates/kit#MountOptions.shared": "as before",
+    "src/preact/inbox#InboxProps.shows": "as before",
+    "src/preact/inbox#InboxProps.tabs": "as before",
+    "src/preact/places#peekWidthStyle.resized": "as before",
+    "src/preact/replies#RepliesProps.offers": "as before",
+    "src/preact/replies#RepliesProps.triggers": "as before",
+    "src/preact/views#TableViewsProps.onWidths": "as before"
   },
   "tests": {
     "the set is written with a name for each, and an app adds its own as :name: with its picture": "emoji-called-otherwise",

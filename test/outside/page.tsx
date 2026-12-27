@@ -22,3 +22,20 @@ const board = { label: 'Production', source: feed };
 board satisfies BoardProps;
 // @ts-expect-error An explicit false also allows manual moves.
 ({ ...board, readOnly: false } satisfies BoardProps);
+
+// Client calls kept when moving from peek-grip (moonglass-348).
+import { peekWidthStyle } from '../../src/preact/places.tsx';
+import { InboxLines, Replies, TableViews } from '../../src/preact/index.ts';
+import type { InboxSource } from '../../src/core/inbox.ts';
+
+export function client(inbox: InboxSource) {
+  app.peeks.resize(420);
+  const width = app.peeks.resized();
+  return (
+    <div style={peekWidthStyle(width, width !== null)}>
+      <InboxLines label="Mail" source={inbox} tabs={<span>All</span>} shows="all" />
+      <Replies replies={[]} triggers={['@']} offers={({ query }) => [{ id: query, label: query, insert: '@' + query }]} />
+      <TableViews app={app} source={source} views={[]} label="Parts" onWidths={(widths) => console.log(widths.name)} />
+    </div>
+  );
+}

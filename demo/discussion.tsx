@@ -58,6 +58,7 @@ function Discussion() {
             setReplies([...replies, said(seq, parent, 'You', 70 + seq, words)]);
           }}
           onMark={(seq) => setAnswer(seq)}
+          offers={({ query }) => ['Ana', 'Andre', 'Ben'].filter((name) => name.toLowerCase().startsWith(query.toLowerCase())).map((name) => ({ id: name, label: name, insert: '@' + name }))}
           emoji
           onFile={(file) => {
             if (file.size > 5 * 1024 * 1024) return `${file.name} is over 5 MB, which this page does not keep: share a link to it.`;

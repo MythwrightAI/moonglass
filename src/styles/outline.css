@@ -229,6 +229,12 @@
   box-shadow: inset 0 0 0 2px var(--mg-accent);
 }
 
+.mg-outline-twist:not(.mg-outline-leaf) {
+  cursor: pointer;
+}
+.mg-outline-twist.mg-outline-leaf {
+  cursor: default;
+}
 .mg-outline-twist {
   display: inline-grid;
   place-items: center;

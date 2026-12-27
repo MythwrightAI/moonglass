@@ -112,6 +112,23 @@ try {
   await page.keyboard.press('Enter');
   const box = `${reply(3)} > .mg-reply-body .mg-reply-box textarea`;
   const inBox = await page.waitForFunction((box) => document.activeElement === document.querySelector(box), box, { timeout: 3000 }).then(() => true, () => false);
+  const names = async (selector) => {
+    await page.fill(selector, '@a');
+    const linked = await page.locator(selector).evaluate((area) => {
+      const list = document.getElementById(area.getAttribute('aria-controls'));
+      const active = document.getElementById(area.getAttribute('aria-activedescendant'));
+      return list?.contains(active) && active?.textContent === 'Ana';
+    });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    said(linked && (await page.inputValue(selector)) === '@Andre ', 'the box names its list and active offer, Down and Tab take the next name');
+    await page.fill(selector, '');
+  };
+  await names(box);
+  await page.fill(box, '@a');
+  await page.keyboard.press('Escape');
+  said(await page.locator(box).isVisible() && !(await page.getAttribute(box, 'aria-controls')), 'one Escape closes the offers and leaves the reply open');
+  await page.fill(box, '');
   await page.keyboard.type('See https://example.test');
   await page.keyboard.press('Control+Enter');
   const refused = await page.waitForSelector(`${reply(3)} .mg-reply-refused`, { timeout: 3000 }).then((one) => one.textContent(), () => null);
@@ -170,6 +187,7 @@ try {
   // button, a name and Enter; a file chosen written in as the app says; one too big refused in a sentence, the words kept.
   const postBox = `${tree} > .mg-reply-box`;
   const postArea = `${postBox} textarea`;
+  await names(postArea);
   await page.fill(postArea, '');
   await page.focus(postArea);
   await page.keyboard.type('Looks good :thumbs');

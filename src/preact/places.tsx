@@ -123,8 +123,9 @@ export function peekLink(app: MoonGlass, address: string, how: PeekOpening = {})
 }
 
 /** The style that makes a peek and its tab's view the width an opening said (gap 95), at most 45% of the tab as the token's. */
-export function peekWidthStyle(width: number | null): Record<string, string> | undefined {
-  return width === null ? undefined : { '--mg-peek-width': `min(${width}px, 45%)` };
+export function peekWidthStyle(width: number | null, resized = false): Record<string, string> | undefined {
+  // A width a person dragged to may take more of the tab than one an opening said.
+  return width === null ? undefined : { '--mg-peek-width': `min(${width}px, ${resized ? 85 : 45}%)` };
 }
 
 const said = (app: MoonGlass, went: true | false | string) => typeof went === 'string' && app.toasts.add(went, { kind: 'error' });
@@ -260,7 +261,7 @@ export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: 
   const wide = app.peeks.width(tab);
   return (
     <>
-    <div ref={holder} class="mg-view" id={`view-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={!shown} data-view={tab} data-kept="mg.view" data-peeked={peeked || undefined} style={peekWidthStyle(wide)}>
+    <div ref={holder} class="mg-view" id={`view-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={!shown} data-view={tab} data-kept="mg.view" data-peeked={peeked || undefined} style={peekWidthStyle(wide, app.peeks.resized() !== null)}>
       <PlaceContext.Provider value={{ app, tab }}>
         {trail.length > 1 ? (
           <div class="mg-place">

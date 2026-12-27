@@ -122,7 +122,7 @@ drawn anew, a grid's arrows kept from the stage, the display type's tokens; the 
 each at its own address with Back and Forward, an address opened by itself, a section added later; the shot
 `settings-page`), `node test/peek.mjs` (a tab's side peek: a dealer beside the list, an order a step of the peek's own trail, Alt and
 the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab, a close-only head's way
-back, a way up where nothing came before, a width per opening, nothing scrolled to show it; the shot `peek-open`),
+back, a way up where nothing came before, a width per opening, nothing scrolled to show it, the edge dragged and moved by keys, Esc and reset; the shots `peek-open`, `peek-narrow` and `peek-wide`),
 `node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
 refusal, the list holding still while pointed at with what came counted; the shot `inbox-lines`),
 `node test/looks.mjs` (Mythwright's looks from the palette, dark, light and as the system says, the look's words worn
@@ -167,7 +167,7 @@ shots `lists-held`, `lists-here`, `lists-empty` and `lists-refused`, and each `-
 `node test/heads.mjs` (the Inspections' compact head: the title, the path above it, what is said beside it, quiet words
 and icon buttons, going under the title where a narrow page leaves no room, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
 Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; each kind of new view over what it is for; a lock after a view of one's own, and the view's menu with its signs, Copy link and Settings; the
-shots `head-compact`, `view-kinds` and `view-menu`),
+shots `view-pointed`, `head-compact`, `view-kinds` and `view-menu`),
 `node test/grids.mjs` (a table's looks: the Inspections' grid with no numbers, heads with their kind's icon, the first
 field bold, the width filled, + at the end, a foot adding a row, one begun by the app far down and where a gallery has none, the keys still moving; the Crew's list with bands apart,
 the name in the link's ink, the app's cell, rows of two lines as tall as they measure, the app's rows under a band, each

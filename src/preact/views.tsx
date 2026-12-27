@@ -76,6 +76,8 @@ export interface TableViewsProps {
   table?: TableLookProps;
   /** Views whose body the app draws (decision 0077), by name: a form among the tabs with its own icon. */
   bodies?: Record<string, DrawnView>;
+  /** Each shown field's width by id on release or reset. Use view.widths for widths kept with a view. */
+  onWidths?: (widths: Readonly<Record<string, number>>) => void;
   /** Told the view shown (its draft, where it has one) as it is first drawn and as it changes (63). */
   onShown?: (view: View) => void;
   /** The table's foot for the view shown, in place of `table.foot`, with how many rows of data it holds (63). */
@@ -200,7 +202,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, onWidths, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -285,6 +287,9 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const parts = shown.filter?.rules ?? [];
   const layout: ViewLayout = source.viewed ? 'table' : (shown.layout ?? 'table');
   const { bandOf: _bandOf, ...cardLook } = layoutLook?.card ?? {};
+  const reportWidths = onWidths && ((sizes: number[]) => {
+    onWidths(Object.fromEntries(viewed.fields.map((field, i) => [field.id, sizes[i]!])));
+  });
   const shownFields = viewedFields(source.fields, shown);
   const title = titleField(shownFields, shown.title);
   const dates = source.fields.filter((one) => one.kind === 'date' || one.kind === 'time' || one.id === shown.date);
@@ -717,7 +722,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onWidths={reportWidths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

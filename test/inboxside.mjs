@@ -78,6 +78,35 @@ try {
       };
     }, root);
 
+  const switched = await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = document.createElement('div');
+    document.body.append(box);
+    const draw = (shows) => {
+      const source = { lines: () => [{ id: shows, title: shows, said: 'A line' }], listen: () => () => {} };
+      preact.render(jsx.jsx(kit.InboxLines, { shows, source, label: 'Lists', dwell: 0 }), box);
+    };
+    draw('First');
+    box.querySelector('.mg-inbox').dispatchEvent(new PointerEvent('pointerenter'));
+    return Promise.resolve().then(() => {
+      draw('Second');
+      const ok = box.querySelector('[data-holding] .mg-inbox-line')?.textContent.includes('Second') && !box.querySelector('.mg-inbox-waiting');
+      preact.render(null, box);
+      box.remove();
+      return ok;
+    });
+  });
+  said(switched, 'the app can switch lists under the pointer without a tab press or a count of new lines');
+
+  const filters = page.locator('[data-demo-sought] .mg-inbox-tabs [role="tab"]');
+  const results = page.locator('[data-demo-sought] .mg-inbox-line');
+  const total = await results.count();
+  await filters.last().click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-demo-sought] .mg-inbox-line').length === 2, null, { timeout: 3000 }).catch(() => {});
+  said(await results.count() === 2 && total > 2, `Unread shows just the two unread lines (${await results.count()} of ${total})`);
+  await filters.first().click();
+  await page.waitForFunction((total) => document.querySelectorAll('[data-demo-sought] .mg-inbox-line').length === total, total, { timeout: 3000 });
+  said(await results.count() === total, 'All restores the full list');
   let at = await read(inbox);
   const [long, , short] = at.lines;
   said(at.name.size === '14px' && at.name.weight === '700' && /Inbox/.test(at.name.text) && at.said.size === '12px' && at.said.text === '2 unread' && near(at.all.height, 26) && at.all.size === '12px', `the panel's name at ${at.name.size} and ${at.name.weight}, what waits said at ${at.said.size} (${at.said.text}) with ${at.all.text} ${at.all.height} px tall`);
@@ -179,6 +208,11 @@ try {
   said(true, "Saved's way back is pressed");
   // Gap 199: the search and Saved between the panel's name and its lines.
   const sought = '.mg-view:not([hidden]) [data-demo-sought]';
+  const tabs = page.locator(`${sought} .mg-inbox-tabs`);
+  said(await tabs.count() === 1 && await tabs.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.querySelectorAll('[role="tab"]').length === 2 && el.previousElementSibling.getBoundingClientRect().bottom <= box.top && box.bottom <= el.nextElementSibling.getBoundingClientRect().top;
+  }), 'two tabs between the inbox heading and search');
   const row = await page.evaluate((sought) => {
     const panel = document.querySelector(`${sought} .mg-inbox`).getBoundingClientRect();
     const box = document.querySelector(`${sought} .mg-inbox-seek input`);

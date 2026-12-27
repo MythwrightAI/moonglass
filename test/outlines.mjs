@@ -61,6 +61,8 @@ try {
     const box = document.querySelector(ws);
     const line = (id) => box.querySelector(`.mg-outline-line[data-line="${id}"]`);
     return {
+      fold: getComputedStyle(box.querySelector('.mg-outline-twist:not(.mg-outline-leaf)')).cursor,
+      leaf: getComputedStyle(box.querySelector('.mg-outline-twist.mg-outline-leaf')).cursor,
       boxes: box.querySelectorAll('.mg-outline-box').length,
       branches: box.querySelectorAll('.mg-outline-line[aria-expanded]').length,
       tees: box.querySelectorAll('.mg-outline-joint.is-tee').length,
@@ -73,6 +75,7 @@ try {
       tag: line('body-notes').querySelector('.mg-outline-tag')?.textContent,
     };
   }, ws);
+  said(drawn.fold === 'pointer' && drawn.leaf === 'default', 'a fold shows the hand and a leaf keeps the ordinary pointer');
   said(drawn.boxes === drawn.branches && drawn.boxes === 5 && drawn.tees === 7 && drawn.lasts === 5 && drawn.through === 1, `boxed folds on each branch (${drawn.boxes}) and a tree's lines, ${drawn.tees} tees and ${drawn.lasts} ends, a line running past Doors under Body line`);
   said(drawn.icons === expanded && drawn.squares === 0 && drawn.bold === '600' && drawn.plain === '400' && drawn.tag === 'draft', `the app's icon on every line in place of the square (${drawn.icons}), a project bold (${drawn.bold}), a tag (${drawn.tag})`);
   await page.evaluate(() => document.activeElement?.blur());

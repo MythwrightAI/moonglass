@@ -1,7 +1,7 @@
 // A tab's side peek (decision 0058), on the demo's Dealers (Alt+R): a dealer peeked at beside the list without leaving
 // it; an order opened inside the peek as a step of the peek's own trail, ‹ and › (Alt and the arrows) along it; each
 // tab its own peek, kept while another tab is shown; Esc shuts it and gives the keyboard back to what opened it; opened
-// by the keys, and opened as a tab of its own by Ctrl+Enter. Its shot is held to a baseline.
+// by the keys, and opened as a tab of its own by Ctrl+Enter. Its shots `peek-open`, `peek-narrow` and `peek-wide` are held to baselines.
 //
 //   node test/peek.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -165,6 +165,67 @@ try {
   await titled('Lyon Motors');
   await widthIs(300);
   const wideOpened = await wideNow();
+  const grip = page.locator('.mg-peek:not([hidden]) .mg-peek-grip');
+  await page.locator('.mg-peek:not([hidden])').focus();
+  await page.keyboard.press('Tab');
+  said(await page.evaluate(() => !!document.activeElement.closest('.mg-peek-head')), 'Tab still reaches the header first');
+  await page.evaluate(() => {
+    const peeks = window.moonglassDemo.app.peeks;
+    window.widths = [];
+    window.stopWidths = peeks.listen(() => window.widths.push(peeks.resized()));
+  });
+  const drag = async (by) => {
+    const b = await grip.boundingBox();
+    await page.mouse.move(b.x + 3, b.y + 90);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 3 - by, b.y + 90, { steps: 8 });
+  };
+  const room = await grip.evaluate((edge) => {
+    const { x, y, width, height } = edge.closest('.mg-peek').parentElement.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => document.activeElement?.blur());
+  await pictures.look(page, 'peek-narrow', { clip: room });
+  const quiet = () => grip.evaluate((edge) => getComputedStyle(edge, '::after').content === 'none' && getComputedStyle(edge).cursor === 'col-resize');
+  await grip.hover();
+  said(await quiet(), 'the resize pointer alone marks the edge on hover');
+  await drag(200);
+  said(await quiet(), 'dragging draws no line on the edge');
+  await widthIs(500);
+  const preview = await wideNow();
+  said(preview.width === 500 && preview.meets && await page.evaluate(() => !window.widths.length), 'the list meets the dragged edge 200 px on before the app hears');
+  await page.mouse.up();
+  const widths = await page.evaluate(() => { window.stopWidths(); return window.widths; });
+  said(widths.join() === '500', `one width on release (${widths})`);
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => document.activeElement?.blur());
+  await pictures.look(page, 'peek-wide', { clip: room });
+
+  await page.keyboard.press('Alt+8');
+  await page.waitForSelector('.mg-view[data-view="orders"]:not([hidden])');
+  await page.evaluate(() => window.moonglassDemo.app.peeks.open('orders', '/dealers/lyon', { width: 300 }));
+  await widthIs(500);
+  said(await page.locator('[data-peek="orders"]').evaluate((one) => one.offsetWidth === 500), 'the chosen width stands over another tab’s opening');
+  await page.evaluate(() => window.moonglassDemo.app.peeks.close('orders'));
+  await page.keyboard.press('Alt+r');
+  await widthIs(500);
+  await drag(-80);
+  await widthIs(420);
+  const during = await wideNow();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  said(during.width === 420 && (await wideNow())?.width === 500 && await page.evaluate(() => window.moonglassDemo.app.peeks.resized() === 500), 'Esc cancels the drag and keeps the peek open');
+  await grip.press('ArrowLeft');
+  await page.waitForSelector('.mg-peek-grip[aria-valuenow="516"]', { timeout: 3000 });
+  said((await wideNow()).width === 516 && await grip.getAttribute('aria-valuemin') === '200' && await grip.getAttribute('aria-valuemax') === '1200', 'Left widens by 16 px and the edge reports its width and bounds');
+  await grip.press('ArrowRight');
+  said((await wideNow()).width === 500, 'Right narrows by 16 px');
+  await grip.dblclick();
+  await widthIs(300);
+  said((await wideNow()).width === 300 && await page.evaluate(() => window.moonglassDemo.app.peeks.resized() === null), 'a double press restores the opening width');
+
+
   await page.locator('.mg-peek:not([hidden]) .demo-places-line').first().click();
   await widthIs(wideOpened?.token);
   const wideStep = await wideNow();

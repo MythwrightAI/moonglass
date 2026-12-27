@@ -29,9 +29,13 @@ import { Avatar } from './avatar.tsx';
 import type { BarEmoji } from './composerbar.tsx';
 import { Prose } from './prose.tsx';
 import type { Answered } from './replybox.tsx';
+import type { ComposerProps } from './composer.tsx';
 import { ReplyBox } from './replybox.tsx';
 
 export interface RepliesProps {
+  /** Names offered in the post and reply boxes, after @ unless triggers are given. */
+  offers?: ComposerProps['offers'];
+  triggers?: ComposerProps['triggers'];
   /** The browser's own spell check in every box; off until an app asks for it. */
   spellcheck?: boolean;
   /** What the list is called, for those who cannot see it. */
@@ -200,6 +204,8 @@ export function Replies(props: RepliesProps) {
               placeholder="Write a reply"
               sendSaid="Reply"
               sendingSaid="Replying…"
+              offers={props.offers}
+              triggers={props.triggers}
               emoji={emoji}
               onFile={onFile}
               spellcheck={spellcheck}
@@ -239,6 +245,8 @@ export function Replies(props: RepliesProps) {
               placeholder="Write a reply"
               sendSaid="Reply"
               sendingSaid="Replying…"
+              offers={props.offers}
+              triggers={props.triggers}
               emoji={emoji}
               onFile={onFile}
               spellcheck={spellcheck}
@@ -271,7 +279,7 @@ export function Replies(props: RepliesProps) {
       )}
       {heads && <h2 class="mg-replies-label mg-replies-count">{repliesSaid(replies)}</h2>}
       {above && <div class="mg-replies-above">{above}</div>}
-      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} emoji={emoji} onFile={onFile} spellcheck={spellcheck} onSend={(said) => onReply(said, null)} />}
+      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} offers={props.offers} triggers={props.triggers} emoji={emoji} onFile={onFile} spellcheck={spellcheck} onSend={(said) => onReply(said, null)} />}
       {top.length === 0 ? (
         <p class="mg-replies-none">Nobody has replied yet.</p>
       ) : (

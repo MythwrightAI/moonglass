@@ -74,6 +74,7 @@ try {
   await pictures.look(page, 'writing-to', { clip: { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.min(640, Math.ceil(b.width)), height: Math.ceil(b.height) } });
 
   // ↓ and Enter, a press, Backspace and a ×.
+  said(await page.locator(`${part} .mg-tag`).count() > 0 && !await page.locator(`${part} .mg-tag[data-tone]`).count(), 'a person’s tag stays plain');
   await page.focus(`${part} .mg-tagbox-input`);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');

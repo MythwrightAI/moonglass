@@ -200,6 +200,20 @@ try {
   const bare = (shadow) => shadow === 'none' || /^rgba\(0, 0, 0, 0\)/.test(shadow);
   said(bare(primary.shadow) && primary.border === primary.ground && primary.ground === rest.ground && /brightness/.test(primary.filter) && !bare(primaryFocus.shadow), `a primary one brightens and nothing more (${primary.filter}, ${primary.shadow}), its edge in its own ground`);
   await pointed.close();
+
+  const peek = await opened({ colorScheme: 'dark' }, '?still&tier=full');
+  await peek.keyboard.press('Alt+r');
+  await peek.click('.demo-places-peek[aria-label="Peek at Lyon Motors"]');
+  const grip = peek.locator('.mg-peek-grip');
+  await grip.evaluate((one) => one.style.setProperty('--mg-focus-ink', 'rgb(23, 145, 212)'));
+  await peek.keyboard.press('Tab');
+  await grip.focus();
+  const marked = await grip.evaluate((one) => {
+    const line = getComputedStyle(one, '::after');
+    return one.matches(':focus-visible') && getComputedStyle(one).boxShadow === 'none' && line.width === '1px' && line.backgroundColor === 'rgb(23, 145, 212)';
+  });
+  said(marked, 'the peek edge has its own mark in the look’s focus ink');
+  await peek.close();
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
 } finally {

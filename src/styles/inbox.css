@@ -398,6 +398,12 @@
 /* A search over the head's row and a line of the panel under it (gap 199), as Mythwright's side panel's `.panel-seek`
    and `.saved-entry`: the box 28 px tall at 12.5 px, 10 px in and 8 over what follows, its keys inside at its right;
    the line 4 by 6 px in, 8 px from the panel's edges, in the dim ink with its mark at 13 px and its count faint. */
+.mg-inbox-tabs {
+  flex: none;
+  min-width: 0;
+  margin: 0 10px 8px;
+}
+
 .mg-inbox-seek {
   position: relative;
   display: flex;

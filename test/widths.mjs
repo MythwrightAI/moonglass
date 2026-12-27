@@ -24,14 +24,14 @@ try {
     const cover = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'widths' }));
     cover.style.cssText = 'position:fixed;inset:0;z-index:60;padding:24px;background:var(--mg-bg);display:flex;flex-direction:column';
     const rows = ['Frame', 'Body', 'Paint', 'Wheels'].map((title, n) => ({ title, stage: n % 2 ? 'sent' : 'new', total: n * 10 }));
-    window.widths = { kept: [], shown: null, reads: 0, give: null };
+    window.widths = { calls: [], kept: [], shown: null, reads: 0, give: null };
     const source = { fields: [{ id: 'title', name: 'Title' }, { id: 'stage', name: 'Stage' }, { id: 'total', name: 'Total', kind: 'number' }], count: () => rows.length, read: (from, to) => ((window.widths.reads += 1), rows.slice(from, to)), stands: () => 'here' };
     const first = [{ id: 'all', name: 'All', shared: false }, { id: 'ballots', name: 'Ballots', shared: false }, { id: 'team', name: 'Team', shared: true }];
     const Kept = () => {
       const [views, setViews] = hooks.useState(first);
       window.widths.kept = views;
       window.widths.give = setViews;
-      return jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Widths', rowKey: (row) => row.title, bar: 'icons', views, onViews: setViews, onShown: (view) => (window.widths.shown = view), table: { look: 'grid', picks: true } });
+      return jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Widths', rowKey: (row) => row.title, bar: 'icons', views, onWidths: (all) => window.widths.calls.push(all), onViews: setViews, onShown: (view) => (window.widths.shown = view), table: { look: 'grid', picks: true } });
     };
     preact.render(jsx.jsx(Kept, {}), cover);
   });
@@ -61,6 +61,13 @@ try {
   };
   const draft = () => page.locator(`${root} .mg-views-draft`).count();
 
+  const calls = () => page.evaluate(() => window.widths.calls);
+  const cell = page.locator('#widths .mg-row .mg-cell[role=gridcell]').first();
+  await cell.click();
+  const marked = () => page.locator('#widths .mg-cell.mg-at').first().evaluate((one) => getComputedStyle(one).boxShadow !== 'none');
+  const pointed = await marked();
+  await page.keyboard.press('ArrowDown');
+  said(!pointed && await marked(), 'a cell is unmarked after a press and marked from the first arrow key');
   const usual = await wide();
   const still = await edgeOf('title');
   await page.mouse.click(still.x, still.y);
@@ -68,6 +75,8 @@ try {
   said((await keptOf('all')) === null, 'a press on an edge that pulls nothing changes no view');
   await pull('title', 200);
   const pulled = await wide();
+  const told = await calls();
+  said(told.length === 1 && Object.keys(told[0]).length === 3 && Object.entries(pulled).every(([key, width]) => near(told[0][key], width)), 'one report of all shown widths by field on release');
   said(near(pulled.title, usual.title + 200) && near((await keptOf('all'))?.title ?? 0, pulled.title), `an edge pulled is a change of the view, told to the app (${usual.title} to ${pulled.title} px, kept ${(await keptOf('all'))?.title})`);
   await go('Ballots');
   const other = await wide();
@@ -109,8 +118,10 @@ try {
 
   // Back to the usual: two presses, and the column's menu by the keys.
   const edge = await edgeOf('title');
+  const beforeReset = (await calls()).length;
   await page.mouse.dblclick(edge.x, edge.y);
   await settled();
+  said((await calls()).length === beforeReset + 1 && near((await calls()).at(-1).title, usual.title), 'one report of widths after a double press');
   said(near((await wide()).title, usual.title) && (await draft()) === 1, `two presses on the edge put it back to the usual (${(await wide()).title} px)`);
   await go('Ballots');
   await page.locator(`${root} [role="columnheader"][data-menu-context="stage"]`).focus();

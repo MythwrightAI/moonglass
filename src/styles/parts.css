@@ -22,6 +22,7 @@
 
 /* The rail. */
 .mg-rail {
+  position: relative;
   flex: 0 0 var(--mg-rail-width, 52px);
   display: flex;
   flex-direction: column;
@@ -65,14 +66,22 @@
   background: color-mix(in srgb, var(--mg-accent) 9%, transparent);
 }
 
-.mg-rail-button[aria-pressed='true']::before {
+/* The chosen view's bar at the rail's own edge, one per dock group, gliding from the view chosen before (`Glide`, y): as
+   tall as the chosen button less 9 px at each end, whatever the rail's width (`rail-width`). */
+.mg-rail-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  /* From the chosen button's left to the rail's own edge. */
+  margin-left: calc((36px - var(--mg-rail-width, 52px)) / 2);
+  display: none;
+  pointer-events: none;
+}
+.mg-rail-glide::before {
   content: '';
   position: absolute;
-  /* At the rail's own edge, whatever its width (`rail-width`). */
-  left: calc((36px - var(--mg-rail-width, 52px)) / 2);
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
+  inset: 9px 0;
   border-radius: var(--mg-radius);
   background: var(--mg-accent);
   box-shadow: var(--mg-mark-glow);
@@ -182,15 +191,15 @@
   font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='0'] { --mg-tag: var(--mg-faint); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='1'] { --mg-tag: color-mix(in srgb, var(--mg-faint), var(--mg-info, var(--mg-cat-7))); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='2'] { --mg-tag: var(--mg-card, var(--mg-cat-5)); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='3'] { --mg-tag: var(--mg-good, var(--mg-go)); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='4'] { --mg-tag: var(--mg-info, var(--mg-cat-7)); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='5'] { --mg-tag: var(--mg-error); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='6'] { --mg-tag: var(--mg-link, var(--mg-cat-3)); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='7'] { --mg-tag: color-mix(in srgb, var(--mg-info, var(--mg-cat-7)), var(--mg-error)); }
-:is(.mg-pill, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='8'] { --mg-tag: color-mix(in srgb, var(--mg-good, var(--mg-go)), var(--mg-card, var(--mg-cat-5))); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='0'] { --mg-tag: var(--mg-faint); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='1'] { --mg-tag: color-mix(in srgb, var(--mg-faint), var(--mg-info, var(--mg-cat-7))); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='2'] { --mg-tag: var(--mg-card, var(--mg-cat-5)); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='3'] { --mg-tag: var(--mg-good, var(--mg-go)); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='4'] { --mg-tag: var(--mg-info, var(--mg-cat-7)); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='5'] { --mg-tag: var(--mg-error); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='6'] { --mg-tag: var(--mg-link, var(--mg-cat-3)); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='7'] { --mg-tag: color-mix(in srgb, var(--mg-info, var(--mg-cat-7)), var(--mg-error)); }
+:is(.mg-pill, .mg-tag, .mg-pillbox-tag, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face, .mg-tone-mark, .mg-tone-swatch)[data-tone='8'] { --mg-tag: color-mix(in srgb, var(--mg-good, var(--mg-go)), var(--mg-card, var(--mg-cat-5))); }
 
 /* A mark (gap 86): short words in the code's type, in a state's ink on the quiet ground, 15 px tall at the usual size. */
 .mg-pill.mg-pill-mark {

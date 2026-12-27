@@ -96,3 +96,23 @@ test('a peek opened by its address alone may say where Back goes, a way up to it
   assert.equal(peeks.step('tables', -1), true);
   assert.equal(peeks.shown('tables'), '/tables/notes');
 });
+
+test('a width a person drags peeks to stands over an opening\'s, for every tab, held to the bounds, and is let go of', () => {
+  const peeks = new Peeks();
+  const told: string[] = [];
+  peeks.listen((tab) => told.push(tab));
+  peeks.open('board', '/shop/board/shop-1', { width: 520 });
+  peeks.open('inbox', '/inbox/1');
+  told.length = 0;
+  peeks.resize(700);
+  assert.equal(peeks.resized(), 700);
+  assert.equal(peeks.width('board'), 700);
+  assert.equal(peeks.width('inbox'), 700);
+  assert.deepEqual(told.sort(), ['board', 'inbox']);
+  peeks.resize(50);
+  assert.equal(peeks.resized(), peekWidthWithin(50));
+  peeks.resize(null);
+  assert.equal(peeks.resized(), null);
+  assert.equal(peeks.width('board'), 520);
+  assert.equal(peeks.width('inbox'), null);
+});

@@ -5,6 +5,7 @@
 //
 //   node test/fields.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { toneOf } from '../src/core/tone.ts';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
 
@@ -80,6 +81,10 @@ try {
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Custom paint,');
+  const tones = await page.locator('.mg-tag').evaluateAll((tags) => tags.map((tag) => ({
+    name: tag.textContent, tone: Number(tag.dataset.tone), ink: getComputedStyle(tag).getPropertyValue('--mg-tag'),
+  })));
+  said(tones.length === 3 && tones.every(({ name, tone, ink }) => tone === toneOf(name) && ink.trim()), 'each word tag takes the kit’s tone for its name');
   const tags = await page.locator('.mg-tag').allTextContents();
   await page.keyboard.press('Backspace');
   const after = await page.locator('.mg-tag').allTextContents();

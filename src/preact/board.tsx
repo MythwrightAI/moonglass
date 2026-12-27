@@ -294,7 +294,7 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
     const onMove = (event: PointerEvent) => {
       const press = pressed.current;
       if (!press) return;
-      if ((event.buttons & 1) === 0) return onUp();
+      if ((event.buttons & 1) === 0) return cancel();
       if (!press.movable) return;
       if (!drag && !dragging(press, { x: event.clientX, y: event.clientY })) return;
       carried.current = true;
@@ -302,29 +302,30 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
       const { clientX: x, clientY: y } = event;
       frame.current = requestAnimationFrame(() => setDrag({ id: press.id, x, y, to: target(x, y) }));
     };
-    const onUp = () => {
-      if (!pressed.current) return;
+    const cancel = () => {
       cancelAnimationFrame(frame.current);
-      // A drag Esc called off (the press let go of at once, before the board is drawn again) moves nothing.
-      if (pressed.current.movable && drag?.to) move(drag.id, drag.to);
       pressed.current = null;
       setDrag(null);
+    };
+    const onUp = () => {
+      // Only a release of a movable card can commit the drag.
+      if (pressed.current?.movable && drag?.to) move(drag.id, drag.to);
+      cancel();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !drag) return;
       event.preventDefault();
       event.stopPropagation();
-      pressed.current = null;
-      setDrag(null);
+      cancel();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', onKey, true);
     };
   });

@@ -54,6 +54,10 @@ export interface InboxProps {
   seek?: { value: string; onInput: (words: string) => void; placeholder: string; keys?: string };
   /** A line of the panel under the search, as Mythwright's Saved (gap 199, `.saved-entry`): its mark, words and count. */
   entry?: { label: string; count?: number; mark?: ComponentChildren; tip?: string; onPress: () => void };
+  /** A row of tabs under the panel's name, over its search, as Mythwright's side inbox has: the app's `ViewTabs`. */
+  tabs?: ComponentChildren;
+  /** Which list the app shows. Changing it replaces even the lines held still under the pointer. */
+  shows?: string;
 }
 
 /**
@@ -61,7 +65,7 @@ export interface InboxProps {
  * @panel
  * @also notifications, unread, new ones, mail, alarms, alerts, feed
  */
-export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', acts, title, back, titleEnd, said: headSaid, all, seek, entry }: InboxProps) {
+export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', acts, title, back, titleEnd, said: headSaid, all, seek, entry, tabs, shows: listId }: InboxProps) {
   useHeard((heard) => source.listen(heard));
   const lines = source.lines();
   const byId = useMemo(() => new Map(lines.map((one) => [one.id, one])), [lines]);
@@ -77,9 +81,14 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
   const now = lines.map((one) => one.id);
   // What is typed in the search is asked for: the lines follow it at once, though the pointer is on the list (gap 199).
   const search = useTextChange<HTMLInputElement>(seek?.value ?? '');
-  const sought = useRef(seek?.value ?? '');
-  const searched = (seek?.value ?? '') !== sought.current;
-  sought.current = seek?.value ?? '';
+  // Search and list changes are requested, so only unsolicited arrivals wait under the pointer.
+  // Older callers with tabs but no list id can only tell us through the press itself.
+  const picked = useRef(false);
+  const words = seek?.value ?? '';
+  const last = useRef({ words, listId });
+  const searched = picked.current || words !== last.current.words || listId !== last.current.listId;
+  picked.current = false;
+  last.current = { words, listId };
   const held = heldOrder(searched ? now : shown, now, holding && !searched);
   // Not held, what is drawn is what there is; the order kept is brought up to date as soon as it is let go.
   useLayoutEffect(() => {
@@ -201,6 +210,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
           {titleEnd && <span class="mg-inbox-top-end">{titleEnd}</span>}
         </div>
       )}
+      {tabs && <div class="mg-inbox-tabs" onClickCapture={listId === undefined ? () => { picked.current = true; } : undefined}>{tabs}</div>}
       {seek && (
         <label class="mg-inbox-seek" data-keyed={seek.keys && !seek.value ? '' : undefined}>
           <input spellcheck={false} type="search" class="mg-input" {...search} placeholder={seek.placeholder} aria-label={seek.placeholder} onInput={(event) => seek.onInput(event.currentTarget.value)} />

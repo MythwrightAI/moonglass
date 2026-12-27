@@ -256,7 +256,8 @@ a.mg-page-crumb:focus-visible {
   isolation: isolate;
 }
 
-/* A tab pointed at: a ground inside it, behind its words, and no tab's shape. */
+/* A tab pointed at: its words in the text's colour, with no ground behind them (the ground stays drawn, clear, for a
+   look that lays one in). */
 .mg-viewtab:not([aria-selected='true'])::before {
   content: '';
   position: absolute;
@@ -265,10 +266,6 @@ a.mg-page-crumb:focus-visible {
   border-radius: var(--mg-radius);
   background: transparent;
   pointer-events: none;
-}
-
-.mg-viewtab:not([aria-selected='true']):hover::before {
-  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
 }
 
 .mg-viewtab:hover,
@@ -637,10 +634,6 @@ a.mg-page-crumb:focus-visible {
   height: calc(12px * var(--mg-size));
 }
 
-.mg-viewtabs-row.is-tools .mg-viewtab:not([aria-selected='true']):hover::before {
-  background: transparent;
-}
-
 .mg-viewtabs-row.is-tools > .mg-viewtabs-start {
   align-self: center;
   margin-right: 2px;
@@ -809,10 +802,6 @@ a.mg-page-crumb:focus-visible {
   justify-content: center;
   gap: 0;
   padding: 0 6px;
-}
-
-.mg-viewtabs[data-look='drawer'] > .mg-viewtab:not([aria-selected='true']):hover::before {
-  background: transparent;
 }
 
 .mg-viewtab-held {

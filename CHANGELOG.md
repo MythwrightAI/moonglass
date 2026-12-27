@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.366.1 (2026-12-26)
+
+- **Resize a side peek** by dragging its edge or using the arrow keys (moonglass-293). The chosen width applies to every
+  tab until a double press resets it. View tabs brighten their words alone on hover. A side inbox can show `tabs` above search.
+- The settings cog has eight teeth around an open centre.
+- A side peek’s edge uses the resize pointer on hover and drag, with a thin line in the look’s focus ink for keyboard use.
+- `InboxLines` follows the app’s `shows` key immediately, even under the pointer. Outline folds show a hand, leaves keep the ordinary pointer.
+- `TagBox` colours words by name, with the same tones as pills. People stay plain.
+- A board cancels an unfinished drag when the button is no longer held. A later click cannot drop the card.
+- The rail’s single bar glides along the edge to the chosen view. It moves instantly with calm motion or at the flat tier.
+- A folded or put-away panel leaves its rail button unpressed until shown. A table cell gets its mark on keyboard use.
+- Replies offer names alongside emoji. TableViews can report all shown widths to the app with `onWidths`.
+- The picture viewer zooms by its buttons and Ctrl+wheel. A large picture scrolls all the way to its corner.
+
 ## 0.366.0 (2026-12-26)
 
 - **Composer** (moonglass-347). A draft fits again when the field changes width, the type changes or a hidden

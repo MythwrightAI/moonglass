@@ -9,9 +9,10 @@ import { toneOf } from '../core/tone.ts';
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
-import { groupOf, open } from '../core/dock.ts';
+import { type Group, groups, open } from '../core/dock.ts';
 import { Avatar } from './avatar.tsx';
 import { DesktopChrome } from './desktop.tsx';
+import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
 import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
@@ -26,6 +27,12 @@ export interface RailItem {
   name: string;
   /** A dot (true) or a count (a number above 0) on it, as an inbox has; none where false, 0 or not given. */
   badge?: boolean | number;
+}
+
+// A group put away for lack of room can still be open over the middle.
+function shownIn(app: MoonGlass, group: Group | undefined, view: string): boolean {
+  const away = app.away.get(view);
+  return group?.active === view && !group.folded && (away === undefined || away === app.shownAway);
 }
 
 /** What a rail item's badge says: a count, a dot, or nothing. */
@@ -48,7 +55,9 @@ export interface RailButton {
  * @also navigation, sidebar, icon bar, menu of views
  */
 export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGlass; items: readonly RailItem[]; end?: readonly RailButton[]; icon?: (name: string) => ComponentChildren; mark?: boolean }) {
-  useHeard((heard) => app.listen(heard));
+  useHeard((heard) => app.listen(heard), () => app.away);
+  // A dock can show several views at once. Each independent group has one choice to follow.
+  const rows = groups(app.dock.root).filter((group) => items.some((item) => item.view && group.tabs.includes(item.view)));
   const bindings = app.bindings();
   const tip = (name: string, command: string) => tooltip(name, keysOf(bindings, command, mac)[0], 'right');
   const draw = (name: string) => (icon ? icon(name) : <Glyph name={name} />);
@@ -56,7 +65,12 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
   return (
     <nav class="mg-rail" aria-label="Views" data-pane="rail">
       {mark && <div class="mg-rail-mark" aria-hidden="true" />}
+      {rows.map((group, index) => (
+        <Glide key={group.id} chosen={`[data-rail-group="${index}"][aria-pressed="true"]`} class="mg-rail-glide" axis="y" />
+      ))}
       {items.map((item) => {
+        const { view } = item;
+        const index = view ? rows.findIndex((group) => group.tabs.includes(view)) : -1;
         const badge = badgeOf(item.badge);
         const said = badge ? `${item.name}, ${badge.kind === 'count' ? `${badge.said} new` : 'something new'}` : item.name;
         const command = item.command ?? `view.open.${item.view}`;
@@ -65,7 +79,8 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
             key={item.view ?? item.command}
             type="button"
             class="mg-rail-button"
-            aria-pressed={item.view ? groupOf(app.dock.root, item.view)?.active === item.view : undefined}
+            data-rail-group={index < 0 ? undefined : index}
+            aria-pressed={view ? shownIn(app, rows[index], view) : undefined}
             aria-label={said}
             {...tip(item.name, command)}
             onClick={() => (item.command ? app.run(item.command) : openView(item.view!))}

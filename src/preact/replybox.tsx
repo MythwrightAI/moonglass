@@ -7,6 +7,8 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { completeWith, triggerAt } from '../core/compose.ts';
+import type { ComposerProps } from './composer.tsx';
 import type { EmojiItem } from '../core/emoji.ts';
 import { colonTyping, EMOJI_SET, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../core/emoji.ts';
 import { focusLater } from '../core/keyboard.ts';
@@ -22,7 +24,7 @@ import { OnBody } from './onbody.tsx';
 /** What is answered to what was written: nothing where it is done, or a sentence that refuses it. */
 export type Answered = void | string | null | Promise<void | string | null>;
 
-export interface ReplyBoxProps {
+export interface ReplyBoxProps extends Pick<ComposerProps, 'offers' | 'triggers'> {
   spellcheck?: boolean;
   label: string;
   placeholder: string;
@@ -42,7 +44,7 @@ export interface ReplyBoxProps {
 let lists = 0;
 
 /** A box a reply is written in, with emoji and files where the app offers them. */
-export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, focus, beside, quiet, emoji, onFile, spellcheck = false }: ReplyBoxProps) {
+export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, focus, beside, quiet, offers, triggers = ['@'], emoji, onFile, spellcheck = false }: ReplyBoxProps) {
   const [words, setWords] = useState('');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
     const to = standing.current;
     if (to === null || !box) return;
     standing.current = null;
-    box.focus({ preventScroll: true });
+    if (document.activeElement !== box) focusLater(() => area.current, { still: true });
     box.setSelectionRange(to, to);
   });
   // Where the caret is, or was as the box last had the keyboard: the box itself keeps it.
@@ -78,7 +80,8 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
 
   const items: readonly EmojiItem[] = emoji?.own ? [...emoji.own, ...EMOJI_SET] : EMOJI_SET;
   const colon = emoji ? colonTyping(words, caret) : null;
-  const offered = colon && colon.from !== letGo ? shortcodeFound(items, colon.typed) : [];
+  const asked = offers && !colon ? triggerAt(words, caret, triggers) : null;
+  const offered = colon && colon.from !== letGo ? shortcodeFound(items, colon.typed) : asked && asked.start !== letGo ? offers!(asked) : [];
   const chosen = Math.min(offerAt, Math.max(0, offered.length - 1));
 
   const write = (next: { text: string; caret: number }) => {
@@ -89,11 +92,15 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
     redraw((n) => n + 1);
   };
   const recent = (one: string) => emoji?.onRecent?.([one, ...(emoji.recent ?? []).filter((each) => each !== one)].slice(0, 24));
-  const takeOffered = (one: string) => {
-    if (!colon) return;
-    write(putEmoji(words, caret, colon.from, one));
-    recent(one);
+  const takeOffered = (one: (typeof offered)[number]) => {
+    if ('emoji' in one && colon) {
+      write(putEmoji(words, caret, colon.from, one.emoji));
+      recent(one.emoji);
+    } else if ('insert' in one && asked) {
+      write(completeWith(words, asked.start, caret, one.insert));
+    }
     setOfferAt(0);
+    setLetGo(null);
   };
   const putChosen = (one: string) => {
     const at = caretNow();
@@ -120,7 +127,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
         write(putWords(written.current, standing.current ?? caretNow(), answer.write));
       }
     }
-    area.current?.focus();
+    focusLater(() => area.current);
   };
 
   const send = async (event?: Event) => {
@@ -135,7 +142,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
   };
   const keys = (event: KeyboardEvent) => {
     event.stopPropagation();
-    // While emoji are offered: ↑ ↓ move, Enter or Tab take one, Esc lets them go.
+    // While names or emoji are offered: ↑ ↓ move, Enter or Tab take one, Esc lets them go.
     if (offered.length && !event.isComposing && event.target === area.current) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
@@ -143,11 +150,11 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
       }
       if ((event.key === 'Enter' && !event.ctrlKey && !event.metaKey) || event.key === 'Tab') {
         event.preventDefault();
-        return takeOffered(offered[chosen]!.emoji);
+        return takeOffered(offered[chosen]!);
       }
       if (event.key === 'Escape') {
         event.preventDefault();
-        return setLetGo(colon!.from);
+        return setLetGo(colon?.from ?? asked!.start);
       }
     }
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void send(event);
@@ -162,13 +169,22 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
     <form ref={held} class="mg-reply-box" onSubmit={send} onKeyDown={keys}>
       <div class="mg-reply-field" data-emoji={emoji ? '' : undefined}>
         {offered.length > 0 && (
-          <ul class="mg-composer-offers mg-composer-emoji-offers" id={listId} role="listbox" aria-label="Emoji">
+          <ul class={colon ? 'mg-composer-offers mg-composer-emoji-offers' : 'mg-composer-offers'} id={listId} role="listbox" aria-label={colon ? 'Emoji' : 'Offered'}>
             {offered.map((one, index) => (
-              <li key={one.emoji} id={`${listId}-${index}`} role="option" aria-selected={index === chosen} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setOfferAt(index)} onClick={() => takeOffered(one.emoji)}>
-                <span class="mg-composer-offer-face">
-                  <EmojiFace item={one} emoji={one.emoji} />
-                </span>
-                <span class="mg-composer-offer-label">:{shortcodeOf(one)}:</span>
+              <li key={'emoji' in one ? one.emoji : one.id} id={`${listId}-${index}`} role="option" aria-selected={index === chosen} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setOfferAt(index)} onClick={() => takeOffered(one)}>
+                {'emoji' in one ? (
+                  <>
+                    <span class="mg-composer-offer-face">
+                      <EmojiFace item={one} emoji={one.emoji} />
+                    </span>
+                    <span class="mg-composer-offer-label">:{shortcodeOf(one)}:</span>
+                  </>
+                ) : (
+                  <>
+                    <span class="mg-composer-offer-label">{one.label}</span>
+                    {one.hint && <span class="mg-composer-offer-hint">{one.hint}</span>}
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -181,7 +197,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
           placeholder={placeholder}
           rows={quiet ? 2 : 3}
           value={words}
-          aria-autocomplete={emoji ? 'list' : undefined}
+          aria-autocomplete={offers || emoji ? 'list' : undefined}
           aria-controls={offered.length ? listId : undefined}
           aria-activedescendant={offered.length ? `${listId}-${chosen}` : undefined}
           onInput={(event) => {
@@ -191,7 +207,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
             if (whole) return write({ text: box.value.slice(0, whole.from) + whole.emoji + box.value.slice(box.selectionStart), caret: whole.from + whole.emoji.length });
             setWords(box.value);
             caretFrom(box);
-            if (letGo !== null && !colonTyping(box.value, box.selectionStart)) setLetGo(null);
+            if (letGo !== null && !triggerAt(box.value, box.selectionStart, triggers) && !colonTyping(box.value, box.selectionStart)) setLetGo(null);
           }}
           onKeyUp={(event) => caretFrom(event.currentTarget)}
           onClick={(event) => caretFrom(event.currentTarget)}

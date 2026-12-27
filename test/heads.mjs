@@ -88,6 +88,21 @@ try {
   const wide = await actionsAt(0);
   said(narrow.under && narrow.start === 0 && !wide.under && wide.end === 0, `a narrow head's buttons go under its title at the line's start (${narrow.start} px in); with room, beside it at the right (${wide.end} px from the end)`);
 
+  const teeth = await page.locator('[aria-label="More for this page"]:visible svg path').first().evaluate((path) => {
+    // Count the separate arcs outside the root circle, walking the outline once.
+    const start = path.getPointAtLength(0);
+    let outside = Math.hypot(start.x - 12, start.y - 12) > 8;
+    let count = 0;
+    for (let i = 0; i < path.getTotalLength(); i += 0.2) {
+      const { x, y } = path.getPointAtLength(i);
+      const tip = Math.hypot(x - 12, y - 12) > 8;
+      if (tip && !outside) count++;
+      outside = tip;
+    }
+    return count;
+  });
+  said(teeth === 8, `the gear has eight teeth (${teeth})`);
+
   // Follow by the keys; the gear's menu by the keys.
   await page.focus(`${view} .mg-page-actions .mg-icon-worded`);
   await page.keyboard.press('Enter');
@@ -131,6 +146,18 @@ try {
   }, view);
   said(bar.tabs.join(',') === 'All,Cards,Due,Ask' && bar.icons === 4 && bar.chosen === '600' && bar.shared === 0, `the views as tabs (${bar.tabs.join(', ')}), each with its layout's icon, the one shown at ${bar.chosen}, no word of sharing`);
   said(bar.tools.join(',') === 'Filter,Sort,Search Inspections' && bar.primary && bar.search === 0, `the tools as icons (${bar.tools.join(', ')}) and New the primary button at the right, no search box or + Filter`);
+
+  const cardsTab = page.locator(`${view} .mg-viewtab`).nth(1);
+  const paint = () => cardsTab.evaluate(async (tab) => {
+    await Promise.all(tab.getAnimations().map((one) => one.finished.catch(() => {})));
+    return [getComputedStyle(tab).color, getComputedStyle(tab).backgroundColor, getComputedStyle(tab, '::before').backgroundColor];
+  });
+  const resting = await paint();
+  await cardsTab.hover();
+  const pointed = await paint();
+  said(pointed[0] !== resting[0] && pointed.slice(1).every((ink) => ink === 'rgba(0, 0, 0, 0)'), `a tab brightens only its words (${resting} to ${pointed})`);
+  const strip = await page.locator(`${view} .mg-viewtabs`).first().boundingBox();
+  await pictures.look(page, 'view-pointed', { clip: strip });
 
   // + adds a view of a layout chosen from its menu; a view's layout from its tab's menu.
   await page.locator(`${view} .mg-viewtabs-add`).click();

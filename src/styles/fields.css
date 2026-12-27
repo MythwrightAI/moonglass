@@ -246,6 +246,13 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* A tag of words in its tone, as a pill is (gap 51): the same name the same colour everywhere; a person's stays plain. */
+.mg-tag[data-tone] {
+  border-color: color-mix(in srgb, var(--mg-tag) 46%, transparent);
+  background: color-mix(in srgb, var(--mg-tag) 18%, transparent);
+  color: var(--mg-text);
+}
+
 .mg-tag button {
   display: grid;
   place-items: center;

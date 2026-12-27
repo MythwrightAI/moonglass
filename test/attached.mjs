@@ -51,6 +51,33 @@ try {
   await page.keyboard.press('0');
   said(whole === '100%' && closer === '150%' && /^Fit/.test((await page.locator('.mg-viewer-zoom-said').textContent()) ?? ''), `1 shows it at 100%, + zooms in (${closer}), 0 fits it again`);
 
+  // The zoom's buttons by the pointer: a press on + or − is the button's, never taken by the picture's drag.
+  const said0 = await page.locator('.mg-viewer-zoom-said').textContent();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const pressedIn = await page.locator('.mg-viewer-zoom-said').textContent();
+  await page.getByRole('button', { name: 'Zoom out' }).click();
+  const pressedOut = await page.locator('.mg-viewer-zoom-said').textContent();
+  said(/^Fit/.test(said0 ?? '') && !/^Fit/.test(pressedIn ?? '') && pressedOut !== pressedIn, `+ and − pressed zoom the picture (${said0} → ${pressedIn} → ${pressedOut})`);
+  // Ctrl and the wheel zoom; zoomed past its box, the picture's top left can be scrolled to.
+  await page.keyboard.press('0');
+  const box = await page.locator('.mg-viewer-picture').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.down('Control');
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -100);
+  await page.keyboard.up('Control');
+  const wheeled = await page.locator('.mg-viewer-zoom-said').textContent();
+  const corner = await page.locator('.mg-viewer-picture').evaluate((element) => {
+    element.scrollLeft = 0;
+    element.scrollTop = 0;
+    const picture = element.querySelector('img').getBoundingClientRect();
+    const room = element.getBoundingClientRect();
+    return { left: picture.left - room.left, top: picture.top - room.top, wider: picture.width > room.width };
+  });
+  said(!/^Fit/.test(wheeled ?? '') && corner.wider && Math.abs(corner.left) < 1 && Math.abs(corner.top) < 1, `Ctrl and the wheel zoom in (${wheeled}), and scrolled to its start the picture's corner is in sight (${JSON.stringify(corner)})`);
+  await page.locator('.mg-viewer-picture').dblclick({ position: { x: 20, y: 20 } });
+  said(/^Fit/.test((await page.locator('.mg-viewer-zoom-said').textContent()) ?? ''), 'a double press fits a zoomed picture again');
+  await page.keyboard.press('0');
+
   // Next and Previous by the arrows, round the ends; a CSV as a table, text as it is.
   await page.locator('.mg-viewer').focus();
   await page.keyboard.press('ArrowRight');

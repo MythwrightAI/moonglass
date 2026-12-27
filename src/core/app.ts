@@ -379,6 +379,15 @@ export class MoonGlass {
   /** The split whose panel put away is shown over the middle just now, or none. */
   shownAway: string | null = null;
 
+  /** Tell views outside the workbench (the rail in particular) when a resize changes which panels are visible. */
+  setAway(away: ReadonlyMap<string, string>): void {
+    const closed = this.shownAway !== null && ![...away.values()].includes(this.shownAway);
+    if (!closed && away.size === this.away.size && [...away].every(([view, split]) => this.away.get(view) === split)) return;
+    this.away = away;
+    if (closed) this.shownAway = null;
+    this.tell();
+  }
+
   /** Shows a panel put away over the middle (and `view` in it), or none. */
   showAway(split: string | null, view?: string): void {
     this.shownAway = split;

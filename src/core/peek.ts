@@ -21,12 +21,12 @@ export interface Peek {
 /** The most steps a peek's trail keeps; the oldest are let go past it. */
 export const PEEK_MOST = 20;
 
-const widthToken = KIT_TOKENS.find((one) => one.id === 'peek-width') as NumberToken;
+export const peekWidthToken = KIT_TOKENS.find((one) => one.id === 'peek-width') as NumberToken;
 
 /** A width an opening says, held to the `peek-width` token's bounds and made whole; null where it is no number. */
 export function peekWidthWithin(width: number): number | null {
   if (!Number.isFinite(width)) return null;
-  return Math.round(Math.min(widthToken.most ?? Infinity, Math.max(widthToken.least ?? 0, width)));
+  return Math.round(Math.min(peekWidthToken.most ?? Infinity, Math.max(peekWidthToken.least ?? 0, width)));
 }
 
 /** The widths said for the addresses still in a trail, with one set or cleared for `address`; none where none is left. */
@@ -110,6 +110,24 @@ type Heard = (tab: string) => void;
 export class Peeks {
   private by = new Map<string, Peek>();
   private heard = new Set<Heard>();
+  private chosen: number | null = null;
+
+  /** The width a person dragged a peek to, for every peek alike, or null where nobody has. */
+  resized(): number | null {
+    return this.chosen;
+  }
+
+  /**
+   * Sets the width a person chose by dragging a peek's edge, within the `peek-width` token's bounds, for every peek
+   * alike and over what an opening said; null lets go of it. The app keeps it where it likes (`listen` hears it).
+   */
+  resize(width: number | null): void {
+    const next = width === null ? null : peekWidthWithin(width);
+    if (next === this.chosen) return;
+    this.chosen = next;
+    for (const tab of this.by.keys()) this.tell(tab);
+    if (this.by.size === 0) this.tell('');
+  }
 
   /** The peek of a tab, or null where it is shut. */
   of(tab: string): Peek | null {
@@ -121,9 +139,9 @@ export class Peeks {
     return peekShown(this.of(tab));
   }
 
-  /** The width the address a tab's peek shows was opened at, or null for the token's. */
+  /** The width a person dragged peeks to, else the one the address a tab's peek shows was opened at; null for the token's. */
   width(tab: string): number | null {
-    return peekWidth(this.of(tab));
+    return this.chosen ?? peekWidth(this.of(tab));
   }
 
   /**
