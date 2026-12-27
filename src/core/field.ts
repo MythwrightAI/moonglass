@@ -38,13 +38,13 @@ export function addMonths(day: Day, count: number): Day {
  * A month as the weeks a calendar draws it: rows of seven days, starting on `weekStart` (1 Monday, 0 Sunday), with the
  * days of the months either side that fill the first and last weeks.
  */
-export function monthGrid(year: number, month: number, weekStart = 1): Day[][] {
+export function monthGrid(year: number, month: number, weekStart = 1, minimumWeeks = 0): Day[][] {
   const first = dayOf(year, month, 1);
   const lead = (partsOf(first).weekday - weekStart + 7) % 7;
   const start = addDays(first, -lead);
   const days = partsOf(dayOf(year, month + 1, 0)).date;
   const weeks = Math.ceil((lead + days) / 7);
-  return Array.from({ length: weeks }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)));
+  return Array.from({ length: Math.max(weeks, minimumWeeks) }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)));
 }
 
 /**

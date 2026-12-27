@@ -27,21 +27,25 @@
 
 import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { ask } from '../core/cells.ts';
 import { readColour } from '../core/field.ts';
 import { fieldWrites, linesWrite } from '../core/layers.ts';
-import { DateField } from './fields.tsx';
+import { DateField, TagBox } from './fields.tsx';
 import { Swatch } from './swatch.tsx';
 import type { TagOption } from './tagselect.tsx';
 import { ChoiceTag, TagSelect } from './tagselect.tsx';
 
+/** A field written as words. Existing apps may extend it and read every value as a string. */
 export interface InspectField {
   id: string;
   label: string;
-  /** What it says now, as words. */
   value: string;
-  /** Words (the default), a choice of `options`, a colour with its swatch, a day (`2026-12-19`) with a calendar to choose from, or words of many lines, as tall as they are. */
   kind?: 'text' | 'choice' | 'colour' | 'date' | 'lines';
+  /** A day that cannot be cleared. */
+  required?: boolean;
+  /** Why a day cannot be chosen, or null where it can. */
+  unavailable?: (day: string) => string | null;
   options?: readonly TagOption[];
   /** Words offered as it is typed in (a datalist): the tokens of its type. */
   offers?: readonly string[];
@@ -60,6 +64,14 @@ export interface InspectField {
   fixed?: boolean;
 }
 
+// These controls give their whole value to their own callback.
+type Detail = Pick<InspectField, 'id' | 'label' | 'fixed' | 'note' | 'placeholder' | 'offers'> & (
+  | { kind: 'tags'; value: readonly string[]; onChange: (tags: string[]) => Answer | Promise<Answer> }
+  | { kind: 'switch'; value: boolean; onChange: (on: boolean) => Answer | Promise<Answer> }
+);
+
+type Entry = InspectField | Detail;
+
 /** A line of the app's words among the fields, in the faint ink: a node's kind and id under its Name (gap 120). */
 export interface InspectLine {
   id: string;
@@ -72,7 +84,7 @@ export interface InspectPart {
   /** In a details list, its title drawn over it with a line above (moonglass-245); left out, the title is only its name in the code. */
   headed?: boolean;
   /** Its fields, a pair as two side by side, and lines of words among them. */
-  fields: readonly (InspectField | readonly [InspectField, InspectField] | InspectLine)[];
+  fields: readonly (Entry | readonly [Entry, Entry] | InspectLine)[];
 }
 
 /** What a change is answered with: a sentence refusing it, or nothing. */
@@ -101,12 +113,60 @@ export interface InspectorProps {
 
 let made = 0;
 
-function Field({ field, writes, today, onChange, onReset, offersOf, details }: { field: InspectField; writes: boolean; today?: string; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean }) {
+type FieldProps = { field: Entry; /** What the whole list says now: another thing opened, or a value changed, makes it another. */ about: string; writes: boolean; today?: string; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean };
+
+function Field(props: FieldProps) {
+  const { field, writes, about } = props;
+  const [wrong, setWrong] = useState<string | null>(null);
+  const request = useRef(0);
+  // An answer belongs to what the list says as it is asked: another record may have this field with the same value. The app
+  // drawing the same again, to show that it is saving, takes nothing away.
+  useLayoutEffect(() => {
+    request.current++;
+    setWrong(null);
+  }, [about]);
+  if (field.kind !== 'tags' && field.kind !== 'switch') return <Words {...props} field={field} />;
+  const closed = !writes || field.fixed;
+  const answer = async (write: () => Answer | Promise<Answer>) => {
+    const turn = ++request.current;
+    const { why } = await ask(async () => (await write()) || undefined);
+    if (turn === request.current) setWrong(why ?? null);
+    return why;
+  };
+  return (
+    <div class="mg-inspect-field" data-field={field.id}>
+      <div class="mg-inspect-row" data-kind={field.kind} onKeyDown={(event) => event.stopPropagation()}>
+        <span class="mg-inspect-label">{field.label}</span>
+        <span class="mg-inspect-control">
+          {field.kind === 'switch' ? (
+            <button type="button" class="mg-prop-switch" role="switch" aria-label={field.label} aria-checked={field.value} disabled={closed} onClick={() => void answer(() => field.onChange(!field.value))}>
+              <span />
+            </button>
+          ) : closed ? (
+            field.value.length ? field.value.map(tag => <ChoiceTag key={tag} option={tag} />) : 'Empty'
+          ) : (
+            <TagBox label={field.label} tags={field.value} all={field.offers} placeholder={field.placeholder} onChange={(tags) => answer(() => field.onChange(tags))} />
+          )}
+        </span>
+      </div>
+      {wrong && <p class="mg-inspect-wrong" role="alert">{wrong}</p>}
+      {!wrong && field.note && <p class="mg-inspect-note">{field.note}</p>}
+    </div>
+  );
+}
+
+function Words({ field, writes, today, onChange, onReset, offersOf, details }: FieldProps & { field: InspectField }) {
+  const [revision, resetDay] = useState(0);
   const [text, setText] = useState(field.value);
   const lines = useTextChange<HTMLTextAreaElement>(text);
   const holder = useRef<HTMLSpanElement>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const shown = useRef(field.value);
+  const keepFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (keepFocus.current) holder.current?.querySelector('input')?.focus();
+    keepFocus.current = false;
+  }, [revision]);
   // What the app says it is now, written in only as it changes: never over what is being typed on a first draw.
   useEffect(() => {
     if (shown.current === field.value) return;
@@ -122,6 +182,10 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
     // Taken, what was written is what it says: the app's value coming back a frame later does not write over keys
     // typed meanwhile.
     if (!refused) shown.current = next;
+    if (refused && field.kind === 'date') {
+      keepFocus.current = !!holder.current?.contains(document.activeElement);
+      resetDay(n => n + 1);
+    }
     setWrong(refused);
   };
   const box = (one: InspectField, own: boolean) => {
@@ -215,7 +279,7 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
           )}
           {day ? (
             <span class="mg-inspect-day" onKeyDown={(event) => event.stopPropagation()}>
-              <DateField id={dayId.current} label={field.label} value={field.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
+              <DateField key={revision} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={field.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
             </span>
           ) : (
             box(field, true)
@@ -244,7 +308,7 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
 }
 
 /**
- * The inspector of what is chosen: its title, the app's lines, and its parts of fields.
+ * The inspector of what is chosen: its title, the app's lines, and its parts of fields, including tags, switches and dates.
  * @panel
  * @also properties, selected thing, details, side panel of a design tool
  */
@@ -254,10 +318,11 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
   const lists = new Map<string, string>();
   for (const part of parts)
     for (const one of part.fields.flat())
-      if ('label' in one && one.offers?.length) {
+      if ('label' in one && one.kind !== 'tags' && one.offers?.length) {
         const key = one.offers.join('\u0000');
         if (!lists.has(key)) lists.set(key, `${own.current}-${lists.size}`);
       }
+  const about = JSON.stringify(parts.flatMap((part) => part.fields.flat().map((one) => ('label' in one ? [one.id, one.value] : one.id))));
   const offersOf = (one: InspectField) => (one.offers?.length ? lists.get(one.offers.join('\u0000')) : undefined);
   return (
     <section class="mg-inspector" data-look={details ? 'details' : undefined} aria-label={details ? 'Details' : 'Inspector'}>
@@ -287,11 +352,11 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
                   {one.line}
                 </p>
               ) : 'id' in one ? (
-                <Field key={one.id} field={one} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+                <Field key={one.id} field={one} about={about} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
               ) : (
                 <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">
                   {one.map((each) => (
-                    <Field key={each.id} field={each} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+                    <Field key={each.id} field={each} about={about} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
                   ))}
                 </div>
               ),

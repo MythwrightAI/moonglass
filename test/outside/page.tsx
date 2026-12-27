@@ -39,3 +39,11 @@ export function client(inbox: InboxSource) {
     </div>
   );
 }
+
+// An existing app extends its text fields and reads their values without narrowing the kind.
+import type { InspectField, InspectPart } from '../../src/preact/index.ts';
+interface StockField extends InspectField { column: number }
+const stock: StockField = { id: 'count', label: 'Count', value: '12', column: 2 };
+const values = (fields: InspectField[]): string[] => fields.map(field => field.value);
+const mixed: InspectPart = { fields: [stock, { kind: 'tags', id: 'tags', label: 'Tags', value: values([stock]), onChange: tags => { tags.join(); } }] };
+void mixed;

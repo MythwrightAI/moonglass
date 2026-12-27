@@ -1163,7 +1163,12 @@ outlines, from the palette.
 - `openRow="order-1002"` is the row open beside it, by its `rowKey` (moonglass-226): on grey for as long as you say so, wherever the table is
   sorted to. Null for none.
 - `{ id: 'due', label: 'Due', value: '2026-12-19', kind: 'date' }` is a day, typed or chosen in a month. `onChange` is given `2026-12-19`, or
-  nothing for none. Hand the inspector the reader's `today`.
+  an empty string for none. Hand the inspector the reader’s `today`. The same `required` and `unavailable` options apply as in DateField.
+- `{ id: "tags", label: "Tags", kind: "tags", value: tags, offers: ["Front", "Rear"], onChange: setTags }` offers names and accepts new ones.
+- `{ id: "ready", label: "Ready", kind: "switch", value: ready, onChange: setReady }` turns a boolean on or off.
+  Use `InspectPart["fields"]` for mixed lists. `InspectField` still describes fields written as strings.
+  These two callbacks receive the whole string array or boolean. Return a sentence to refuse, immediately or by promise.
+  Keep the old value on refusal. The inspector’s own callback still receives strings.
 - `{ title: 'Who it is', headed: true, fields }` has its title over it with a line above (moonglass-245); a part that does not say so has
   none, its title only its name.
 - `{ id: 'instructions', label: 'Instructions', value: text, kind: 'lines' }` is a text of many lines, whole and as tall as its words
@@ -1443,6 +1448,8 @@ const source: BoardSource = {
 - `DateField`: typed as `2026-12-13`, `13/12/2026` or `today`, read as it is left or on Enter, what cannot be read said
   through `onProblem`; Alt+↓ or its button opens a calendar on the day: ← → a day, ↑ ↓ a week, PageUp and PageDown a
   month (Shift a year), Home and End the week's ends, Enter chooses, Esc gives the keyboard back.
+  Tab cycles through Today, Clear, the month and year buttons and the days. Clear sends `null`. Set `required` to omit it
+  and reject erasing a day. An initially empty field stays quiet. `unavailable(day)` returns a reason to show inside the calendar or null. A date with a time keeps it when choosing a day.
 - `ColourField`: hex typed, or its picker (the swatch, or Alt+↓): a square of saturation and value moved by the pointer
   or the arrows (Shift a tenth), a hue slider, swatches.
 - Every popup opens below its field by presence, kept inside the window, and closes on a press outside; Esc in it

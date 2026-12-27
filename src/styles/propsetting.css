@@ -31,7 +31,7 @@
   flex: none;
 }
 
-.mg-props[data-look='setting'] .mg-prop-switch {
+:is(.mg-props[data-look='setting'], .mg-inspect-row[data-kind='switch']) .mg-prop-switch {
   flex: none;
   width: 30px;
   height: calc(18px * var(--mg-tall));
@@ -40,18 +40,18 @@
   transition: background var(--mg-fast) var(--mg-ease);
 }
 
-.mg-props[data-look='setting'] .mg-prop-switch span {
+:is(.mg-props[data-look='setting'], .mg-inspect-row[data-kind='switch']) .mg-prop-switch span {
   width: 14px;
   height: 14px;
   background: var(--mg-text);
 }
 
-.mg-props[data-look='setting'] .mg-prop-switch[aria-checked='true'] {
+:is(.mg-props[data-look='setting'], .mg-inspect-row[data-kind='switch']) .mg-prop-switch[aria-checked='true'] {
   background: var(--mg-text);
   box-shadow: none;
 }
 
-.mg-props[data-look='setting'] .mg-prop-switch[aria-checked='true'] span {
+:is(.mg-props[data-look='setting'], .mg-inspect-row[data-kind='switch']) .mg-prop-switch[aria-checked='true'] span {
   background: var(--mg-bg);
   transform: translateX(12px);
 }

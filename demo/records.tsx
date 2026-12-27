@@ -4,15 +4,18 @@
 
 import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import type { Row, TableSource } from '../src/core/windowed.ts';
-import type { InspectField } from '../src/preact/index.ts';
+import type { TableSource } from '../src/core/windowed.ts';
+import type { InspectField, InspectPart } from '../src/preact/index.ts';
 import { Inspector, TableView } from '../src/preact/index.ts';
 
-interface Part extends Row {
+interface Part {
   name: string;
   station: string;
   count: number;
   state: string;
+  tags?: string[];
+  inspected?: boolean;
+  review?: string;
   notes: string;
   made: string;
   by: string;
@@ -39,26 +42,33 @@ function Records({ app }: { app: MoonGlass }) {
         { id: 'state', name: 'State', width: 120 },
       ],
       count: () => parts.length,
-      read: (from, to) => parts.slice(from, to),
+      read: (from, to) => parts.slice(from, to).map(({ name, station, count, state }) => ({ name, station, count, state })),
     }),
     [parts],
   );
   const shown = open === null ? null : parts[open];
-  const write = (id: string, value: string): string | null => {
+  const write = (id: string, value: string | string[] | boolean): string | null => {
     if (open === null) return null;
-    if (id === 'count' && !/^\d+$/.test(value.trim())) return 'A count is a whole number, as 12.';
-    if (id === 'name' && !value.trim()) return 'A part needs a name.';
+    if (Array.isArray(value) && value.length > 3) return 'Choose up to three tags.';
+    if (id === 'inspected' && value && shown?.state === 'Low' && !shown.tags?.length) return 'Tag low stock before inspecting it.';
+    if (id === 'review' && typeof value === 'string' && value > '2026-12-31T23:59:59Z') return 'Choose a day in 2026 or earlier.';
+    if (typeof value === 'string' && id === 'count' && !/^\d+$/.test(value.trim())) return 'A count is a whole number, as 12.';
+    if (typeof value === 'string' && id === 'name' && !value.trim()) return 'A part needs a name.';
     setParts(parts.map((one, at) => (at === open ? { ...one, [id]: id === 'count' ? Number(value) : value, edited: '14 December 2026', editedBy: 'You' } : one)));
     app.toasts.add(`${parts[open]!.name}: ${id} written`);
     return null;
   };
-  const fields: InspectField[] = shown
+  const fields: InspectPart['fields'] = shown
     ? [
         { id: 'name', label: 'Part', value: shown.name },
         { id: 'station', label: 'Station', value: shown.station },
         { id: 'count', label: 'Count', value: String(shown.count) },
         { id: 'state', label: 'State', value: shown.state, kind: 'choice', options: STATES.map((value) => ({ value })) },
         { id: 'notes', label: 'Notes', value: shown.notes },
+        { id: 'tags', label: 'Tags', kind: 'tags', value: shown.tags ?? [], offers: ['Front', 'Rear'], onChange: tags => write('tags', tags) },
+        { id: 'inspected', label: 'Inspected', kind: 'switch', value: shown.inspected ?? false, onChange: on => write('inspected', on) },
+        { id: 'review', label: 'Review', kind: 'date', value: shown.review ?? '2026-12-10T09:30:00Z', required: open === 1,
+          unavailable: day => open === 1 && day === '2026-12-14' ? 'The workshop is closed that day.' : null },
       ]
     : [];
   const stamps: InspectField[] = shown
@@ -78,7 +88,7 @@ function Records({ app }: { app: MoonGlass }) {
         {shown ? (
           <>
             <h2 class="demo-records-title">{shown.name}</h2>
-            <Inspector look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: stamps }]} onChange={write} />
+            <Inspector today="2026-12-14" look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: stamps }]} onChange={write} />
           </>
         ) : (
           <p class="demo-records-none">Open a part to see its details.</p>

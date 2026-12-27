@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.377.0 (2026-12-27)
+
+- Details can edit tags and switches. Calendars add year buttons, Today and Clear, keep the time when a day changes,
+  and omit Clear for a required day (moonglass-309).
+
 ## 0.376.0 (2026-12-27)
 
 - Group headings can fold rows, show choice tags and stay in sight while scrolling sideways. Checked rows and totals still cover the full view.

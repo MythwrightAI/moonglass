@@ -1,0 +1,12 @@
+{
+  "version": "0.377.0",
+  "changes": [
+    {
+      "id": "calendar-actions",
+      "kind": "choice",
+      "says": "DateField and date details now show six weeks, year buttons, Today and Clear. Tab cycles through the calendar. Changing a day keeps an existing time. Clear sends null to DateField and an empty string to Inspector. Details restore the old day on refusal. A TagBox whose onChange answers with a promise keeps the typed word in its box until the answer.",
+      "decide": "Set required on dates that cannot be cleared. Required fields start quietly when empty. Supply unavailable to explain days that cannot be chosen. Check calendar placement and the Tab order.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

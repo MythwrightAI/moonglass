@@ -92,7 +92,7 @@ try {
     const label = one.querySelector('.mg-inspect-label').getBoundingClientRect();
     const control = one.querySelector('.mg-inspect-control').getBoundingClientRect();
     const box = one.querySelector('.mg-inspect-control :is(input, select)');
-    return { id: one.dataset.field, label: { x: label.x, width: label.width, size: getComputedStyle(one.querySelector('.mg-inspect-label')).fontSize }, control: { x: control.x, y: control.y, height: control.height, bottom: control.bottom, size: getComputedStyle(one.querySelector('.mg-inspect-control')).fontSize }, border: box ? getComputedStyle(box).borderTopColor : null, fixed: !box && !one.querySelector('.mg-tagselect') };
+    return { id: one.dataset.field, label: { x: label.x, width: label.width, size: getComputedStyle(one.querySelector('.mg-inspect-label')).fontSize }, control: { x: control.x, y: control.y, height: control.height, bottom: control.bottom, size: getComputedStyle(one.querySelector('.mg-inspect-control')).fontSize }, border: box ? getComputedStyle(box).borderTopColor : null, fixed: !box && !one.querySelector('.mg-tagselect, [role=switch]') };
   }), details);
   const name = lines.find((one) => one.id === 'name');
   const station = lines.find((one) => one.id === 'station');
@@ -115,7 +115,7 @@ try {
     const part = [...document.querySelectorAll(`${details} .mg-inspect-part`)];
     const rows = [...document.querySelectorAll(`${details} .mg-inspect-field`)].flatMap((one) => {
       // A choice is a tag, its letters on a ground of their own: read from its box below, not from the picture.
-      if (one.querySelector('.mg-tagselect')) return [];
+      if (one.querySelector('.mg-tagselect, .mg-tagbox, [role=switch]')) return [];
       const label = one.querySelector('.mg-inspect-label').getBoundingClientRect();
       const read = one.querySelector('.mg-inspect-said');
       const range = document.createRange();
@@ -183,17 +183,189 @@ try {
   await toast('Door seal: state written');
   said(true, 'a choice written as it is chosen');
 
+  const tags = page.locator(`${details} .mg-tagbox-input`);
+  const toggle = page.locator(`${details} [role=switch]`);
+  const review = page.locator(`${details} .mg-datefield input`);
+  const calendar = page.locator(`${details} .mg-field-button`);
+  const grid = page.locator('.mg-calendar [data-at]');
+  const button = (name) => page.locator('.mg-calendar').getByRole('button', { name, exact: true });
+  const key = (name) => page.keyboard.press(name);
+  const failure = page.locator(`${details} [role=alert]`);
+  said(await tags.count() === 1 && await toggle.count() === 1 && await review.count() === 1, 'the record offers tags, a switch and a calendar');
+  page.setDefaultTimeout(4000);
+  await tags.click();
+  await page.getByRole('option', { name: 'Front', exact: true }).click();
+  await key('ArrowDown');
+  await key('Enter');
+  await tags.fill('Spare');
+  await key('Enter');
+  const chosen = page.locator(`${details} .mg-tag`);
+  said((await chosen.allTextContents()).join() === 'Front,Rear,Spare', 'two offers and a new tag are kept together');
+  await tags.fill('Extra');
+  await key('Enter');
+  await failure.waitFor();
+  said(await chosen.count() === 3 && (await failure.innerText()).includes('three'), 'the app refuses a fourth tag');
+  await tags.fill('');
+  await key('Backspace');
+  await page.getByRole('button', { name: 'Remove Rear', exact: true }).click();
+  said(await chosen.count() === 1, 'Backspace and Remove each take one tag off');
+  await key('Escape');
+  await toggle.click();
+  const track = await toggle.boundingBox();
+  const knob = await toggle.locator('span').boundingBox();
+  said(await toggle.isChecked() && track.width === 30 && track.height === 18 && knob.width === 14, 'a press turns the 30 by 18 switch with a 14 px knob');
+  await toggle.press('Space');
+  said(!(await toggle.isChecked()), 'Space turns it back');
+  await calendar.click();
+  await grid.waitFor();
+  const days = page.locator('.mg-calendar-day');
+  await page.waitForSelector('.mg-calendar[data-presence=shown]');
+  const first = await days.first().boundingBox();
+  const second = await days.nth(1).boundingBox();
+  said(await days.count() === 42 && near(first.height, 30) && near(second.x - first.x - first.width, 2) && near((await page.locator('.mg-calendar').boundingBox()).width, 268) && near((await button('Today').boundingBox()).height, 26), 'six weeks of 30 px days with 2 px gaps and a 26 px foot fit in 268 px');
+  const selected = await measure('.mg-calendar-day[aria-selected=true]', 'background-color', 'font-weight');
+  const ring = await measure('.mg-calendar-day[data-today]', 'box-shadow');
+  said(selected['background-color'] === 'rgb(38, 38, 38)' && selected['font-weight'] === '650' && ring['box-shadow'].includes('1px'), 'the chosen day is grey at 650 and today has a ring');
+  await page.locator('.mg-calendar-day[aria-selected=true]').hover();
+  said((await measure('.mg-calendar-day[aria-selected=true]', 'background-color'))['background-color'] === selected['background-color'], 'the chosen day keeps its ground as it is pointed at');
+  await button('Previous year').click();
+  await key('Enter');
+  said(await review.inputValue() === '2025-12-10T09:30:00Z', 'choosing a year back keeps the time');
+  await review.press('Alt+ArrowDown');
+  await grid.waitFor();
+  await key('Shift+PageDown');
+  await key('ArrowRight');
+  await key('Enter');
+  said(await review.inputValue() === '2026-12-11T09:30:00Z', 'Shift and Page Down then Right land on the next day a year ahead');
+  await calendar.click();
+  await button('Today').click();
+  said(await review.inputValue() === '2026-12-14T09:30:00Z', 'Today keeps the time too');
+  await calendar.click();
+  await grid.waitFor();
+  for (const name of ['Today', 'Clear', 'Previous year']) {
+    await key('Tab');
+    said(await button(name).evaluate(one => one === document.activeElement), `Tab reaches ${name}`);
+  }
+  await key('Shift+Tab');
+  await key('Enter');
+  said(await review.inputValue() === '', 'Clear by keyboard leaves no day');
+  await review.fill('2026-12-10');
+  await review.press('Enter');
+  await calendar.click();
+  await button('Next year').click();
+  await key('Enter');
+  await failure.waitFor();
+  said(await review.inputValue() === '2026-12-10' && (await failure.innerText()).includes('2026'), 'a refused day returns to the last accepted day');
+
   // A row opened by the keys.
   await page.click(`${view} .mg-row:nth-child(2 of .mg-row) .mg-cell:nth-child(3)`);
   await page.keyboard.press('Enter');
   await page.waitForFunction((view) => document.querySelector(`${view} .demo-records-title`)?.textContent === 'Wiper arm', view);
   said(true, 'Enter on a row opens it');
+  await toggle.press('Space');
+  await failure.waitFor();
+  said(!(await toggle.isChecked()) && (await failure.innerText()).includes('stock'), 'a refused switch stays off');
+  await calendar.click();
+  await grid.waitFor();
+  said(await button('Clear').count() === 0 && await button('Today').isDisabled() && (await button('Today').getAttribute('aria-disabled')) === 'true', 'a required day has no Clear and Today explains why it is unavailable');
+  await page.setViewportSize({ width: 390, height: 844 });
+  said(near((await days.first().boundingBox()).height, 40), 'days are 40 px tall at phone width');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await key('Escape');
+  await review.fill('');
+  await review.press('Enter');
+  said(await review.evaluate(one => one.getAttribute('aria-required') === 'true' && !one.required) && (await failure.last().innerText()).includes('day'), 'a required day says why it cannot be erased');
 
   await page.click(`${view} .mg-row:nth-child(1 of .mg-row) .mg-cell:nth-child(3)`);
   await page.keyboard.press('Enter');
   await page.waitForFunction((view) => document.querySelector(`${view} .demo-records-title`)?.textContent === 'Door seal', view);
   await page.hover(`${view} .mg-row:nth-child(3 of .mg-row) .mg-cell:nth-child(3)`);
   await pictures.look(page, 'record-details', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // A form that starts empty and an app that answers later or changes a value from outside.
+  await page.evaluate(() => {
+    const { preact, hooks, jsx: { jsx: h }, kit } = window.moonglassParts;
+    const root = document.body.appendChild(document.createElement('div'));
+    root.id = 'review-fields';
+    root.style.cssText = 'position:fixed;left:50px;top:60px;width:400px;padding:16px;background:var(--mg-panel-solid);z-index:500';
+    function Example() {
+      const [problem, report] = hooks.useState(null);
+      const [changed, change] = hooks.useState(false);
+      const [, draw] = hooks.useState(0);
+      window.drawAgain = () => draw((n) => n + 1);
+      window.replaceDetailValues = () => change(true);
+      const fields = [
+        { id: 'batch', label: 'Batch', kind: 'tags', value: changed ? ['New'] : [], onChange: () => new Promise(resolve => { window.answerTags = resolve; }) },
+        { id: 'ready', label: 'Ready', kind: 'switch', value: changed, onChange: () => { throw new Error('Check the batch first.'); } },
+      ];
+      return h('div', { children: [
+        h(kit.Field, { label: 'Visit', required: true, problem, children: h(kit.DateField, {
+          label: 'Visit', today: '2026-12-14', value: null, onProblem: report, onChange: () => { window.visitChosen = true; },
+          unavailable: day => day === '2026-12-14' ? 'Closed for repairs.' : null,
+        }) }),
+        h(kit.Inspector, { look: 'details', parts: [{ fields }], onChange: () => {} }),
+      ] });
+    }
+    preact.render(h(Example, {}), root);
+  });
+  const example = page.locator('#review-fields');
+  const visit = example.locator('.mg-datefield input');
+  const popup = example.locator('.mg-calendar[data-presence=shown]');
+  const openVisit = async () => {
+    await visit.press('Alt+ArrowDown');
+    await popup.waitFor();
+  };
+  await visit.press('Tab');
+  said(await example.locator('[role=alert]').count() === 0, 'Tab leaves an untouched required day silent');
+  await openVisit();
+  await key('Tab');
+  const today = popup.getByRole('button', { name: 'Today' });
+  const hasTip = async (text) => page.locator('.mg-tip[data-presence=shown]').filter({ hasText: text }).waitFor({ timeout: 1800 }).then(() => true, () => false);
+  said(await today.evaluate(one => one === document.activeElement) && await hasTip('Closed for repairs.'), 'Tab reaches unavailable Today and shows its reason in a tip');
+  await key('Enter');
+  said(await popup.locator('[role=alert]').count() === 1, 'Enter on unavailable Today explains why inside the calendar');
+  await key('Escape');
+  await openVisit();
+  const closedDay = popup.locator('[aria-label="2026-12-14"]');
+  await closedDay.hover();
+  said(await hasTip('Closed for repairs.'), 'a closed day has its reason in a tip');
+  // aria-disabled still permits a press to explain the refusal.
+  await closedDay.click({ force: true });
+  said((await popup.locator('[role=alert]').allTextContents()).join() === 'Closed for repairs.', 'a closed day explains why above the calendar foot');
+  await key('Escape');
+  await openVisit();
+  for (let i = 0; i < 4; i++) await key('Shift+Tab');
+  said(await hasTip('Previous year') && await page.locator('.mg-tip kbd').innerText() === 'Shift+PageUp', 'the year tip shows its shortcut');
+  for (let i = 0; i < 3 && await popup.count(); i++) await key('Enter');
+  said(await popup.locator('[aria-label="Previous year"]:focus').count() === 1 && await popup.locator('[aria-label="December 2023"]').count() === 1 && !(await page.evaluate(() => window.visitChosen)), 'three presses on Previous year leave the keyboard there, three years back with no day chosen');
+  await key('Escape');
+  const batch = example.locator('.mg-tagbox-input');
+  await batch.fill('First');
+  await batch.press('Enter');
+  said(await batch.inputValue() === 'First', 'a tag waits in its box for an answer');
+  // An app that shows it is saving draws the same again, before the answer and after it.
+  await page.evaluate(() => window.drawAgain());
+  await viewOpened(page);
+  await page.evaluate(() => window.answerTags('Choose another batch.'));
+  await example.getByText('Choose another batch.').waitFor();
+  await page.evaluate(() => window.drawAgain());
+  await viewOpened(page);
+  said(await example.getByText('Choose another batch.').count() === 1, 'a refusal stays while the app only draws the same again');
+  said(await batch.inputValue() === 'First', 'a refusal that comes later keeps the tag typed');
+  await batch.press('Enter');
+  await batch.fill('Second');
+  await page.evaluate(() => window.answerTags(null));
+  await example.getByText('Choose another batch.').waitFor({ state: 'detached' });
+  said(await batch.inputValue() === 'Second', 'an earlier acceptance leaves a newer draft alone');
+  await batch.press('Enter');
+  await page.evaluate(() => window.answerTags('Choose another batch.'));
+  await example.getByText('Choose another batch.').waitFor();
+  await example.locator('[role=switch]').click();
+  await example.getByText('Check the batch first.').waitFor();
+  said(await example.getByText('Check the batch first.').count() === 1, 'a thrown switch refusal appears under its field');
+  await page.evaluate(() => window.replaceDetailValues());
+  await example.locator('[aria-checked=true]').waitFor();
+  said(await example.locator('.mg-inspect-wrong').count() === 0, 'replacing the values clears the old refusals');
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

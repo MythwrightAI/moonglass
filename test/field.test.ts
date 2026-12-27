@@ -76,3 +76,8 @@ test('a colour is written back as it came: solid with no alpha added, see-throug
   assert.equal(colourWritten(seen.rgb, seen.a, seen.written), '#1e90ff80');
   assert.equal(alphaKept(0.5), 128 / 255);
 });
+
+test('a picker can keep six weeks without lengthening other month grids', () => {
+  assert.equal(monthGrid(2026, 12, 1, 6).at(-1)!.at(-1), '2027-01-10');
+  assert.equal(monthGrid(2021, 2, 1, 6).length, 6);
+});

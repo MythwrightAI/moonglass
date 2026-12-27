@@ -277,3 +277,24 @@
     visibility: visible;
   }
 }
+
+.mg-inspector[data-look='details'] .mg-inspect-row[data-kind='switch'] > * {
+  align-self: center;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-row[data-kind] .mg-inspect-control {
+  margin-left: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.mg-inspector .mg-inspect-row .mg-tagbox {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}

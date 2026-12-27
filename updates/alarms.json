@@ -1,6 +1,9 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/field#monthGrid.minimumWeeks": "as before",
+    "src/preact/fields#DateField.required": "as before",
+    "src/preact/fields#DateField.unavailable": "as before",
     "src/core/views#viewedRows.folding": "as before",
     "src/core/views#viewedSource.folding": "as before",
     "src/preact/tablelook#TableProps.description": "as before",
@@ -161,6 +164,8 @@
     "src/preact/head#IconButtonProps.on": "as before",
     "src/preact/head#IconButtonProps.open": "as before",
     "src/preact/inbox#InboxProps.acts": "an-inbox-line-has-two-buttons",
+    "src/preact/inspector#InspectField.required": "as before",
+    "src/preact/inspector#InspectField.unavailable": "as before",
     "src/preact/inspector#InspectPart.headed": "as before",
     "src/preact/inspector#InspectorProps.today": "as before",
     "src/preact/looks#KeptWords.listen": "appearance-in-other-windows",

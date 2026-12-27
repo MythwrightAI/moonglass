@@ -10,6 +10,7 @@ import { useTextChange } from './textchange.ts';
 import type { ComponentChildren, VNode } from 'preact';
 import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { tooltip } from '../core/tooltip.ts';
 import { toneOf } from '../core/tone.ts';
 import type { TagFace } from '../core/cardtag.ts';
 import { faceNamed, offeredFaces } from '../core/cardtag.ts';
@@ -331,7 +332,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
  * takes. Words typed that name none are handed over as they are, for the app to make one of.
  * @also labels, keywords, chips, recipients, parent and children, linked cards, subtasks
  */
-export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, face, onOpen, most, onTyped, ...rest }: { tags: readonly string[]; /** Told the tags there are now; a sentence answered refuses one typed or chosen, and its words stay (said in the `Field`'s `problem`). */ onChange: (tags: string[]) => string | null | void; /** Told what stands typed and is no tag yet, so that it is not lost when a form is sent; null where nothing does. */ onTyped?: (typed: TypedWords | null) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string; face?: (tag: string) => TagFace | null | undefined; onOpen?: (tag: string) => void; most?: number }) {
+export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, face, onOpen, most, onTyped, ...rest }: { tags: readonly string[]; /** Told the tags there are now; a sentence answered refuses one typed or chosen, and its words stay (said in the `Field`'s `problem`). */ onChange: (tags: string[]) => string | null | void | Promise<string | null | void>; /** Told what stands typed and is no tag yet, so that it is not lost when a form is sent; null where nothing does. */ onTyped?: (typed: TypedWords | null) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string; face?: (tag: string) => TagFace | null | undefined; onOpen?: (tag: string) => void; most?: number }) {
   const [words, setWords] = useState('');
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
@@ -345,25 +346,27 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   const kept = (count: number) => void (most !== undefined && count >= most && focusLater(() => [...(box.current?.querySelectorAll<HTMLElement>('.mg-card-tag-off, .mg-tag button') ?? [])].at(-1)));
   const listId = `${id ?? label}-offers`;
   /** The tags as they would be with one more: kept by the app, or why not. */
-  const ask = (next: readonly string[]): string | null => {
-    if (next.length === tags.length) return null;
-    const answer = onChange([...next]);
-    if (typeof answer === 'string' && answer) return answer;
+  const ask = async (next: readonly string[], after = '') => {
+    const result = next.length === tags.length ? null : onChange([...next]);
+    const answer = result instanceof Promise ? await result : result;
+    if (answer) return answer;
+    // An answer that came later must not erase the next word being typed.
+    if (input.current?.value === words) {
+      setWords(after);
+      setAt(-1);
+    }
     kept(next.length);
     return null;
   };
   const add = (tag: string) => {
     const next = tagKey(tags, tag, 'Enter');
-    if (next && ask(next.tags)) return;
-    setWords('');
-    setAt(-1);
+    if (next) void ask(next.tags);
   };
   /** What stands typed as Enter reads it: a title typed whole is the thing it names. */
   const meant = () => (faceOf && faceNamed(all, words, faceOf)) || words;
   useTyped(words, onTyped, async () => {
     const next = tagKey(tags, meant(), 'Enter');
-    const refused = next && ask(next.tags);
-    if (!refused) (setWords(''), setAt(-1));
+    const refused = next && await ask(next.tags);
     return { tags: [...(refused || !next ? tags : next.tags)], refused: refused || null };
   });
   const onKeyDown = (event: KeyboardEvent) => {
@@ -378,9 +381,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
     const next = tagKey(tags, event.key === 'Enter' ? meant() : words, event.key);
     if (!next) return;
     event.preventDefault();
-    if (ask(next.tags)) return;
-    setWords(next.words);
-    setAt(-1);
+    void ask(next.tags, next.words);
   };
   const lines = offers.map((one, index) => (
     <li key={one} id={`${listId}-${index}`} class={faceOf ? 'mg-tagbox-face' : undefined} role="option" aria-selected={index === at} data-current={index === at || undefined} onPointerDown={(event) => event.preventDefault()} onPointerMove={people ? () => setAt(index) : undefined} onClick={() => add(one)}>
@@ -447,15 +448,30 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 /**
  * A date typed or chosen in a calendar below it. A date field: the date typed (2026-12-13, 13/12/2026, today) and
  * read as it is left or on Enter, or chosen in a calendar below it (Alt+↓ or the button): the arrows move a day or
- * a week, PageUp and PageDown a month, Enter chooses. What cannot be read is said through `onProblem`, for the
+ * a week, PageUp and PageDown a month (Shift a year), Enter chooses. Today and Clear are below the days. What cannot be read is said through `onProblem`, for the
  * field to show.
  * @also date picker, day, due date, range of time
  */
-export function DateField({ value, onChange, onProblem, label, today = new Date().toISOString().slice(0, 10), id, ...rest }: { value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
+export function DateField({ value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [words, setWords] = useState(value ?? '');
   const [open, setOpen] = useState(false);
   // The calendar opens at the day it says, or today where it says none that can be read.
-  const begins = value && 'day' in readDay(value, today) ? value : today;
+  const must = required ?? rest['aria-required'];
+  const time = value?.match(/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)$/)?.[1] ?? '';
+  const selected = time ? value!.slice(0, 10) : value;
+  const begins = selected && 'day' in readDay(selected, today) ? selected : today;
+  const why = unavailable?.(today);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const keepButton = useRef(false);
+  const move = (day: Day) => {
+    setRefusal(null);
+    setAt(day);
+  };
+  const turn = (event: MouseEvent, key: 'PageUp' | 'PageDown', year = false) => {
+    // Keyboard activation can repeat on the same button. A pointer turn resumes at the day.
+    keepButton.current = event.detail === 0;
+    move(dateStep(at, key, year)!);
+  };
   const [at, setAt] = useState<Day>(begins);
   const input = useRef<HTMLInputElement>(null);
   const holder = useRef<HTMLDivElement>(null);
@@ -469,52 +485,78 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
   // The keyboard on the day chosen, before the next key: at once where the calendar is drawn (a month moved under the
   // keyboard), else as it first opens.
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) return setRefusal(null);
+    if (keepButton.current) {
+      keepButton.current = false;
+      return;
+    }
     const now = grid.current?.querySelector<HTMLElement>('[data-at]');
     if (now) now.focus();
     else focusLater(() => grid.current?.querySelector<HTMLElement>('[data-at]'));
   }, [open, at]);
   const read = () => {
     if (words.trim() === (value ?? '').trim()) return onProblem?.(null);
+    if (must && !words.trim()) return onProblem?.('Choose a day.');
     if (words === told.current) return;
     told.current = words;
     if (!words.trim()) return (onProblem?.(null), onChange(null));
-    const got = readDay(words, today);
+    const got = readDay(time && words.endsWith(time) ? words.slice(0, -time.length) : words, today);
     if ('problem' in got) return onProblem?.(got.problem);
     onProblem?.(null);
-    told.current = got.day;
-    setWords(got.day);
-    onChange(got.day);
+    const reason = unavailable?.(got.day);
+    if (reason) return onProblem?.(reason);
+    told.current = got.day + time;
+    setWords(told.current);
+    onChange(told.current);
   };
-  const choose = (day: Day) => {
+  const choose = (day: Day | null) => {
+    const reason = day && unavailable?.(day);
+    if (reason) return setRefusal(reason);
+    const next = day ? day + time : null;
     onProblem?.(null);
-    told.current = day;
-    setWords(day);
-    onChange(day);
+    told.current = next ?? '';
+    setWords(next ?? '');
+    onChange(next);
     setOpen(false);
     input.current?.focus();
   };
   const { year, month } = partsOf(at);
+  const calendarKey = (event: KeyboardEvent) => {
+    if (!open) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      input.current?.focus();
+    }
+    if (event.key !== 'Tab') return;
+    const stops = holder.current!.querySelectorAll<HTMLButtonElement>('.mg-calendar button:not(:disabled):not([tabindex="-1"])');
+    const index = Array.from(stops).indexOf(event.target as HTMLButtonElement);
+    if (index < 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stops[(index + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus();
+  };
   const onGridKey = (event: KeyboardEvent) => {
     event.stopPropagation();
     const step = dateStep(at, event.key, event.shiftKey);
-    if (step) return (event.preventDefault(), setAt(step));
+    if (step) return (event.preventDefault(), move(step));
     if (event.key === 'Enter' || event.key === ' ') return (event.preventDefault(), choose(at));
-    if (event.key === 'Escape') return (event.preventDefault(), setOpen(false), input.current?.focus());
   };
   return (
-    <div ref={holder} class="mg-datefield">
+    <div ref={holder} class="mg-datefield" onKeyDownCapture={calendarKey}>
       <input
         spellcheck={false}
         ref={input}
         id={id}
         class="mg-input"
         value={words}
+        aria-required={must || undefined}
         placeholder="2026-12-13"
         aria-label={label}
         aria-describedby={rest['aria-describedby']}
         aria-invalid={rest['aria-invalid']}
-        onInput={(event) => setWords(event.currentTarget.value)}
+        onInput={(event) => ((told.current = null), setWords(event.currentTarget.value))}
         onBlur={read}
         onKeyDown={(event) => {
           if (event.key === 'Enter') (event.preventDefault(), read());
@@ -530,15 +572,17 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
       </button>
       <Popover open={open} anchor={() => holder.current} close={() => setOpen(false)} class="mg-calendar" label={`${label}: a calendar`}>
         <div class="mg-calendar-head">
-          <button type="button" aria-label="The month before" onClick={() => setAt(dateStep(at, 'PageUp')!)}>
+          <button type="button" aria-label="Previous year" {...tooltip('Previous year', 'Shift+PageUp')} onClick={(event) => turn(event, 'PageUp', true)}>«</button>
+          <button type="button" aria-label="The month before" onClick={(event) => turn(event, 'PageUp')}>
             ‹
           </button>
           <span aria-live="polite">
             {MONTHS[month - 1]} {year}
           </span>
-          <button type="button" aria-label="The month after" onClick={() => setAt(dateStep(at, 'PageDown')!)}>
+          <button type="button" aria-label="The month after" onClick={(event) => turn(event, 'PageDown')}>
             ›
           </button>
+          <button type="button" aria-label="Next year" {...tooltip('Next year', 'Shift+PageDown')} onClick={(event) => turn(event, 'PageDown', true)}>»</button>
         </div>
         <div ref={grid} class="mg-calendar-grid" role="grid" aria-label={`${MONTHS[month - 1]} ${year}`} onKeyDown={onGridKey}>
           <div role="row" class="mg-calendar-row">
@@ -548,27 +592,38 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
               </span>
             ))}
           </div>
-          {monthGrid(year, month).map((week) => (
+          {monthGrid(year, month, 1, 6).map((week) => (
             <div key={week[0]} role="row" class="mg-calendar-row">
-              {week.map((day) => (
-                <button
-                  key={day}
-                  type="button"
-                  role="gridcell"
-                  class="mg-calendar-day"
-                  tabIndex={day === at ? 0 : -1}
-                  data-at={day === at || undefined}
-                  data-outside={partsOf(day).month !== month || undefined}
-                  data-today={day === today || undefined}
-                  aria-selected={day === value}
-                  aria-label={day}
-                  onClick={() => choose(day)}
-                >
-                  {partsOf(day).date}
-                </button>
-              ))}
+              {week.map((day) => {
+                const reason = unavailable?.(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    role="gridcell"
+                    class="mg-calendar-day"
+                    tabIndex={day === at ? 0 : -1}
+                    data-at={day === at || undefined}
+                    data-outside={partsOf(day).month !== month || undefined}
+                    data-today={day === today || undefined}
+                    aria-selected={day === selected}
+                    aria-disabled={reason ? true : undefined}
+                    {...(reason && tooltip(reason))}
+                    aria-current={day === today ? 'date' : undefined}
+                    aria-label={day}
+                    onClick={() => choose(day)}
+                  >
+                    {partsOf(day).date}
+                  </button>
+                );
+              })}
             </div>
           ))}
+        </div>
+        {refusal && <p class="mg-field-problem" role="alert">{refusal}</p>}
+        <div class="mg-calendar-foot">
+          <button type="button" aria-disabled={why ? true : undefined} {...(why && tooltip(why))} aria-description={why ?? undefined} onClick={() => choose(today)}>Today</button>
+          {!must && <button type="button" onClick={() => choose(null)}>Clear</button>}
         </div>
       </Popover>
     </div>
