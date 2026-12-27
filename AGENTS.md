@@ -595,6 +595,8 @@ a backward selection, scrolling, room below, refused input, opening and reopenin
 let go by hand: letters kept on one line, many lines and a day in every order, refusals and throws, Esc, Enter and leaving,
 an undo still shown, a colour dragged; and the same in a title, an option's About, a day, a number, a written colour, tags,
 a list chosen in order and a table's cell, moonglass-383),
+`node test/lateanswer.mjs` (a cell's or a new row's save answered late: the keyboard left in the box gone to, outside the
+table or in a line under a row, the next cell chosen; the table's again where it had it still or nobody did; moonglass-388),
 `node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, its Remove plain at rest and in the error ink pointed at or with
@@ -720,7 +722,7 @@ scrolled, moved through by key, dragged and printed, a chosen card taller than i
 prose drawn as before, the ninth and further standing where the eighth does, ten messages of thousands of marks each under
 2,000 px at 600 px wide with nothing sideways and the last in sight after End; it needs `./build` and no server,
 `--shots <folder>` writes the list with and without the rules).
-All two hundred and forty-five use `src/check/browser.mjs`.
+All two hundred and forty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -745,7 +747,8 @@ never a deletion.
 - **A box that saves by itself takes nothing from what comes next** (moonglass-382, 383): it keeps what it sent with
   `useSentText` (the rule in `core/textchange.ts`), so that news of its own change leaves the letters typed since and a
   next choice is made from the last; a table's own keys wait while a cell is saved
-  (`useCellKeys`), and a box with something of its own for Esc to do keeps it from a dialog round it (`useKeptEsc`).
+  (`useCellKeys`), and once the answer comes the table takes the keyboard only where its `mayTake` says (moonglass-388);
+  a box with something of its own for Esc to do keeps it from a dialog round it (`useKeptEsc`).
 - **A box leaves function keys to the app** unless it answers them with `preventDefault()`.
   Every app has `not-typing`. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button.
   A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open.

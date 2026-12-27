@@ -30,7 +30,9 @@ export function CellEdit({ field, text, busy, onText, onKey, onLeave, tags = fal
   const { spellcheck = false } = field;
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
+    // Drawn anew while it is being saved, as where the row added is told before the answer: gone on to another box, the
+    // keyboard stays there (moonglass-388).
+    if (!el || (busy && document.activeElement !== document.body)) return;
     el.focus({ preventScroll: true });
     // The caret at the end of what is there, as a spreadsheet's F2 puts it.
     if (el instanceof HTMLInputElement && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length);
@@ -52,7 +54,7 @@ export function CellEdit({ field, text, busy, onText, onKey, onLeave, tags = fal
   };
   if (field.kind === 'choice' && tags) {
     const options = (field.options ?? []).map((one) => ({ value: one, tone: field.tones?.[one] }));
-    return <TagSelect class="mg-cell-input" label={field.name} value={text} options={options} onPick={onText} opened busy={busy} hold={(button) => void (box.current = button)} onKey={onKey} onPressed={onPressed} onBlur={common.onBlur} />;
+    return <TagSelect class="mg-cell-input" label={field.name} value={text} options={options} onPick={onText} opened={!busy} busy={busy} hold={(button) => void (box.current = button)} onKey={onKey} onPressed={onPressed} onBlur={common.onBlur} />;
   }
   if (field.kind === 'choice') {
     return (

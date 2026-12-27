@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.405.0 (2026-12-27)
+
+- A table no longer pulls the keyboard back when the answer to a saved cell or an added row comes late. Whoever has gone
+  on to another box, outside the table or one the app draws in it, stays there, and the next cell is chosen all the same.
+  A new row asked for while a cell was being saved is then chosen and not written in. Where the keyboard is still in the
+  table, or nowhere, it goes on as before. An app has nothing to change.
+
 ## 0.403.0 (2026-12-27)
 
 - What you type or choose in the other boxes that save by themselves now stays while the change before it is still being

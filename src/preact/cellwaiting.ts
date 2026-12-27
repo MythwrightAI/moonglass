@@ -85,6 +85,8 @@ export function useCellKeys(keys: CellKeys) {
   });
   return {
     onEditKey,
+    /** Whether the table may take the keyboard once an answer has come: where it has it still, or nobody does (moonglass-388). */
+    mayTake: () => own(document.activeElement) || document.activeElement === document.body,
     /** Holds the keys until the app has answered and `then` has done with the answer. */
     async hold<T>(asking: Promise<T>, then: (answer: T) => void): Promise<void> {
       const mine = (saving.current = {});

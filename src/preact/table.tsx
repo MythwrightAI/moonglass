@@ -412,14 +412,15 @@ export function TableView(props: TableViewProps) {
       }
       return;
     }
-    const moveOn = (row: number) => {
+    // `take` is asked before the editor goes: gone on to another box, the keyboard stays there (moonglass-388).
+    const moveOn = (row: number, take = true) => {
       setEditing(null);
       setSaid('');
       if (how === 'stay') return;
-      if (how === 'here') return focusTable();
+      if (how === 'here') return void (take && focusTable());
       const to = afterSave({ row, col: was.col }, how, total, fields.length);
       if (groups.move(to, row, how === 'left' ? 'table.prev' : 'table.next')) choose(to.row, to.col);
-      focusTable();
+      if (take) focusTable();
     };
     if (was.row === newRow) {
       const next = drafted(draft, field, read.value);
@@ -443,6 +444,7 @@ export function TableView(props: TableViewProps) {
           edit.current = was;
           return setSaid(answer.why!);
         }
+        const take = cellKeys.mayTake();
         setDraft(null);
         setEditing(null);
         setSaid('');
@@ -456,7 +458,7 @@ export function TableView(props: TableViewProps) {
           onNew.current = true;
           setCol(firstEditable(fields, adds) ?? 0);
         }
-        focusTable();
+        if (take) focusTable();
       });
     }
     if (sameCell(previous, read.value)) return moveOn(was.row);
@@ -465,7 +467,7 @@ export function TableView(props: TableViewProps) {
     setBusy(true);
     await cellKeys.hold(ask(() => source.change!(was.row, field.id, read.value)), (answer) => {
       setBusy(false);
-      if (answer.ok) return moveOn(was.row);
+      if (answer.ok) return moveOn(was.row, cellKeys.mayTake());
       edit.current = how === 'stay' ? null : was;
       if (how === 'stay') setEditing(null);
       setSaid(how === 'stay' ? `${answer.why} The cell was left as it was.` : answer.why!);
@@ -607,14 +609,15 @@ export function TableView(props: TableViewProps) {
     addRow();
   };
   // Asked for a new row, by the foot or by the app (moonglass-225): begun once what stands over it is known and nothing is
-  // being saved, so one asked for while the rows still come opens under them.
-  const [wanted, setWanted] = useState(false);
+  // being saved, so one asked for while the rows still come opens under them. `wanted` is what had the keyboard then.
+  const [wanted, setWanted] = useState<Element | null>(null);
   const addRow = (): boolean => {
     if (!source.add || shows.shows === 'failed' || firstEditable(fields) === null) return false;
     const now = edit.current;
     if (now && now.row === newRow) return (box.current?.querySelector<HTMLElement>('.mg-cell-input')?.focus(), true);
+    const from = document.activeElement ?? document.body;
     if (now) void save('stay');
-    setWanted(true);
+    setWanted(from);
     return true;
   };
   const adder = useRef(addRow);
@@ -623,14 +626,16 @@ export function TableView(props: TableViewProps) {
   useEffect(() => {
     if (!wanted || busy) return;
     // It could not be read, or the row asked for is the one being written: nothing is left to open later.
-    if (shows.shows === 'failed' || editing?.row === newRow) return setWanted(false);
+    if (shows.shows === 'failed' || editing?.row === newRow) return setWanted(null);
     if (editing || !known) return;
     if (!adds) return setFootAdding(true);
-    setWanted(false);
+    setWanted(null);
     // A cell just left that was refused still says why.
     const why = said;
-    const first = firstWritten(fields);
-    if (first === null) (choose(newRow, firstEditable(fields) ?? 0), focusTable());
+    // Gone on to another box since it was asked for: the row is chosen and not written in.
+    const take = cellKeys.mayTake() || document.activeElement === wanted;
+    const first = take ? firstWritten(fields) : null;
+    if (first === null) (choose(newRow, firstEditable(fields) ?? 0), take && focusTable());
     else begin(newRow, first);
     if (why) setSaid(why);
     // Scrolled away from, though it was chosen already.
