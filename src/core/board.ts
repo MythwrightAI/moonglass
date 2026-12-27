@@ -178,6 +178,26 @@ export function stacked(heights: readonly number[], gap = CARD_GAP): Stack {
   return { tops, heights: [...heights], height: at };
 }
 
+/**
+ * Whether a card as tall as its face got shorter by itself (a picture that fails, words taken away): at the same width.
+ * One that changed width with it may only have made room for its column's scroll bar.
+ */
+export function shrankAlone(was: { width: number; height: number } | undefined, now: { width: number; height: number }): boolean {
+  return was !== undefined && was.width === now.width && now.height < was.height;
+}
+
+/**
+ * Whether a column of cards as tall as their faces keeps its scroll bar (moonglass-381). The bar makes cards narrower,
+ * and a card with a picture shorter with it: they may fit with the bar and not without, so that deciding it at every
+ * draw goes round. A column too tall without the bar keeps it while `of` stays the same (its cards, the box's size, how
+ * often a card shrank by itself); only then is `tooTall` asked, which looks without the bar. Answers what the bar is
+ * kept for from now on, or null for no bar kept.
+ */
+export function keptBar(kept: string | null, of: string, tooTall: () => boolean): string | null {
+  if (kept === of) return kept;
+  return tooTall() ? of : null;
+}
+
 /** The cards in sight of a column scrolled to `top` and `height` tall, `over` more either way: from `first` to `last`. */
 export function inSight(stack: Stack, top: number, height: number, over = 4, gap = CARD_GAP): { first: number; last: number } {
   const count = stack.tops.length;

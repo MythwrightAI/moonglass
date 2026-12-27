@@ -5,7 +5,8 @@ import { ownPage } from './ownpage.mjs';
 
 const { said, end } = reporter();
 const address = await ownPage();
-const browser = await launch({ args: ['--js-flags=--max-old-space-size=384'] });
+// With scroll bars that take room, as a person's browser has them.
+const browser = await launch({ scrollbars: true, args: ['--js-flags=--max-old-space-size=384'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   const errors = [];
@@ -48,6 +49,24 @@ try {
         messages = [...messages, { ...rows.at(-1), id: 'latest', text: 'Latest', at: rows.at(-1).at + 1 }];
         update();
       };
+      // Cards with a picture 4 by 3: as tall as they are wide, so a scroll bar makes them shorter.
+      window.without = new Set();
+      if (fit === 'picture') Object.assign(props, { fit: 'face', face: card => jsx.jsx('div', { children: window.without.has(card.id)
+        ? card.title : [card.title, jsx.jsx('div', { style: { width: '100%', aspectRatio: '4 / 3', background: 'var(--mg-line)' } })] }) });
+      // A channel of one message with a picture, or a link card, wider than the list: each drawn counted.
+      if (fit === 'image' || fit === 'link') {
+        const picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"/>');
+        const text = fit === 'image' ? '![Plan](plan.png)' : '@[Prices](https://kestrel.example/prices)';
+        const one = [0, 1, 2].map(i => ({ ...rows[0], id: 'm' + i, at: rows[0].at + i * 1000, text }));
+        Object.assign(props, {
+          source: { messages: () => ++window.draws > 40 ? [] : one },
+          resolveImage: () => picture,
+          links: link => jsx.jsx(kit.LinkCard, { href: link.href, title: 'Kestrel Drives, prices for 2027', site: 'kestrel.example', picture }),
+        });
+        delete props.fit;
+      }
+      window.takePicture =id => { window.without.add(id); update(); };
+      window.dropCard = id => { rows.splice(rows.findIndex(row => row.id === id), 1); update(); };
       if (name === 'CodeView') props.look = 'page';
       preact.render(jsx.jsx(kit[name], props), host);
     };
@@ -152,11 +171,11 @@ try {
   }), 'Opening at the first unread message keeps its count in sight');
   // Count renders in the source. On a regression, release the cards after 40
   // so even a synchronous loop can report a failure without hanging this test.
-  for (const shape of ['374x0', '0x0', '374x50', 'shrink', 'pixel', 'face']) {
+  for (const shape of ['374x0', '0x0', '374x50', '0x600', '0x50', 'shrink', 'pixel', 'face']) {
     for (const action of ['idle', 'press', 'Tab']) {
       await mount('Board', 3, shape === 'face' ? 'face' : 'fixed');
-      const width = shape === '0x0' ? 0 : 374;
-      const height = shape.endsWith('x0') ? 0 : shape === '374x50' ? 50 : shape === 'face' ? 350 : 600;
+      const width = shape.startsWith('0x') ? 0 : 374;
+      const height = shape.endsWith('x0') ? 0 : shape.endsWith('x50') ? 50 : shape === 'face' ? 350 : 600;
       await resize(`width:${width}px;height:${height}px`);
       if (shape === 'pixel') await resize(`width:374px;height:${682 - await list.evaluate(el => el.clientHeight)}px`);
       if (action === 'press') {
@@ -190,6 +209,108 @@ try {
       const card = el.querySelector('.is-picked');
       return card && card.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1 && el.scrollTop > 0;
     }), 'A chosen face taller than the column can be read to its foot with the wheel');
+  }
+  // A column whose cards are too tall without its scroll bar and fit with it (moonglass-381).
+  const frames = n => page.evaluate(async n => { while (n--) await new Promise(requestAnimationFrame); }, n);
+  // A column that went round past 40 draws has been let go of by the source, and has no bar to read.
+  const column = async () => !await list.count() ? { bar: NaN, over: NaN } : list.evaluate(el => ({ bar: el.offsetWidth - el.clientWidth, over: el.scrollHeight - el.clientHeight,
+    stack: el.querySelector('.mg-board-space').offsetHeight, room: el.clientHeight,
+    padding: parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom) }));
+  // The two heights, read off the page, and the box's height that leaves the list's room between them.
+  const between = async () => {
+    await mount('Board', 3, 'picture');
+    await resize('width:374px;height:1000px');
+    await frames(10);
+    const wide = await column();
+    // A sheet of the check's own, which the board's own say over its bar does not undo.
+    const barred = await page.addStyleTag({ content: '#noheight .mg-board-cards { overflow-y: scroll !important }' });
+    await frames(10);
+    const narrow = await column();
+    await barred.evaluate(el => el.remove());
+    // Put up again, with nothing kept from the look at it with a bar.
+    await mount('Board', 3, 'picture');
+    await resize('width:374px;height:1000px');
+    await frames(10);
+    const [tall, short] = [wide.stack + wide.padding, narrow.stack + narrow.padding];
+    return { tall, short, height: await host.evaluate(el => el.clientHeight) - wide.room + Math.floor((tall + short) / 2) };
+  };
+  const draws = () => page.evaluate(() => window.draws);
+  const drawsOver = async n => {
+    const from = await draws();
+    await frames(n);
+    return await draws() - from;
+  };
+  const { tall: without, short: withBar, height } = await between();
+  said(without > withBar, `Three cards with pictures are ${without} px tall without the bar and ${withBar} px with it`);
+  for (const action of ['idle', 'press', 'Tab']) {
+    await between();
+    const from = await draws();
+    await resize(`width:374px;height:${height}px`);
+    if (action === 'press') {
+      await cards.first().dispatchEvent('pointerdown', { button: 0 });
+      await page.mouse.up();
+    } else if (action === 'Tab') {
+      await host.evaluate(el => { el.tabIndex = 0; el.focus(); });
+      await page.keyboard.press('Tab');
+    }
+    await frames(60);
+    const drawn = await draws() - from;
+    const after = await drawsOver(30);
+    const now = await column();
+    said(!after && drawn < 12 && now.bar > 0,
+      `pictures, ${action}: ${drawn} draws in the first 60 frames, ${after} in the next 30, a bar of ${now.bar} px`);
+  }
+  // Every height from where neither fits to where both do, one after another.
+  const restless = [];
+  await between();
+  for (let h = height - 20; h <= height + 20; h++) {
+    // A column that went round was let go of after 40 draws: put up again.
+    await page.evaluate(() => { window.draws = 0; });
+    if (!await list.count()) await between();
+    await resize(`width:374px;height:${h}px`);
+    await frames(12);
+    if (await drawsOver(8)) restless.push(h);
+  }
+  said(!restless.length, `pictures, 41 heights one after another: ${restless.length} never rest ${restless.slice(0, 5)}`);
+  await resize('width:374px;height:1000px');
+  await frames(20);
+  said((await column()).bar === 0, 'Given room again, the column lets its bar go');
+  for (const [what, change] of [['loses its picture', 'takePicture'], ['leaves', 'dropCard']]) {
+    await between();
+    await resize(`width:374px;height:${height}px`);
+    await frames(30);
+    await page.evaluate(change => window[change]('1'), change);
+    await frames(30);
+    const now = await column();
+    said(!(await drawsOver(20)) && now.bar === 0 && now.over <= 0, `A card ${what}: the column has room and lets its bar go (${now.bar} px)`);
+  }
+  // A channel's lines are measured too: the same is tried with a picture and with a link card.
+  const messages = host.locator('.mg-messages-list');
+  const tallLines = () => messages.evaluate(el => [...el.querySelectorAll('.mg-messages-line')].reduce((sum, line) => sum + line.offsetHeight, 0));
+  for (const kind of ['image', 'link']) {
+    for (const width of [374, 600]) {
+      await mount('MessageList', 1, kind);
+      await resize(`width:${width}px;height:1000px`);
+      await frames(20);
+      const wide = await tallLines();
+      await messages.evaluate(el => { el.style.overflowY = 'scroll'; });
+      await frames(20);
+      const narrow = await tallLines();
+      await messages.evaluate(el => { el.style.overflowY = ''; });
+      const around = await host.evaluate(el => el.clientHeight) - await messages.evaluate(el => el.clientHeight);
+      const restless = [];
+      for (let room = narrow - 3; room <= wide + 3; room++) {
+        // Each room is come to from one where there is no bar.
+        await resize(`width:${width}px;height:1000px`);
+        await frames(6);
+        await page.evaluate(() => { window.draws = 0; });
+        await resize(`width:${width}px;height:${around + room}px`);
+        await frames(12);
+        if (await drawsOver(8)) restless.push(room);
+        if (await page.evaluate(() => window.draws > 40)) await mount('MessageList', 1, kind);
+      }
+      said(!restless.length, `A channel with a ${kind === 'link' ? 'link card' : 'picture'}, ${width} px wide: ${wide} px tall without the bar, ${narrow} with it; ${restless.length} rooms never rest ${restless.slice(0, 5)}`);
+    }
   }
   said(!errors.length, 'No page errors ' + errors.join(', '));
 } finally {

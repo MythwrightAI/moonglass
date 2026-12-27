@@ -315,7 +315,46 @@ try {
   await design.locator(`.mg-layer[data-layer="${other}"]`).click();
   said(await chosen.getAttribute('data-frame') === other && await title.textContent() === await chosen.getAttribute('aria-label'), 'a page chosen in Layers is chosen on the board and in the inspector');
 
-  said((await unreachable(page)).length === 0, 'every command has a key or is palette-only');
+  // A board in a box with no width, no height, and neither, then in a real one again (moonglass-381). Its own board, so
+  // that the box is the check's; its draws counted as Preact finishes each.
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const host = document.body.appendChild(document.createElement('div'));
+    host.id = 'boxed';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:600px;z-index:99999';
+    const diffed = preact.options.diffed;
+    window.boardDraws = 0;
+    preact.options.diffed = (node) => {
+      if (node.type === kit.FrameCanvas) window.boardDraws++;
+      diffed?.(node);
+    };
+    const frames = [0, 1, 2].map((i) => ({ id: 'f' + i, title: 'Frame ' + i, box: { x: i * 220, y: 0, width: 200, height: 120 } }));
+    preact.render(jsx.jsx(kit.FrameCanvas, { app: window.moonglassDemo.app, label: 'Boxed', frames, chosen: [], onChoose: () => {}, onChange: () => {}, face: (frame) => jsx.jsx('p', { children: frame.title }) }), host);
+  });
+  const boxed = async (width, height) => {
+    const from = await page.evaluate(([width, height]) => {
+      const host = document.querySelector('#boxed');
+      host.style.width = `${width}px`;
+      host.style.height = `${height}px`;
+      return window.boardDraws;
+    }, [width, height]);
+    const frames = (n) => page.evaluate(async (n) => { while (n--) await new Promise(requestAnimationFrame); return window.boardDraws; }, n);
+    const drawn = (await frames(20)) - from;
+    const after = (await frames(20)) - from - drawn;
+    return { drawn, after, shown: await page.locator('#boxed .mg-framecanvas-frame').count() };
+  };
+  for (const [width, height] of [[0, 0], [0, 600], [374, 0]]) {
+    const at = await boxed(width, height);
+    said(at.after === 0 && at.drawn < 8, `a board ${width} x ${height} rests: ${at.drawn} draws, ${at.after} after`);
+    const back = await boxed(900, 600);
+    said(back.after === 0 && back.drawn < 8 && back.shown === 3, `given 900 x 600 again it shows its ${back.shown} frames: ${back.drawn} draws, ${back.after} after`);
+  }
+  await page.evaluate(() => {
+    window.moonglassParts.preact.render(null, document.querySelector('#boxed'));
+    document.querySelector('#boxed').remove();
+  });
+
+  said((await unreachable(page)).length === 0,'every command has a key or is palette-only');
   said(errors.length === 0, `no errors on the page${errors.length ? `: ${errors.join('; ')}` : ''}`);
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));

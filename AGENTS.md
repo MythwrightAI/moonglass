@@ -717,7 +717,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them),
 `node test/noheight.mjs` (a board, channel, log, file page and session list with no height, the board resized,
-scrolled, moved through by key, dragged and printed, a chosen card taller than its column, a channel following its foot and opening at unread messages).
+scrolled, moved through by key, dragged and printed, a chosen card taller than its column, a channel following its foot and opening at unread messages; with scroll bars that take room, a column of pictures just too tall without its bar at rest, and channels with pictures and link cards).
 `node test/changenotes.mjs` (threads under changed and kept lines, wrapped and scrolled, a reply kept through folds, resizing and scrolling, the keys and both layouts, shots `change-notes` and `change-notes-side`).
 `node test/deepquotes.mjs` (very many quotes and lists in each other, on a page of its own: eight deep in every look of
 prose drawn as before, the ninth and further standing where the eighth does, ten messages of thousands of marks each under
