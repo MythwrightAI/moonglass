@@ -6,7 +6,28 @@
       "kind": "choice",
       "says": "A Board, MessageList, LogView, CodeView with look=\"page\" or SessionList without a height now scrolls inside itself after reaching 80% of the window. The same limit applies above both 5,000 px and twice the window height. Choosing a card in a very low board no longer hangs the page, and the wheel can scroll through a tall card. When a card and its gap exceed the column height, scrollToCard now leaves the scroll position alone while the card fills the column. Otherwise it brings the nearer edge into view.",
       "decide": "If the page used to scroll through the whole list, give its box a height to choose how tall it should be. Remove any height added solely to keep the list from drawing every row.",
-      "typescript": { "find": { "whole": true } }
+      "kept": [
+        "kept/uses-board.tsx",
+        "kept/uses-message-list.tsx",
+        "kept/uses-log-view.tsx",
+        "kept/uses-code-view.tsx",
+        "kept/uses-session-list.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Board",
+            "<MessageList",
+            "<LogView",
+            "<CodeView",
+            "<SessionList"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
     }
   ]
 }

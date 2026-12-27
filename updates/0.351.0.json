@@ -5,9 +5,18 @@
       "id": "diagram-words-at-their-middle",
       "kind": "looks",
       "says": "DiagramView centres each label on its arrow, even at a bend. Only an obstruction moves it to the nearest clear spot.",
+      "kept": [
+        "kept/uses-diagram-view.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<DiagramView"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -15,9 +24,18 @@
       "id": "diagram-margins",
       "kind": "looks",
       "says": "DiagramView removes extra space above or to the left of some diagrams. Parallel links that bend past the boxes get room to show in full.",
+      "kept": [
+        "kept/uses-diagram-view.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<DiagramView"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     }

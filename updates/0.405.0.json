@@ -6,9 +6,25 @@
       "kind": "choice",
       "says": "Once a table's save of a cell or an added row is answered, the table takes the keyboard only where it still has it or nothing does. It used to take it from whatever box had been gone to meanwhile, one the app draws in the table too. A new row asked for while a cell was being saved is then chosen and not written in.",
       "decide": "An app has nothing to change. One that counted on the table having the keyboard after a late answer, wherever it had gone, now has to move it there itself.",
+      "kept": [
+        "kept/uses-table-views.tsx",
+        "kept/uses-table-view.tsx",
+        "kept/uses-table-kind.ts"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<TableViews",
+            "<TableView",
+            "kind: 'table'",
+            "kind: \"table\""
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     }

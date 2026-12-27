@@ -6,9 +6,22 @@
       "kind": "choice",
       "says": "A width chosen by dragging or using the arrows overrides each opening's width in every tab until a double press resets it.",
       "decide": "Decide whether to save app.peeks.resized() between sessions and restore it with app.peeks.resize(width). Pass null to restore opening widths.",
+      "kept": [
+        "kept/uses-peek-link.ts",
+        "kept/uses-peeks.ts"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "peekLink",
+            "peeks"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     },
@@ -16,9 +29,20 @@
       "id": "view-tab-hover-ink",
       "kind": "looks",
       "says": "Pointing at a view tab brightens its words without filling its background.",
+      "kept": [
+        "kept/uses-view-tabs.tsx",
+        "kept/uses-table-views.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<ViewTabs",
+            "<TableViews"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -36,9 +60,20 @@
       "id": "word-tag-tones",
       "kind": "looks",
       "says": "TagBox uses the same name-based tones as Pill. Check custom chip colours against the new backgrounds. The people look keeps its plain tags.",
+      "kept": [
+        "kept/uses-tag-box.tsx",
+        "kept/uses-inspector.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<TagBox",
+            "<Inspector"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -46,9 +81,22 @@
       "id": "quiet-peek-edge",
       "kind": "looks",
       "says": "The resize pointer identifies the side peek edge during hover and drag. Keyboard focus draws a thin line. Check the contrast of --mg-focus-ink in custom looks.",
+      "kept": [
+        "kept/uses-peek-link.ts",
+        "kept/uses-peeks.ts"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "peekLink",
+            "peeks"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     },
@@ -56,9 +104,18 @@
       "id": "rail-view-glide",
       "kind": "looks",
       "says": "Rail draws one moving bar at its edge for each independent dock group. Check custom styles that targeted a pressed button’s ::before. Calm motion and flat views place the bar immediately.",
+      "kept": [
+        "kept/uses-rail.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Rail"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -66,9 +123,43 @@
       "id": "cell-mark-by-key",
       "kind": "looks",
       "says": "A table marks its chosen cell from the first keyboard move. Pressing a cell with the pointer still selects the row.",
+      "kept": [
+        "kept/uses-table-views.tsx",
+        "kept/uses-table-view.tsx",
+        "kept/uses-table-kind.ts",
+        "kept/uses-viewer.tsx",
+        "kept/uses-attachments.tsx",
+        "kept/uses-composer.tsx",
+        "kept/uses-pins.tsx",
+        "kept/uses-discussion.tsx",
+        "kept/uses-said-line.tsx",
+        "kept/uses-comment-margin.tsx",
+        "kept/uses-commented-prose.tsx",
+        "kept/uses-commented-text.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<TableViews",
+            "<TableView",
+            "kind: 'table'",
+            "kind: \"table\"",
+            "<Viewer",
+            "<Attachments",
+            "<Composer",
+            "<Pins",
+            "<Discussion",
+            "<SaidLine",
+            "<CommentMargin",
+            "<CommentedProse",
+            "<CommentedText"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     },
@@ -76,9 +167,18 @@
       "id": "rail-visible",
       "kind": "looks",
       "says": "A rail button is pressed only while its view is visible. A folded group or a panel put away for lack of room loses the mark until shown again.",
+      "kept": [
+        "kept/uses-rail.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Rail"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -86,9 +186,34 @@
       "id": "viewer-picture-zoom",
       "kind": "looks",
       "says": "The picture viewer zooms by its buttons, by Ctrl with the wheel and by a double press. The whole enlarged picture can be reached by scrolling.",
+      "kept": [
+        "kept/uses-viewer.tsx",
+        "kept/uses-attachments.tsx",
+        "kept/uses-composer.tsx",
+        "kept/uses-pins.tsx",
+        "kept/uses-discussion.tsx",
+        "kept/uses-said-line.tsx",
+        "kept/uses-comment-margin.tsx",
+        "kept/uses-commented-prose.tsx",
+        "kept/uses-commented-text.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Viewer",
+            "<Attachments",
+            "<Composer",
+            "<Pins",
+            "<Discussion",
+            "<SaidLine",
+            "<CommentMargin",
+            "<CommentedProse",
+            "<CommentedText"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -120,9 +245,18 @@
       "id": "outline-fold-pointer",
       "kind": "looks",
       "says": "Outline shows a hand over a fold and the ordinary pointer over a leaf.",
+      "kept": [
+        "kept/uses-outline.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Outline"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     }

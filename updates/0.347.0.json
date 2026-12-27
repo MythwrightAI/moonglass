@@ -5,9 +5,18 @@
       "id": "diagram-arrow-words",
       "kind": "looks",
       "says": "DiagramView makes room for the words on its arrows. A diagram laid across with long words on them is wider, and may be drawn smaller or scroll. Unlabelled arrows need no extra room for text.",
+      "kept": [
+        "kept/uses-diagram-view.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<DiagramView"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -15,9 +24,20 @@
       "id": "code-and-diagrams-fade",
       "kind": "looks",
       "says": "Overflowing code and diagrams fade at the clipped edge. CodeView keeps line numbers, selections, search hits and the caret line clear.",
+      "kept": [
+        "kept/uses-code-view.tsx",
+        "kept/uses-diagram-view.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<CodeView",
+            "<DiagramView"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },
@@ -26,9 +46,20 @@
       "kind": "means",
       "says": "CodeView and MarkdownEditor keep the scroll position and follow selected words through outside edits. These edits wait for composition to finish and clear browser undo history. Echoing the writer’s own typing preserves Undo.",
       "decide": "If your app rewrites text as somebody types it, a formatter for one, send it back once they are done, or Undo goes no further back than the rewriting.",
+      "kept": [
+        "kept/uses-code-view.tsx",
+        "kept/uses-markdown-editor.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<CodeView",
+            "<MarkdownEditor"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },

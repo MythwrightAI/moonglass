@@ -5,9 +5,24 @@
       "id": "deep-quotes-and-lists-take-no-room",
       "kind": "looks",
       "says": "Past eight quotes or lists in each other, the words move no further to the right, so a message of very many is no longer thousands of pixels tall. Wide code or a wide table in a task scrolls in its own box. An app has nothing to do.",
+      "kept": [
+        "kept/uses-prose.tsx",
+        "kept/uses-markdown-editor.tsx",
+        "kept/uses-message-list.tsx",
+        "kept/uses-replies.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Prose",
+            "<MarkdownEditor",
+            "<MessageList",
+            "<Replies"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     }

@@ -6,21 +6,72 @@
       "kind": "choice",
       "says": "When a window opens narrow, side panels shrink or move to strips to keep the middle in sight. Moving an edge can give the middle less room for this window. Panels are drawn just after the page is, once the dock has a width, and a dock out of sight draws none until it is first shown.",
       "decide": "Check where panel controls appear in small windows. Set dock-middle to 0 to keep panels open even if they squeeze the middle out of sight. Move code that looks for a panel's elements straight after render into the view itself.",
-      "typescript": { "find": { "whole": true } }
+      "kept": [
+        "kept/uses-workbench.tsx",
+        "kept/uses-mount-template.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Workbench",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
+        }
+      }
     },
     {
       "id": "layout-group-settings",
       "kind": "saved",
       "says": "readLayout restores folded panels, hidden tab strips and page backgrounds in the dock and saved places. Panels marked stays still open unfolded. This includes layouts kept by mountTemplate (unless keep: false), passed to moonglassTemplate.apply or sent by a page with moonglass:apply.",
       "decide": "Check saved layouts and remove any code that reapplies these settings after reading them.",
-      "kept": ["kept/layout-group-settings.ts"],
-      "typescript": { "find": { "words": ["readLayout", "moonglassTemplate.apply", "mountTemplate(", "moonglass:apply"], "in": ["ts", "tsx", "js", "jsx", "mjs", "html"] } }
+      "kept": [
+        "kept/layout-group-settings.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "readLayout",
+            "moonglassTemplate.apply",
+            "mountTemplate(",
+            "moonglass:apply"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs",
+            "html"
+          ]
+        }
+      }
     },
     {
       "id": "image-fits-canvas",
       "kind": "looks",
       "says": "The image editor fits the picture again whenever its canvas changes size, until someone zooms or pans.",
-      "typescript": { "find": { "whole": true } }
+      "kept": [
+        "kept/uses-mount-template.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
+        }
+      }
     }
   ]
 }

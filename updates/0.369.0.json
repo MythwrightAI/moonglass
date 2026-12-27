@@ -5,7 +5,24 @@
       "id": "sheet-contexts",
       "kind": "looks",
       "says": "The shortcuts sheet lists commands in each context with only the keys active there. The heading for unbound commands follows the current palette shortcuts and omits them when none are bound. In grid iron, rosé pine and tokyo midnight the sheet has one column, softer corners and no rules between its lines.",
-      "typescript": { "find": { "whole": true } }
+      "kept": [
+        "kept/uses-shortcuts-sheet.tsx",
+        "kept/uses-mount-template.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<ShortcutsSheet",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
+        }
+      }
     }
   ]
 }

@@ -5,9 +5,18 @@
       "id": "outline-tag-room",
       "kind": "looks",
       "says": "In narrow outlines a tag shortens or disappears to keep the name readable. Point at the line or reach it with the keyboard to read both in full.",
+      "kept": [
+        "kept/uses-outline.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Outline"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },

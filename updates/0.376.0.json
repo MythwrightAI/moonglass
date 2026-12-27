@@ -6,7 +6,22 @@
       "kind": "choice",
       "says": "TableViews and TableView can show folding group headings. The app keeps the folded names. Search temporarily shows matching groups, and checked rows still count while hidden.",
       "decide": "To offer folding, supply folds with folded and onFold. Keep the choice per reader and grouped column. For a server view, return complete group counts.",
-      "typescript": { "find": { "whole": true } }
+      "kept": [
+        "kept/uses-table-views.tsx",
+        "kept/uses-table-view.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TableViews",
+            "<TableView"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
     }
   ]
 }

@@ -73,9 +73,24 @@
       "id": "tab-outline-pointer",
       "kind": "looks",
       "says": "Dock tabs and outline rows show a pointing hand on hover and a closed hand while dragged.",
+      "kept": [
+        "kept/uses-outline.tsx",
+        "kept/uses-workbench.tsx",
+        "kept/uses-mount-template.ts"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Outline",
+            "<Workbench",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     },
@@ -103,9 +118,28 @@
       "id": "assembly-shell-colours",
       "kind": "looks",
       "says": "CodeView and Prose colour asm blocks and keep hashes inside shell words out of comments.",
+      "kept": [
+        "kept/uses-code-view.tsx",
+        "kept/uses-diagram-view.tsx",
+        "kept/uses-prose.tsx",
+        "kept/uses-markdown-editor.tsx",
+        "kept/uses-message-list.tsx",
+        "kept/uses-replies.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<CodeView",
+            "<DiagramView",
+            "<Prose",
+            "<MarkdownEditor",
+            "<MessageList",
+            "<Replies"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     },

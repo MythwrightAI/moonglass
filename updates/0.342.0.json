@@ -6,9 +6,45 @@
       "id": "alternate-table-rows",
       "kind": "looks",
       "says": "FigureTable and TableView shade alternate rows. Set table-stripe to zero to keep plain rows.",
+      "kept": [
+        "kept/uses-figure-table.tsx",
+        "kept/uses-table-views.tsx",
+        "kept/uses-table-view.tsx",
+        "kept/uses-table-kind.ts",
+        "kept/uses-viewer.tsx",
+        "kept/uses-attachments.tsx",
+        "kept/uses-composer.tsx",
+        "kept/uses-pins.tsx",
+        "kept/uses-discussion.tsx",
+        "kept/uses-said-line.tsx",
+        "kept/uses-comment-margin.tsx",
+        "kept/uses-commented-prose.tsx",
+        "kept/uses-commented-text.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<FigureTable",
+            "<TableViews",
+            "<TableView",
+            "kind: 'table'",
+            "kind: \"table\"",
+            "<Viewer",
+            "<Attachments",
+            "<Composer",
+            "<Pins",
+            "<Discussion",
+            "<SaidLine",
+            "<CommentMargin",
+            "<CommentedProse",
+            "<CommentedText"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     },

@@ -6,7 +6,26 @@
       "kind": "choice",
       "says": "TransportBar and FramedPlayer keep the timeline usable in narrow panels. Speeds move into a button showing the current speed and the current place may disappear.",
       "decide": "Check narrow playback panels and any instructions or tests that point to the old speed buttons. TopBar keeps its own layout.",
-      "typescript": { "find": { "whole": true } }
+      "kept": [
+        "kept/uses-transport-bar.tsx",
+        "kept/uses-framed-player.tsx",
+        "kept/uses-mount-template.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TransportBar",
+            "<FramedPlayer",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
+        }
+      }
     }
   ]
 }

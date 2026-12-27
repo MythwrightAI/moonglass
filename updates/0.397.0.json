@@ -5,9 +5,54 @@
       "id": "unclosed-tags-read-at-once",
       "kind": "looks",
       "says": "A framed page with very many tags never closed is read at once, and one with a capital İ no longer shows \"/body>\" at its foot. An app has nothing to do; one that keeps such pages away from the kit may take that guard out.",
+      "kept": [
+        "kept/uses-page-frame.tsx",
+        "kept/uses-shown-page.tsx",
+        "kept/uses-framed-player.tsx",
+        "kept/uses-preview-box.tsx",
+        "kept/uses-preview-choice.tsx",
+        "kept/uses-palette-bar.tsx",
+        "kept/uses-tour-player.tsx",
+        "kept/uses-use-frame-palette.ts",
+        "kept/uses-bridge-palette.ts",
+        "kept/uses-framed-page.ts",
+        "kept/uses-framed-tour-page.ts",
+        "kept/uses-composer.tsx",
+        "kept/uses-markdown-editor.tsx",
+        "kept/uses-pins.tsx",
+        "kept/uses-discussion.tsx",
+        "kept/uses-comment-margin.tsx",
+        "kept/uses-commented-prose.tsx",
+        "kept/uses-commented-text.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<PageFrame",
+            "<ShownPage",
+            "<FramedPlayer",
+            "<PreviewBox",
+            "<PreviewChoice",
+            "<PaletteBar",
+            "<TourPlayer",
+            "useFramePalette",
+            "bridgePalette",
+            "framedPage",
+            "framedTourPage",
+            "<Composer",
+            "<MarkdownEditor",
+            "<Pins",
+            "<Discussion",
+            "<CommentMargin",
+            "<CommentedProse",
+            "<CommentedText"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     }
