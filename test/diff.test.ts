@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, pieceStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
+import { changeEnd, changeStep,changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, pieceStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
 
 const said = (older: string, newer: string) => diffLines(older, newer).map((one) => `${{ same: ' ', removed: '-', added: '+' }[one.kind]}${one.pieces.map((p) => (p.kind === 'same' ? p.text : `[${p.text}]`)).join('')}`);
 
@@ -80,6 +80,14 @@ test('the keys go from change to change, a run of changed rows one change, witho
   assert.equal(changeStep(changes, 5, -1), 1);
   assert.equal(changeStep(changes, null, -1), 5);
   assert.deepEqual(changesIn(sideBySide(rows)), [1, 4]);
+});
+
+test('a change ends at the last changed row of its run, in one column and side by side', () => {
+  const rows = diffLines('a\nb\nc\nd\ne', 'a\nB\nC\nd\nE');
+  assert.equal(changeEnd(rows, 1), 4, 'two taken out and two put in');
+  assert.equal(changeEnd(rows, 3), 4, 'from a row inside the run');
+  assert.equal(changeEnd(rows, 6), 7, 'the last run, to the last row');
+  assert.equal(changeEnd(sideBySide(rows), 1), 2);
 });
 
 // The pieces of one file, gone through with one key (moonglass-397).

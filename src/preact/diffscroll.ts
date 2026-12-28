@@ -37,6 +37,44 @@ export function revealEdit(box: HTMLElement, row: Element) {
   box.scrollLeft = Math.max(0, left - Math.min(text.width / 3, room / 2));
 }
 
+/** A scroll padding as pixels of a box `tall`. */
+const padding = (said: string, tall: number) => (parseFloat(said) || 0) * (said.endsWith('%') ? tall / 100 : 1);
+
+/** The least height that what scrolls round `node` shows it in, clear of each one's scroll padding. */
+function roomRound(node: Element): number {
+  const less = (one: Element) => {
+    const style = getComputedStyle(one);
+    return one.clientHeight - padding(style.scrollPaddingTop, one.clientHeight) - padding(style.scrollPaddingBottom, one.clientHeight);
+  };
+  let room = less(document.documentElement);
+  for (let one = node.parentElement; one && one !== document.body && one !== document.documentElement; one = one.parentElement) {
+    if (one.scrollHeight > one.clientHeight && !/visible|clip/.test(getComputedStyle(one).overflowY)) room = Math.min(room, less(one));
+  }
+  return room;
+}
+
+/**
+ * Moves what scrolls round a comparison, never its own box, as little as brings into sight what that box shows of its
+ * lines from `from` to `to` (moonglass-397). More than there is room for stands with its beginning at the top; where
+ * that would leave the changed words of `line` out, a line by itself taller than the room, it begins two rows over them.
+ */
+export function bringRound(box: HTMLElement, line: Element, from: number, to: number, row: number) {
+  const whole = box.parentElement!;
+  const room = roomRound(whole);
+  let top = Math.max(from, box.scrollTop);
+  const mark = line.querySelector('ins, del')?.getClientRects()[0];
+  if (mark) {
+    const words = mark.top - box.getBoundingClientRect().top - box.clientTop + box.scrollTop;
+    if (words + mark.height - top > room) top = Math.max(top, words - 2 * row);
+  }
+  const tall = Math.min(Math.min(to, box.scrollTop + box.clientHeight) - top, room);
+  // Something of that size over the lines is scrolled to: the browser keeps it clear of each scroll padding.
+  const over = whole.appendChild(document.createElement('div'));
+  over.style.cssText = `position:absolute;left:0;right:0;pointer-events:none;top:${box.offsetTop + box.clientTop + top - box.scrollTop}px;height:${tall}px`;
+  over.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  over.remove();
+}
+
 /** Mask only ink that crosses an edge. Leave selections and the visible part of a changed word clear. */
 export function slideDiff(box: HTMLElement) {
   box.style.setProperty('--mg-diff-left', -box.scrollLeft + 'px');

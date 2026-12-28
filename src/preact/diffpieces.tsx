@@ -37,7 +37,9 @@ function pieceGroup(): DiffPieceGroup {
   const pieces = new Set<DiffPiece>();
   // The keyboard is given a frame after it is asked for: a key pressed meanwhile is still heard where it was.
   let moving: { from: DiffPiece; to: DiffPiece } | null = null;
-  const shown = (node: HTMLElement) => (typeof node.checkVisibility === 'function' ? node.checkVisibility({ visibilityProperty: true }) : node.getClientRects().length > 0);
+  // The piece whose arrow was pressed, while no step by the keys has come since.
+  let pressed: DiffPiece | null = null;
+  const shown =(node: HTMLElement) => (typeof node.checkVisibility === 'function' ? node.checkVisibility({ visibilityProperty: true }) : node.getClientRects().length > 0);
   return {
     add(piece) {
       pieces.add(piece);
@@ -45,8 +47,11 @@ function pieceGroup(): DiffPieceGroup {
     },
     step(heard, way, by) {
       const all = [...pieces].sort((a, b) => (a.lines().compareDocumentPosition(b.lines()) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      // By the keys it goes on from the piece the keyboard is in, by a press from the one holding the mark.
-      const here = by === 'press' ? (all.find((one) => one.at() !== null) ?? heard) : moving?.from === heard ? moving.to : heard;
+      // By the keys it goes on from the piece the keyboard is in. A press begins in the piece pressed too, but goes on from
+      // the mark where that piece holds it, or where its arrows were pressed last: one button goes through the whole file.
+      const onward = by === 'press' && (heard.at() !== null || pressed === heard);
+      pressed = by === 'press' ? heard : null;
+      const here = onward ? (all.find((one) => one.at() !== null) ?? heard) : by === 'keys' && moving?.from === heard ? moving.to : heard;
       const next = pieceStep(all.map((one) => ({ changes: one.changes(), at: one.at(), shown: shown(one.lines()) })), all.indexOf(here), way);
       if (!next) return;
       const to = all[next.piece]!;

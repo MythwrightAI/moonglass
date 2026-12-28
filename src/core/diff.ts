@@ -330,14 +330,24 @@ export function sideBySide(lines: ReadonlyArray<DiffLine | Folded>): Array<SideR
   return out;
 }
 
+type Row = { kind: string; left?: DiffLine | null; right?: DiffLine | null };
+
+const changed = (row: Row) => (row.kind === 'pair' ? row.left?.kind !== 'same' || row.right?.kind !== 'same' : row.kind === 'removed' || row.kind === 'added');
+
 /** The places of the rows where each change begins (a run of changed rows is one change). */
-export function changesIn(rows: ReadonlyArray<{ kind: string; left?: DiffLine | null; right?: DiffLine | null }>): number[] {
+export function changesIn(rows: ReadonlyArray<Row>): number[] {
   const out: number[] = [];
-  const changed = (row: (typeof rows)[number]) => (row.kind === 'pair' ? row.left?.kind !== 'same' || row.right?.kind !== 'same' : row.kind === 'removed' || row.kind === 'added');
   rows.forEach((row, at) => {
     if (changed(row) && (at === 0 || !changed(rows[at - 1]!))) out.push(at);
   });
   return out;
+}
+
+/** The last row of the run of changed rows that the row at `at` stands in. */
+export function changeEnd(rows: ReadonlyArray<Row>, at: number): number {
+  let end = at;
+  while (end + 1 < rows.length && changed(rows[end + 1]!)) end += 1;
+  return end;
 }
 
 /** The next change from the row at `at` going `way`, without going round; null where there is none that way. */

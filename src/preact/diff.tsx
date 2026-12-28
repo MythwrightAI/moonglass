@@ -14,12 +14,12 @@
 import type { ComponentChildren } from 'preact';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
-import { changeStep, changesIn, diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
+import { changeEnd, changeStep, changesIn,diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
 import { DiffPiecesContext, type DiffPiece } from './diffpieces.tsx';
-import { diffWidth, revealEdit, slideDiff } from './diffscroll.ts';
+import { bringRound, diffWidth, revealEdit, slideDiff } from './diffscroll.ts';
 import { IconButton } from './head.tsx';
 import { useRowHeight } from './scale.ts';
 import { Segmented } from './tabstrip.tsx';
@@ -144,7 +144,10 @@ function Thread({ lines, one, index, place, children }: {
   return (
     <div class="mg-diff-thread" data-index={index}>
       <div key={identity.revision} class="mg-diff-under" data-under={placeKey(place)} role="group" aria-label={`Line ${place.line}${place.side === 'older' ? ', taken out' : ''}`}>
-        <div class="mg-diff-under-box">{children}</div>
+        {/* A comparison said under a line is no piece of the file: it stands alone (moonglass-397). */}
+        <div class="mg-diff-under-box">
+          <DiffPiecesContext.Provider value={null}>{children}</DiffPiecesContext.Provider>
+        </div>
       </div>
     </div>
   );
@@ -430,16 +433,15 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
     const top = line && jumping.current === null ? line.getBoundingClientRect().top - el.getBoundingClientRect().top : NaN;
     if (top !== was && frames) return void bring(frames - 1, top);
     if (!line) return;
-    // A line taller than what it is seen in is brought by its changed words. Its own box keeps the place it has.
-    const tall = line.offsetHeight > Math.min(el.clientHeight, innerHeight);
-    const { scrollLeft, scrollTop } = el;
-    ((tall && line.querySelector('ins, del')) || line).scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    el.scrollLeft = scrollLeft;
-    el.scrollTop = scrollTop;
+    // The whole change and two rows either side of it, where there are any.
+    const { rows, space, row } = latest.current;
+    const at = marked.current;
+    bringRound(el, line, space.top(Math.max(0, at - 2)), space.top(Math.min(rows.length, changeEnd(rows, at) + 3)), row);
   });
   const pieces = useContext(DiffPiecesContext);
-  const latest = useRef({ changes, mark });
-  latest.current = { changes, mark };
+  // What is asked of a piece is answered from its last draw.
+  const latest = useRef({ changes, mark, rows, space, row });
+  latest.current = { changes, mark, rows, space, row };
   const piece = useMemo<DiffPiece>(() => ({
     lines: () => box.current!,
     changes: () => latest.current.changes,

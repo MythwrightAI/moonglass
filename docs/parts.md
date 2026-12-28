@@ -1940,8 +1940,11 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
   `<DiffPieces>{pieces.map((one) => <DiffView key={one.id} … />)}</DiffPieces>`. It draws nothing and takes no options.
   The pieces stand in the page's order, so one added later is gone to where it stands; one with no change or not shown is
   passed over. Only one change among them is marked, "change 2 of 3" counts within its piece, and nothing goes round.
-  The change gone to is scrolled into sight, and by the keys the keyboard goes with it. With several files inside one
-  `DiffPieces`, n goes on from file to file. A `DiffView` outside one stays by itself.
+  The change gone to is scrolled into sight, all of it with two rows either side, and by the keys the keyboard goes
+  with it. A head that stays at the top of what scrolls round the pieces is kept clear of where that scroller says its
+  height as `scroll-padding-top`. An arrow pressed goes on from the mark where its piece holds it or its arrows were
+  pressed last, and otherwise begins in its own piece. With several files inside one `DiffPieces`, n goes on from file
+  to file. A `DiffView` outside one, or under a line of a piece, stays by itself.
 - Decision 0087. `DiffView`: in one column (each line's numbers in the older and newer text, − and + in a gutter) or
   side by side (`names` over the columns); taken out on the error ink's ground, put in on the go ink's, the words that
   changed deeper; kept runs past `around` (3) either side of a change folded, a fold opened by a press. n and p (F7,
