@@ -3,6 +3,8 @@
    words that changed deeper, kept lines dimmed, a fold a quiet row across; side by side, two such columns. */
 .mg-diff {
   --mg-diff-num: calc(var(--mg-diff-digits, 2) * 1ch + 12px);
+  /* What is scrolled to among the pieces of a file is placed over its lines from here (moonglass-397). */
+  position: relative;
   display: grid;
   gap: 4px;
   min-width: 0;

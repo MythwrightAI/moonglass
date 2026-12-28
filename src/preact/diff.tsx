@@ -2,7 +2,7 @@
 // text and the newer, − and + in a gutter) or side by side; lines taken out on the error ink's ground and put in on the
 // go ink's, the words that changed deeper; long runs of kept lines folded round the changes, opened by a press or
 // Enter. Drawn a row at a time, so a long file stays fast; n and p (or F7 and Shift+F7) go to the next and previous
-// change, as the bar's arrows do. The rules are `core/diff.ts`.
+// change, as the bar's arrows do, and go on into the next piece of a file inside `DiffPieces`. The rules are `core/diff.ts`.
 
 // An app may say something of a line (moonglass-236): `notes` gives each its words, drawn as a mark beside its number, and what
 // stands under it, a thread, with the lines after it moved clear by its height as it grows. With `onLine` a line is chosen:
@@ -12,13 +12,14 @@
 //     notes={threads.map((one) => ({ side: 'newer', line: one.line, says: '2 comments', under: <Replies … /> }))} />
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
-import { changeStep, changesIn, diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
+import { changeEnd, changeStep, changesIn, diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
-import { diffWidth, revealEdit, slideDiff } from './diffscroll.ts';
+import { DiffPiecesContext, type DiffPiece } from './diffpieces.tsx';
+import { bringRound, diffWidth, revealEdit, slideDiff } from './diffscroll.ts';
 import { IconButton } from './head.tsx';
 import { useRowHeight } from './scale.ts';
 import { Segmented } from './tabstrip.tsx';
@@ -143,7 +144,10 @@ function Thread({ lines, one, index, place, children }: {
   return (
     <div class="mg-diff-thread" data-index={index}>
       <div key={identity.revision} class="mg-diff-under" data-under={placeKey(place)} role="group" aria-label={`Line ${place.line}${place.side === 'older' ? ', taken out' : ''}`}>
-        <div class="mg-diff-under-box">{children}</div>
+        {/* A comparison said under a line is no piece of the file: it stands alone (moonglass-397). */}
+        <div class="mg-diff-under-box">
+          <DiffPiecesContext.Provider value={null}>{children}</DiffPiecesContext.Provider>
+        </div>
       </div>
     </div>
   );
@@ -405,10 +409,12 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
     if (scroll) slideDiff(el);
   });
 
-  const go = (way: 1 | -1) => {
-    const to = changeStep(changes, at, way);
-    if (to === null) return;
+  // Among the pieces of a file the mark is asked for between two draws, so it is held here too.
+  const marked = useRef(at);
+  marked.current = at;
+  const mark = (to: number) => {
     revealLine.current = null;
+    marked.current = to;
     setAt(to);
     const el = box.current;
     // The change a third of the way down, where what comes before it is still read.
@@ -417,6 +423,44 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
       el.scrollTop = space.top(to) - el.clientHeight / 3;
       setView(was => ({ ...was, top: el.scrollTop }));
     }
+  };
+  // Among pieces, what scrolls round them moves too, once the change stands still in its own box: lines that wrap are
+  // measured as they come into sight. A comparison alone never scrolls the page.
+  const bring = (frames = 30, was = NaN) => requestAnimationFrame(() => {
+    const el = box.current;
+    if (!el || marked.current === null) return;
+    const line = el.querySelector<HTMLElement>(':scope > .mg-diff-space > .mg-diff-row.is-at');
+    const top = line && jumping.current === null ? line.getBoundingClientRect().top - el.getBoundingClientRect().top : NaN;
+    if (top !== was && frames) return void bring(frames - 1, top);
+    if (!line) return;
+    // The whole change and two rows either side of it, where there are any.
+    const { rows, space, row } = latest.current;
+    const at = marked.current;
+    bringRound(el, line, space.top(Math.max(0, at - 2)), space.top(Math.min(rows.length, changeEnd(rows, at) + 3)), row);
+  });
+  const pieces = useContext(DiffPiecesContext);
+  // What is asked of a piece is answered from its last draw.
+  const latest = useRef({ changes, mark, rows, space, row });
+  latest.current = { changes, mark, rows, space, row };
+  const piece = useMemo<DiffPiece>(() => ({
+    lines: () => box.current!,
+    changes: () => latest.current.changes,
+    at: () => marked.current,
+    mark: (to) => {
+      latest.current.mark(to);
+      bring();
+    },
+    letGo: () => {
+      marked.current = null;
+      jumping.current = null;
+      setAt(null);
+    },
+  }), []);
+  useLayoutEffect(() => pieces?.add(piece), [pieces]);
+  const go = (way: 1 | -1, by: 'keys' | 'press') => {
+    if (pieces) return pieces.step(piece, way, by);
+    const to = changeStep(changes, at, way);
+    if (to !== null) mark(to);
   };
   const open = (fold: Folded) => setOpened((was) => new Set([...was, fold.at]));
   const onKey = (event: KeyboardEvent) => {
@@ -448,10 +492,10 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
       box.current.scrollTop = space.height;
     } else if (event.key === 'n' || (event.key === 'F7' && !event.shiftKey)) {
       event.preventDefault();
-      go(1);
+      go(1, 'keys');
     } else if (event.key === 'p' || (event.key === 'F7' && event.shiftKey)) {
       event.preventDefault();
-      go(-1);
+      go(-1, 'keys');
     }
   };
   const show = (way: 'one' | 'side') => {
@@ -492,8 +536,8 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
           )}
           {place >= 0 && <span class="mg-diff-at"> · change {place + 1} of {changes.length}</span>}
         </span>
-        <IconButton label="The change before" icon="up" keys="p" onPress={() => go(-1)} />
-        <IconButton label="The next change" icon="down" keys="n" onPress={() => go(1)} />
+        <IconButton label="The change before" icon="up" keys="p" onPress={() => go(-1, 'press')} />
+        <IconButton label="The next change" icon="down" keys="n" onPress={() => go(1, 'press')} />
         <Segmented label={`How ${label} is laid out`} options={['one', 'side'] as const} value={layout} onChange={show} names={{ one: 'One column', side: 'Side by side' }} />
       </div>
       <div class="mg-diff-names" aria-hidden="true">

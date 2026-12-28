@@ -390,6 +390,7 @@ export { copyOf as valueCopy, countSays, diffCounts, diffLines, hasTree, leafOf,
 export type { Change, DiffNode, LeafType, ValueLine } from '../core/values.ts';
 export { DiffView } from './diff.tsx';
 export type { DiffViewProps } from './diff.tsx';
+export { DiffPieces } from './diffpieces.tsx';
 export { changeStep, changesIn, diffLines as textDiffLines, diffSaid, foldedLines, foldSaid as diffFoldSaid, linesIn as textLines, placeKey as diffPlaceKey, sideBySide, steps as diffSteps, wordsOf } from '../core/diff.ts';
 export type { DiffLine as TextDiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
 export { CodeView } from './code.tsx';

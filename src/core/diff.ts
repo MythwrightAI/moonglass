@@ -330,14 +330,24 @@ export function sideBySide(lines: ReadonlyArray<DiffLine | Folded>): Array<SideR
   return out;
 }
 
+type Row = { kind: string; left?: DiffLine | null; right?: DiffLine | null };
+
+const changed = (row: Row) => (row.kind === 'pair' ? row.left?.kind !== 'same' || row.right?.kind !== 'same' : row.kind === 'removed' || row.kind === 'added');
+
 /** The places of the rows where each change begins (a run of changed rows is one change). */
-export function changesIn(rows: ReadonlyArray<{ kind: string; left?: DiffLine | null; right?: DiffLine | null }>): number[] {
+export function changesIn(rows: ReadonlyArray<Row>): number[] {
   const out: number[] = [];
-  const changed = (row: (typeof rows)[number]) => (row.kind === 'pair' ? row.left?.kind !== 'same' || row.right?.kind !== 'same' : row.kind === 'removed' || row.kind === 'added');
   rows.forEach((row, at) => {
     if (changed(row) && (at === 0 || !changed(rows[at - 1]!))) out.push(at);
   });
   return out;
+}
+
+/** The last row of the run of changed rows that the row at `at` stands in. */
+export function changeEnd(rows: ReadonlyArray<Row>, at: number): number {
+  let end = at;
+  while (end + 1 < rows.length && changed(rows[end + 1]!)) end += 1;
+  return end;
 }
 
 /** The next change from the row at `at` going `way`, without going round; null where there is none that way. */
@@ -346,6 +356,28 @@ export function changeStep(changes: readonly number[], at: number | null, way: 1
   if (at === null) return way === 1 ? changes[0]! : changes.at(-1)!;
   if (way === 1) return changes.find((one) => one > at) ?? null;
   for (let k = changes.length - 1; k >= 0; k -= 1) if (changes[k]! < at) return changes[k]!;
+  return null;
+}
+
+/** A piece of a file among its others: its changes, the one marked in it, and whether it is on the page to be seen. */
+export interface PieceState {
+  changes: readonly number[];
+  at: number | null;
+  shown: boolean;
+}
+
+/**
+ * Where a step goes among the pieces of one file, given in the page's order, from the piece at `from`: on within it (with
+ * nothing marked there, to its first change, or its last going back), else into the next piece that way that is shown and
+ * has a change. Null where there is none: the steps do not go round.
+ */
+export function pieceStep(pieces: readonly PieceState[], from: number, way: 1 | -1): { piece: number; at: number } | null {
+  for (let k = from; k >= 0 && k < pieces.length; k += way) {
+    const one = pieces[k]!;
+    if (!one.shown) continue;
+    const at = changeStep(one.changes, k === from ? one.at : null, way);
+    if (at !== null) return { piece: k, at };
+  }
   return null;
 }
 

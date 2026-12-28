@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.418.0 (2026-12-28)
+
+- A changed file drawn in several pieces can be gone through with one key: put the pieces inside the new `DiffPieces`,
+  and n, p, F7 and the arrows go on from one piece to the next, the change scrolled into sight. Apps that do not use it
+  have nothing to do.
+
 ## 0.417.0 (2026-12-28)
 
 - A solid bar right across the foot of the window no longer takes a strip of the moving picture behind a page away at
