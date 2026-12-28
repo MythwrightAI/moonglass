@@ -3,6 +3,10 @@
 // screen: the edge of one that is off stands out from its panel, and its knob from its ground, by three to one or more; one that
 // is on is as it was; pressed, it turns. In the dark it is as it was. Its shot `switches-light`.
 //
+// And a slider and a row of choices (moonglass-403), a panel of them and the backdrop's controls: in each light look, off
+// the screen, the edges of the empty line and of the chosen one and the knob stand out by three to one, the knob 14 px in
+// the middle of its line, and the keyboard is seen; in the dark each is drawn as it was. Its shot `controls-light`.
+//
 //   node test/switches.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
@@ -88,6 +92,218 @@ try {
   await wear('grid-iron', false);
   const dark = await page.evaluate(() => getComputedStyle(document.querySelector('#switches [data-part="plain"] [aria-checked="false"]')).boxShadow);
   said(dark === 'none' || !dark.includes('inset'), 'in a dark look it is as it was');
+
+  // Sliders and rows of choices (moonglass-403): a panel of them, and the backdrop's controls, over the same page.
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    document.querySelector('#switches').remove();
+    const cover = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'controls' }));
+    cover.style.cssText = 'position:fixed;inset:0;z-index:60;padding:12px;background:var(--mg-panel-solid);color:var(--mg-text)';
+    const values = new Map();
+    const heard = new Set();
+    const state = {
+      get: (label, otherwise) => (values.has(label) ? values.get(label) : otherwise),
+      init: (label, value) => values.has(label) || values.set(label, value),
+      set: (label, value) => (values.set(label, value), heard.forEach((one) => one())),
+      listen: (one) => (heard.add(one), () => heard.delete(one)),
+      release() {},
+      takeRelease: () => false,
+      takePress: () => false,
+    };
+    const build = (ui) => {
+      ui.slider('At its start', 0, 100, { init: 0 });
+      ui.slider('In the middle', 0, 100, { init: 50 });
+      ui.slider('At its end', 0, 100, { init: 100 });
+      ui.choice('Of two', ['left', 'right']);
+      ui.choice('Of four', ['one', 'two', 'three', 'four']);
+    };
+    cover.style.display = 'grid';
+    cover.style.gridTemplateColumns = '340px';
+    cover.style.alignContent = 'start';
+    preact.render(jsx.jsx(kit.ImmediateView, { panel: { id: 'controls', title: 'Controls', build, state } }), cover);
+  });
+  await page.waitForSelector('#controls .mg-segments-mark');
+  await page.keyboard.press('Alt+Shift+B');
+  await page.waitForSelector('.mg-backdrop-controls');
+  const turnOn = page.locator('.mg-backdrop-controls button:has-text("Turn it on")');
+  if (await turnOn.count()) await turnOn.click();
+  await page.waitForSelector('.mg-backdrop-knob input');
+
+  const rest = () => page.evaluate(async () => {
+    const all = ['#controls', '.mg-backdrop-controls'].flatMap((one) => document.querySelector(one).getAnimations({ subtree: true }));
+    await Promise.all(all.map((one) => one.finished.catch(() => {})));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  // The demo puts its own look back on the page whenever its panel is heard, which a backdrop's drawing has it do: what
+  // is worn here is held until the next is.
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    window.worn = { theme: root.dataset.theme, light: false, tier: 'full' };
+    window.holdWorn = () => {
+      const { theme, light, tier } = window.worn;
+      if (root.dataset.theme !== theme) root.dataset.theme = theme;
+      if (root.hasAttribute('data-light') !== light) root.toggleAttribute('data-light', light);
+      if (root.dataset.tier !== tier) root.dataset.tier = tier;
+    };
+    new MutationObserver(window.holdWorn).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-light', 'data-tier'] });
+  });
+  const dress = (worn) => page.evaluate((worn) => (Object.assign(window.worn, worn), window.holdWorn()), worn);
+  const tier = (name) => dress({ tier: name });
+
+  // What each is drawn with, the line and the knob being parts of the browser's own inside a slider.
+  const client = await page.context().newCDPSession(page);
+  await client.send('DOM.enable');
+  await client.send('CSS.enable');
+  const drawnWith = async () => {
+    const { root } = await client.send('DOM.getDocument', { depth: -1, pierce: true });
+    const all = [];
+    const walk = (node) => (all.push(node), [...(node.children ?? []), ...(node.shadowRoots ?? [])].forEach(walk));
+    walk(root);
+    const has = (node, name, value) => node.attributes?.some((one, at) => at % 2 === 0 && one === name && node.attributes[at + 1].split(' ').includes(value));
+    const within = (node, found) => {
+      const under = [...(node.children ?? []), ...(node.shadowRoots ?? [])];
+      return under.find(found) ?? under.map((one) => within(one, found)).find(Boolean);
+    };
+    const cover = all.find((node) => has(node, 'id', 'controls'));
+    const input = within(cover, (node) => node.nodeName === 'INPUT');
+    const line = within(input, (node) => has(node, 'id', 'track'));
+    const row = within(cover, (node) => has(node, 'class', 'mg-segments'));
+    const nodes = {
+      line,
+      knob: within(line, (node) => has(node, 'id', 'thumb')),
+      row,
+      mark: within(row, (node) => has(node, 'class', 'mg-segments-mark')),
+      chosen: within(row, (node) => has(node, 'aria-checked', 'true')),
+      other: within(row, (node) => has(node, 'aria-checked', 'false')),
+    };
+    const out = {};
+    for (const [name, node] of Object.entries(nodes)) {
+      const { computedStyle } = await client.send('CSS.getComputedStyleForNode', { nodeId: node.nodeId });
+      const value = (property) => computedStyle.find((one) => one.name === property).value;
+      out[name] = [`${value('background-color')} ${value('background-image')}`, `${value('border-top-width')} ${value('border-top-style')} ${value('border-top-color')}`, value('box-shadow'), value('color')];
+    }
+    return out;
+  };
+  // Read at 96a89453, before a light look's sheet for them: each part's ground, border, shadow and ink.
+  const asItWas = ({ accent, ink, dim, raised, glow = 'none', mark = `${accent} 0px -2px 0px 0px inset` }) => {
+    const part = (ground, shadow, colour) => [ground, `0px none ${colour}`, shadow, colour];
+    const own = 'rgb(157, 150, 142)';
+    const clear = 'rgba(0, 0, 0, 0) none';
+    return {
+      line: part(`rgba(0, 0, 0, 0) linear-gradient(90deg, ${accent} 0%, rgba(255, 255, 255, 0.1) 0px)`, 'none', own),
+      knob: part('rgb(255, 255, 255) none', glow, own),
+      row: part('rgba(0, 0, 0, 0.3) none', 'none', ink),
+      mark: part(`${raised} none`, mark, ink),
+      chosen: part(clear, 'none', ink),
+      other: part(clear, 'none', dim),
+    };
+  };
+  const gridIron = asItWas({ accent: 'rgb(220, 123, 50)', ink: 'rgb(233, 233, 233)', dim: 'rgb(165, 165, 165)', raised: 'rgb(27, 27, 27)' });
+  const moon = { accent: 'rgb(70, 227, 255)', ink: 'rgb(231, 236, 251)', dim: 'rgb(139, 150, 185)', raised: 'rgb(26, 35, 64)' };
+  const lit = 'color(srgb 0.27451 0.890196 1 /';
+  const DARK_AS_IT_WAS = {
+    'grid-iron full': gridIron,
+    'grid-iron reduced': gridIron,
+    'grid-iron flat': gridIron,
+    'moon full': asItWas({ ...moon, glow: `${lit} 0.3) 0px 0px 0px 3px, ${lit} 0.9) 0px 0px 14px 0px`, mark: `${lit} 0.45) 0px 0px 0px 1px, ${lit} 0.35) 0px 0px 18px 0px` }),
+    'moon reduced': asItWas(moon),
+    'moon flat': asItWas(moon),
+  };
+  const darkNow = {};
+  for (const look of ['grid-iron', 'moon']) {
+    await dress({ theme: look, light: false });
+    for (const one of ['full', 'reduced', 'flat']) {
+      await tier(one);
+      await rest();
+      darkNow[`${look} ${one}`] = await drawnWith();
+    }
+  }
+  for (const [name, now] of Object.entries(darkNow)) {
+    const changed = Object.keys(now).filter((part) => JSON.stringify(now[part]) !== JSON.stringify(DARK_AS_IT_WAS[name][part]));
+    said(changed.length === 0, `${name}, dark: the line, the knob, the row and the chosen one are drawn as they were (${changed.join(', ') || 'all'})`);
+  }
+
+  // Read off the screen: the rows down a column of it, and how each stands out from a ground.
+  const colours = async (points) => {
+    const shot = await page.screenshot({ caret: 'hide' });
+    return page.evaluate(
+      async ({ data, points }) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+        const pen = canvas.getContext('2d');
+        pen.drawImage(image, 0, 0);
+        return points.map(([x, y]) => [...pen.getImageData(Math.floor(x), Math.floor(y), 1, 1).data].slice(0, 3));
+      },
+      { data: shot.toString('base64'), points },
+    );
+  };
+  const column = async (x, middle) => {
+    const rows = Array.from({ length: 21 }, (_, at) => Math.floor(middle) - 10 + at);
+    const [ground, ...read] = await colours([[x, rows[0]], ...rows.map((y) => [x, y])]);
+    const seen = rows.filter((y, at) => against(read[at], ground) >= 3);
+    return { most: Math.max(...read.map((one) => against(one, ground))), first: seen[0], last: seen.at(-1) };
+  };
+  await tier('full');
+  for (const look of ['grid-iron', 'rose-pine', 'tokyo-midnight', 'system', 'neutral', 'calm', 'moon']) {
+    await dress({ theme: look, light: true });
+    await rest();
+    const sliders = await page.locator('#controls .mg-slider input, .mg-backdrop-knob input').evaluateAll((all) =>
+      all.map((input) => {
+        const box = input.getBoundingClientRect();
+        const fill = Number(input.closest('.mg-slider').style.getPropertyValue('--fill'));
+        return { fill, x: box.x, right: box.right, knob: box.x + 7 + fill * (box.width - 14), middle: box.y + box.height / 2 };
+      }),
+    );
+    let line = Infinity;
+    let knob = Infinity;
+    const off = [];
+    for (const one of sliders) {
+      const empty = one.right - one.knob - 7;
+      if (empty > 12) for (const x of [one.knob + 7 + empty / 2, one.right - 4]) line = Math.min(line, (await column(x, one.middle)).most);
+      const at = await column(one.knob, one.middle);
+      knob = Math.min(knob, at.most);
+      const tall = at.last - at.first + 1;
+      const astray = (at.first + at.last + 1) / 2 - one.middle;
+      if (at.first === undefined) off.push('one not seen');
+      else if (!(tall >= 13 && tall <= 15 && Math.abs(astray) <= 1)) off.push(`${tall} px tall, its middle ${astray.toFixed(1)} px off`);
+    }
+    let edge = Infinity;
+    for (const mark of await page.locator('#controls .mg-segments-mark').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()))) {
+      const [x, y, left, middle] = [mark.x + 6, Math.round(mark.y), Math.round(mark.x), mark.y + mark.height / 2];
+      const [above, top, before, side] = await colours([[x, y - 1], [x, y], [left - 1, middle], [left, middle]]);
+      edge = Math.min(edge, against(top, above), against(side, before));
+    }
+    said(line >= 3 && knob >= 3 && edge >= 3, `${look}, light: the empty part of a slider's line is seen (${line.toFixed(1)} to 1), its knob (${knob.toFixed(1)}) and the edge of the chosen one (${edge.toFixed(1)})`);
+    said(off.length === 0, `${look}, light: each knob is 14 px and in the middle of its line (${off.join('; ') || `${sliders.length} of them`})`);
+  }
+  await dress({ theme: 'grid-iron', light: true });
+  await rest();
+  await pictures.look(page, 'controls-light', { clip: { x: 0, y: 0, width: 364, height: 470 } });
+
+  // The keyboard, on a slider and on a choice: a glow at full, a ring at flat.
+  const seenOn = (what, pseudo) =>
+    page.evaluate(([pseudo]) => {
+      const at = pseudo ? document.activeElement.parentElement.querySelector('.mg-segments-mark') : document.activeElement;
+      const style = getComputedStyle(at, pseudo);
+      return { tag: document.activeElement.getAttribute('role') ?? document.activeElement.type, ring: style.outlineStyle !== 'none' && !/, 0\)$|transparent/.test(style.outlineColor), glow: style.boxShadow !== 'none' && !style.boxShadow.startsWith('rgba(0, 0, 0, 0) 0px 0px 0px 0px') };
+    }, [pseudo]);
+  for (const one of ['full', 'flat']) {
+    await tier(one);
+    await page.locator('#controls .mg-slider input').nth(1).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await rest();
+    const slider = await seenOn('slider', null);
+    await page.locator('#controls .mg-segments [aria-checked="true"]').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => document.activeElement?.textContent === 'right');
+    await rest();
+    const choice = await seenOn('choice', '::after');
+    const way = one === 'full' ? 'glow' : 'ring';
+    said(slider.tag === 'range' && slider[way] && choice.tag === 'radio' && choice[way], `${one}, light: the keyboard is seen on a slider and on a choice, by its ${way}`);
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => document.activeElement?.textContent === 'left');
+  }
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
