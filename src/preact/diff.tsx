@@ -14,7 +14,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
-import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
+import { changeStep, changesIn, diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
@@ -26,6 +26,13 @@ import { Segmented } from './tabstrip.tsx';
 export interface DiffViewProps {
   older: string;
   newer: string;
+  /**
+   * The line of its file each side begins at, where the texts are a piece of one: 1 where nothing is said. A patch's
+   * `@@ -40,7 +43,9 @@` is `olderFrom={40} newerFrom={43}`, one DiffView for each piece. What is not a whole number
+   * of 1 or more counts as 1. The margin, `notes`, `onLine` and what is spoken all go by these numbers.
+   */
+  olderFrom?: number;
+  newerFrom?: number;
   label: string;
   /** In one column (the default) or side by side: the app's, where it keeps the person's choice. */
   layout?: 'one' | 'side';
@@ -152,15 +159,19 @@ const NO_NOTES: ReadonlyArray<DiffNote<ComponentChildren>> = [];
  * @panel
  * @also compare, changes, versions, review
  */
-export function DiffView({ older, newer, label, layout: asked, long = 'wrap', onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head, notes: given, onLine, lineSaid = 'Choose this line' }: DiffViewProps) {
+export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, layout: asked, long = 'wrap', onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head, notes: given, onLine, lineSaid = 'Choose this line' }: DiffViewProps) {
   const notes = given ?? NO_NOTES;
   const review = !!given || !!onLine;
   const [own, setOwn] = useState<'one' | 'side'>('one');
   const layout = asked ?? own;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
-  const lines = useMemo(() => diffLines(older, newer), [older, newer]);
+  const lines = useMemo(() => diffLines(older, newer, olderFrom, newerFrom), [older, newer, olderFrom, newerFrom]);
   const counts = useMemo(() => diffSaid(lines), [lines]);
-  const digits = useMemo(() => Math.max(2, String(Math.max(older.split('\n').length, newer.split('\n').length)).length), [older, newer]);
+  // The margin holds the last number either side shows.
+  const digits = useMemo(() => {
+    const last = (text: string, from: number) => (text ? firstNumber(from) + text.split('\n').length - 1 : 0);
+    return Math.max(2, String(Math.max(last(older, olderFrom), last(newer, newerFrom))).length);
+  }, [older, newer, olderFrom, newerFrom]);
   const said = new Map(notes.map((one) => [placeKey(one), one]));
   const noted = [...said.keys()].sort().join(' ');
   const folded = useMemo(() => foldedLines(lines, around, opened, new Set(noted ? noted.split(' ') : [])), [lines, around, opened, noted]);

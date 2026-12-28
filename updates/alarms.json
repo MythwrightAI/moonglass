@@ -256,7 +256,11 @@
     "src/preact/replies#RepliesProps.offers": "as before",
     "src/preact/replies#RepliesProps.triggers": "as before",
     "src/preact/shell#TopBar.foldPlayback": "as before",
-    "src/preact/views#TableViewsProps.onWidths": "as before"
+    "src/preact/views#TableViewsProps.onWidths": "as before",
+    "src/core/diff#diffLines.olderFrom": "as before",
+    "src/core/diff#diffLines.newerFrom": "as before",
+    "src/preact/diff#DiffViewProps.olderFrom": "as before",
+    "src/preact/diff#DiffViewProps.newerFrom": "as before"
   },
   "tests": {
     "cards of their own heights stand one under the other, and a window, a scroll and a drop go by them": "list-height",

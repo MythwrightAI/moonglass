@@ -1934,6 +1934,8 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 ```
 
 - `DiffView` shows `names` in both layouts, older first (by default Before and After). In one column, point at a shortened name to read it in full.
+- For a piece of a file, `olderFrom` and `newerFrom` say the line each side begins at (1 where nothing is said): a
+  patch's `@@ -40,7 +43,9 @@` is `olderFrom={40} newerFrom={43}`, one `DiffView` for each piece.
 - Decision 0087. `DiffView`: in one column (each line's numbers in the older and newer text, − and + in a gutter) or
   side by side (`names` over the columns); taken out on the error ink's ground, put in on the go ink's, the words that
   changed deeper; kept runs past `around` (3) either side of a change folded, a fold opened by a press. n and p (F7,

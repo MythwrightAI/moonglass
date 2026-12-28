@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.411.0 (2026-12-27)
+
+- A comparison of two texts can begin at any line of a file, on each side: `DiffView` takes `olderFrom` and
+  `newerFrom`. The margin, comments under a line, choosing a line and what a screen reader hears go by those numbers.
+  Nothing changes for an app that says neither.
+
 ## 0.409.0 (2026-12-27)
 
 - What is typed while a message is being sent is no longer lost, in the message box and in the boxes of replies and

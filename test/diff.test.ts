@@ -142,3 +142,46 @@ test('pairing changes the identity of a draft only when the compared texts also 
   const reset = threadIdentity(still, alone, alone[0]!);
   assert.deepEqual([first.revision, paired.revision, still.revision, reset.revision], [0, 0, 0, 1]);
 });
+
+// A piece of a file, its lines numbered as in the file (moonglass-391).
+const numbers = (lines: ReturnType<typeof diffLines>) => lines.map((one) => [one.kind, one.older, one.newer]);
+
+test('each side of a piece is numbered from the line it begins at in its file', () => {
+  assert.deepEqual(numbers(diffLines('a\nb\nc', 'a\nx\nc\nd', 40, 43)), [
+    ['same', 40, 43],
+    ['removed', 41, null],
+    ['added', null, 44],
+    ['same', 42, 45],
+    ['added', null, 46],
+  ]);
+});
+
+test('with no first numbers said, both sides count from 1', () => {
+  assert.deepEqual(diffLines('a\nb', 'a\nc'), diffLines('a\nb', 'a\nc', 1, 1));
+  assert.deepEqual(numbers(diffLines('a\nb', 'a\nc', undefined, 7)), [['same', 1, 7], ['removed', 2, null], ['added', null, 8]]);
+});
+
+test('an empty side has no numbers, though git says it begins at line 0', () => {
+  assert.deepEqual(numbers(diffLines('', 'a\nb', 0, 1)), [['added', null, 1], ['added', null, 2]]);
+  assert.deepEqual(numbers(diffLines('a', '', 12, 0)), [['removed', 12, null]]);
+});
+
+test('a first number that is not whole or is under 1 counts as 1', () => {
+  for (const from of [0, -3, 2.5, NaN, Infinity]) assert.deepEqual(diffLines('a\nb', 'a\nc', from, from), diffLines('a\nb', 'a\nc'), String(from));
+});
+
+test('threads and the keys find a line by the number it shows', () => {
+  const rows = sideBySide(diffLines('a\nb\nc', 'a\nx\nc', 40, 43));
+  const at = (side: 'older' | 'newer', line: number) => ({ side, line });
+  assert.deepEqual([...threadsByRow(rows, new Set(['newer:45', 'older:41']))], [[1, [at('older', 41)]], [2, [at('newer', 45)]]]);
+  assert.deepEqual(lineStep(rows, null, 'ArrowDown'), at('newer', 43));
+  assert.deepEqual(lineStep(rows, at('newer', 44), 'ArrowLeft'), at('older', 41));
+  assert.deepEqual(lineStep(rows, at('newer', 44), 'ArrowDown'), at('newer', 45));
+});
+
+test('a fold opens with the file’s numbers right on both sides of it', () => {
+  const lines = diffLines(LONG, CHANGED, 100, 200);
+  const shown = (opened: number[]) => foldedLines(lines, 3, new Set(opened)).map((one) => (one.kind === 'fold' ? `fold ${one.lines.length}` : `${one.older ?? '·'}/${one.newer ?? '·'}`));
+  assert.deepEqual(shown([]).slice(0, 5), ['fold 11', '111/211', '112/212', '113/213', '114/·']);
+  assert.deepEqual(shown([0]).slice(9, 15), ['109/209', '110/210', '111/211', '112/212', '113/213', '114/·']);
+});
