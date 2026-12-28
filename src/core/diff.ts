@@ -351,10 +351,21 @@ export function changeStart(rows: ReadonlyArray<Row>, at: number): number {
 }
 
 /**
+ * The row that has to stand whole in the room for the change marked at `at`: that row, where its words are; but two
+ * rows or more past the change's beginning, as where many old lines stand over the new ones, the change's first line
+ * (moonglass-400). One row past it, one line put for another, the marked words stay the ones to keep (moonglass-334).
+ */
+export function wholeRow(rows: ReadonlyArray<Row>, at: number): number {
+  const start = changeStart(rows, at);
+  return at - start >= 2 ? start : at;
+}
+
+/**
  * Where a comparison's own box, `tall` high, is scrolled to for a change whose marked words are at `mark`: they stand a
  * third of the way down, where what comes before is still read. Where that would leave `begins`, two rows over the first
- * line of the change, over the top, it goes no further than to there, so long as the marked line, ending at `bottom`,
- * still stands whole in the box (moonglass-399). A mark on the first line of its change gives no `begins`.
+ * line of the change, over the top, it goes no further than to there, so long as the line that has to stand whole
+ * (`wholeRow`), ending at `bottom`, still does so in the box (moonglass-399). A mark on the first line of its change
+ * gives no `begins`.
  */
 export function changeTop(mark: number, bottom: number, tall: number, begins?: number): number {
   const third = mark - tall / 3;

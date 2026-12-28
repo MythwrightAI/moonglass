@@ -14,7 +14,7 @@
 import type { ComponentChildren } from 'preact';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
-import { changeEnd, changeStart, changeStep, changeTop, changesIn, diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
+import { changeEnd, changeStart, changeStep, changeTop, changesIn, diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow, wholeRow } from '../core/diff.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
@@ -302,9 +302,12 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
   });
   const jumping = useRef<number | null>(null);
   // Where this box is scrolled to for the change marked at row `to`, its words at `mark` and its line ending at `bottom`.
-  const boxTop = (to: number, mark: number, bottom: number) => {
+  // Where the first line is what has to stand whole, it is `first` high, or as high as is known so far.
+  const boxTop = (to: number, mark: number, bottom: number, first?: number) => {
     const start = changeStart(rows, to);
-    return changeTop(mark, bottom, box.current!.clientHeight, start < to ? space.top(Math.max(0, start - 2)) : undefined);
+    const held = wholeRow(rows, to);
+    const ends = held === to ? bottom : space.top(held) + (first ?? space.tall(held));
+    return changeTop(mark, ends, box.current!.clientHeight, start < to ? space.top(Math.max(0, start - 2)) : undefined);
   };
   useLayoutEffect(() => {
     setAt(null);
@@ -391,13 +394,25 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
       }
     }
     if (jumping.current !== null) {
-      const target = drawn[indices.indexOf(jumping.current)]?.firstElementChild;
-      if (!target || !el.clientWidth) return;
-      if (scroll) revealEdit(el, target);
-      const mark = target.querySelector('ins, del')?.getClientRects()[0];
-      const top = mark ? mark.top - el.getBoundingClientRect().top + el.scrollTop : space.top(jumping.current);
-      const bottom = target.getBoundingClientRect().bottom - el.getBoundingClientRect().top - el.clientTop + el.scrollTop;
-      el.scrollTop = boxTop(jumping.current, top, bottom);
+      if (!el.clientWidth) return;
+      const to = jumping.current;
+      const held = wholeRow(rows, to);
+      const lineOf = (index: number) => drawn[indices.indexOf(index)]?.firstElementChild as HTMLElement | undefined;
+      const target = lineOf(to);
+      if (scroll && target) revealEdit(el, target);
+      const mark = target?.querySelector('ins, del')?.getClientRects()[0];
+      const top = mark ? mark.top - el.getBoundingClientRect().top + el.scrollTop : space.top(to);
+      const bottom = target ? target.getBoundingClientRect().bottom - el.getBoundingClientRect().top - el.clientTop + el.scrollTop : space.top(to) + space.tall(to);
+      el.scrollTop = boxTop(to, top, bottom, lineOf(held)?.offsetHeight);
+      // The marked row may be far below the beginning scrolled to and never drawn: only a row that comes into sight
+      // here is waited for, so that nothing is left to pull the box back later (moonglass-400).
+      const sight = windowIn(space, el.scrollTop, el.clientHeight, row, rows.length, 0);
+      if ([to, held].some(index => index >= sight.first && index < sight.last && !lineOf(index))) {
+        const { scrollTop, clientHeight } = el;
+        setView(was => was.top === scrollTop && was.height === clientHeight ? was : { ...was, top: scrollTop, height: clientHeight });
+        return;
+      }
+      if (scroll && !target) el.scrollLeft = 0;
       jumping.current = null;
     }
     if (revealLine.current !== null) {
@@ -434,20 +449,25 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
   // measured as they come into sight. A comparison alone never scrolls the page.
   const bring = (frames = 30, was = NaN) => requestAnimationFrame(() => {
     const el = box.current;
-    if (!el || marked.current === null) return;
-    const line = el.querySelector<HTMLElement>(':scope > .mg-diff-space > .mg-diff-row.is-at');
-    const top = line && jumping.current === null ? line.getBoundingClientRect().top - el.getBoundingClientRect().top : NaN;
-    if (top !== was && frames) return void bring(frames - 1, top);
-    if (!line) return;
-    // The whole change and two rows either side of it, where there are any.
-    const { rows, space, row } = latest.current;
     const at = marked.current;
-    bringRound(el, line, space.top(Math.max(0, changeStart(rows, at) - 2)), space.top(Math.min(rows.length, changeEnd(rows, at) + 3)), row);
+    if (!el || at === null) return;
+    const { rows, space, row, indices } = latest.current;
+    const drawn = el.querySelectorAll<HTMLElement>(':scope > .mg-diff-space > .mg-diff-row');
+    const lineOf = (index: number) => drawn[indices.indexOf(index)];
+    const held = wholeRow(rows, at);
+    // The row of the words where it is drawn, and else the one the change begins with.
+    const still = lineOf(at) ?? lineOf(held);
+    const top = still && jumping.current === null ? still.getBoundingClientRect().top - el.getBoundingClientRect().top : NaN;
+    if (top !== was && frames) return void bring(frames - 1, top);
+    if (!still) return;
+    // The whole change and two rows either side of it, where there are any.
+    const first = held === at ? undefined : space.top(held) + (lineOf(held)?.offsetHeight ?? space.tall(held));
+    bringRound(el, lineOf(at), space.top(Math.max(0, changeStart(rows, at) - 2)), space.top(Math.min(rows.length, changeEnd(rows, at) + 3)), row, first);
   });
   const pieces = useContext(DiffPiecesContext);
   // What is asked of a piece is answered from its last draw.
-  const latest = useRef({ changes, mark, rows, space, row });
-  latest.current = { changes, mark, rows, space, row };
+  const latest = useRef({ changes, mark, rows, space, row, indices });
+  latest.current = { changes, mark, rows, space, row, indices };
   const piece = useMemo<DiffPiece>(() => ({
     lines: () => box.current!,
     changes: () => latest.current.changes,
@@ -510,6 +530,9 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
     setAt(null);
   };
   const place = at === null ? -1 : changes.indexOf(at);
+  // The orange mark stands on the first line of the change (moonglass-400). Another text or layout is drawn once with
+  // the old mark still held, which may lie past its rows.
+  const begun = at !== null && at < rows.length ? changeStart(rows, at) : -1;
   const choosing: Choosing = { at: on && onLine ? placeKey(on) : null, notes: said, onLine: onLine && ((place) => (setOn(place), onLine(place))), said: lineSaid };
   const draw = (one: (typeof rows)[number]) => {
     if (one.kind === 'fold')
@@ -571,7 +594,7 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
             const one = rows[index]!;
             const threads = unders.get(index);
             const line = (
-              <div key={review ? rowKeyOf(one) : index} data-index={threads ? index : undefined} class={`mg-diff-row${index === at ? ' is-at' : ''}`} style={{ top: `${space.top(index)}px` }}>
+              <div key={review ? rowKeyOf(one) : index} data-index={threads ? index : undefined} class={`mg-diff-row${index === begun ? ' is-at' : ''}`} style={{ top: `${space.top(index)}px` }}>
                 {draw(one)}
               </div>
             );

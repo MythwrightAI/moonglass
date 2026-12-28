@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeEnd, changeStart, changeStep, changeTop, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, pieceStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
+import { changeEnd, changeStart, changeStep, changeTop, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, pieceStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wholeRow, wordsOf } from '../src/core/diff.ts';
 
 const said = (older: string, newer: string) => diffLines(older, newer).map((one) => `${{ same: ' ', removed: '-', added: '+' }[one.kind]}${one.pieces.map((p) => (p.kind === 'same' ? p.text : `[${p.text}]`)).join('')}`);
 
@@ -106,7 +106,21 @@ test('a box shows a change from two rows over its first line, the mark a third o
   assert.equal(changeTop(1000, 1020, 300, 900), 900, 'and one that begins at the very top');
   assert.equal(changeTop(1000, 1020, 300, 760), 760, 'a beginning over the top is scrolled to, no further');
   assert.equal(changeTop(1000, 1020, 300, 720), 720, 'as long as the whole marked line still stands in the box');
-  assert.equal(changeTop(1000, 1020, 300, 719), 900, 'where it cannot, the mark is a third of the way down');
+  // The line ending at `bottom` is the one that has to stand whole (`wholeRow`): for a change marked two lines or more
+  // past its beginning it is the change's first line, no longer the marked one (moonglass-400).
+  assert.equal(changeTop(1000, 1020, 300, 719), 900, 'where that line cannot, the mark is a third of the way down');
+  assert.equal(changeTop(1000, 260, 300, 200), 200, 'a first line that ends far over the mark: the box shows the beginning');
+});
+
+test('a change marked two lines or more past its beginning holds its first line whole, any other its marked line', () => {
+  const gains = diffLines('s\na\nb\nc\ne', 's\na more\nb more\nc more\ne'); // rows: s, −a, −b, −c, +a, +b, +c, e
+  assert.equal(wholeRow(gains, 4), 1, 'three lines that only gained words, marked on the first new one');
+  const two = diffLines('s\na\nb\ne', 's\na more\nb more\ne');
+  assert.equal(wholeRow(two, 3), 1, 'two of them');
+  const one = diffLines('s\na\ne', 's\na more\ne');
+  assert.equal(wholeRow(one, 2), 2, 'one line put for another keeps to its marked line, where the words are');
+  assert.equal(wholeRow(gains, 1), 1, 'marked on its beginning');
+  assert.equal(wholeRow(sideBySide(gains), 1), 1, 'side by side');
 });
 
 // The pieces of one file, gone through with one key (moonglass-397).

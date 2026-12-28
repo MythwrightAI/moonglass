@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.421.0 (2026-12-28)
+
+- Going to a change in a comparison that is too tall for its box or the page now shows it from its first line, also
+  where many old lines stand over the new ones. Where one line was put for another, the changed words stay in sight.
+- The orange mark at the edge has moved: it stands on the first line of the change. Before, where lines had only gained
+  words, it stood on the first new line. Apps have nothing to do.
+
 ## 0.420.0 (2026-12-28)
 
 - Going to a change in a comparison shows it from its first line, also where its lines only gained words and the old
