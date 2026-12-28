@@ -8,7 +8,7 @@
 
 import { toneOf } from '../src/core/tone.ts';
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -166,6 +166,14 @@ async function boxes(options) {
       colour: (said) => h(kit.Field, { label: 'Paint', ...said, children: h(kit.ColourField, { label: 'Paint', value: '#2f6fd6', swatches: ['#2f6fd6'], onChange: () => {} }) }),
       tags: () => h(Tags, { label: 'First' }),
     };
+    // Twenty to choose from, the seventeenth chosen (moonglass-395).
+    const trees = ['Alder', 'Ash', 'Aspen', 'Beech', 'Birch', 'Cedar', 'Cherry', 'Chestnut', 'Elm', 'Fir', 'Hazel', 'Holly', 'Larch', 'Lime', 'Maple', 'Oak', 'Pine', 'Poplar', 'Rowan', 'Willow'];
+    one.long = () => h(kit.Field, { label: 'Tree', children: h(kit.Select, { label: 'Tree', value: 'Pine', options: trees, onChange: () => {} }) });
+    one.tagged = () => h(kit.Field, { label: 'Tree', children: h(kit.TagSelect, { label: 'Tree', value: 'Pine', options: trees.map((value) => ({ value })), onPick: () => {} }) });
+    one.grouped = () => h(kit.Field, { label: 'Tree', children: h(kit.Select, { label: 'Tree', value: 'Alder', options: trees.map((value, i) => ({ value, label: value, group: i < 10 ? 'First ten' : 'Second ten' })), onChange: () => {} }) });
+    one.pills = () => h(kit.PillBox, { label: 'Trees', chosen: [], options: trees, onChange: () => {} });
+    const tall = () => h('div', { style: { height: '600px' } });
+    one.dialog = () => h(kit.Dialog, { open: true, onClose: () => {}, label: 'Planting', children: jsxs(preact.Fragment, { children: [tall(), one.long(), tall()] }) });
     const after = () => h('button', { type: 'button', class: 'mg-button', id: 'after', children: 'After' });
     let drawn = 0;
     window.scene = (kind, said = { problem: WHY }) => {
@@ -376,6 +384,146 @@ try {
   await touch.waitForSelector('#check-lists .mg-tag', { timeout: 5000 });
   said((await touch.locator('#check-lists .mg-tag').allTextContents()).join() === tapped, `an offer pressed with a finger is taken (${tapped})`);
   await touch.context().close();
+
+  // moonglass-395: in a long list the line the keys light stays in sight; the pointer never makes the list scroll.
+  const long = await boxes();
+  const list = `${open} .mg-listbox`;
+  /** The lit line, whether it is whole inside its list, and how far the list is scrolled. */
+  const seen = () =>
+    long.evaluate((list) => {
+      const box = document.querySelector(list);
+      const lit = box.querySelector('[data-current]');
+      const [outer, inner] = [box, lit].map((one) => one.getBoundingClientRect());
+      const head = lit.previousElementSibling?.matches('.mg-listbox-head') ? lit.previousElementSibling.getBoundingClientRect() : null;
+      return { lit: lit.textContent, whole: inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1, headed: head && head.top >= outer.top - 1, top: box.scrollTop, scrolls: box.scrollHeight > box.clientHeight };
+    }, list);
+  const pressed = async (key, times = 1) => {
+    for (let i = 0; i < times; i += 1) await long.keyboard.press(key);
+    await settled(long);
+    return seen();
+  };
+  for (const [kind, box] of [['long', '.mg-select'], ['tagged', '.mg-tagselect']]) {
+    await long.evaluate((kind) => window.scene(kind), kind);
+    await settled(long);
+    await long.focus(`#check-lists ${box}`);
+    const opened = await pressed('ArrowDown');
+    await long.keyboard.press('Escape');
+    const again = await pressed('ArrowDown');
+    await long.keyboard.press('Escape');
+    await settled(long);
+    const anew = await pressed('ArrowDown');
+    said(opened.scrolls && [opened, again, anew].every((one) => one.lit === 'Pine' && one.whole), `${kind}: opened, and opened again, the choice made is seen whole (${[opened, again, anew].map((one) => `${one.lit} ${one.whole}`).join(', ')})`);
+    const walk = [await pressed('Home'), await pressed('End'), await pressed('Home'), await pressed('ArrowDown', 11), await pressed('ArrowUp', 11), await pressed('ArrowUp'), await pressed('w')];
+    said(walk.every((one) => one.whole), `${kind}: Home, End, ↓ past the ninth, ↑ past the top and a letter typed each leave the lit line whole in the list (${walk.map((one) => `${one.lit} ${one.whole}`).join(', ')})`);
+
+    // The pointer lights a line half out of sight and the list stays; the wheel scrolls it and it stays there.
+    await pressed('End');
+    const half = await long.evaluate((list) => {
+      const box = document.querySelector(list);
+      const lines = [...box.querySelectorAll('[role="option"]')];
+      const line = lines[6];
+      box.scrollTop += line.getBoundingClientRect().top + line.offsetHeight / 2 - box.getBoundingClientRect().top;
+      const outer = box.getBoundingClientRect();
+      return { x: outer.left + 40, y: outer.top + 3, name: line.textContent, top: box.scrollTop };
+    }, list);
+    await long.mouse.move(half.x, half.y);
+    await settled(long);
+    const under = await seen();
+    said(under.lit === half.name && !under.whole && under.top === half.top, `${kind}: the mouse over a line half out of sight lights it, and the list has not moved (${under.lit}, ${under.top} of ${half.top})`);
+    await long.mouse.wheel(0, -60);
+    await settled(long);
+    const wheeled = await seen();
+    await long.mouse.move(half.x + 4, half.y + 40);
+    await settled(long);
+    const rested = await seen();
+    said(wheeled.top < half.top && rested.top === wheeled.top, `${kind}: the wheel scrolls it, and it stays where it was scrolled to (${wheeled.top}, then ${rested.top})`);
+    // The mouse left resting over the list takes nothing from the keys.
+    const rest = await pressed('End');
+    const home = await pressed('Home');
+    said(rest.whole && home.whole && rest.lit === 'Willow', `${kind}: with the mouse resting over the list, End and Home still show their lines (${rest.lit}, ${home.lit})`);
+    // Scrolled away by the wheel, the key that lights the same line again shows it.
+    await long.mouse.wheel(0, 2000);
+    await settled(long);
+    const same = await pressed('Home');
+    said(same.whole, `${kind}: Home on the first line, scrolled out of sight, shows it (${same.lit} ${same.whole})`);
+    await long.mouse.move(1400, 800);
+    await long.keyboard.press('Escape');
+  }
+
+  // A heading over the first line of a group is shown with it.
+  await long.evaluate(() => window.scene('grouped'));
+  await settled(long);
+  await long.focus('#check-lists .mg-select');
+  await pressed('ArrowDown');
+  await pressed('End');
+  const headed = await pressed('ArrowUp', 9);
+  said(headed.lit === 'Hazel' && headed.whole && headed.headed, `the first line of a group, come to from below, is seen with its heading (${headed.lit}, heading ${headed.headed})`);
+  await long.keyboard.press('Escape');
+
+  // A box of pills marks its option its own way, and follows it as well.
+  await long.evaluate(() => window.scene('pills'));
+  await settled(long);
+  await long.focus('#check-lists .mg-pillbox-input');
+  await settled(long);
+  const marked = async (key, times) => {
+    for (let i = 0; i < times; i += 1) await long.keyboard.press(key);
+    await settled(long);
+    return long.evaluate(() => {
+      const box = document.querySelector('.mg-pillbox-pop [role="listbox"]');
+      const line = box.querySelector('.is-marked');
+      const [outer, inner] = [box, line].map((one) => one.getBoundingClientRect());
+      return { lit: line.getAttribute('aria-label'), whole: inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1 };
+    });
+  };
+  const pills = [await marked('ArrowDown', 14), await marked('ArrowDown', 6), await marked('ArrowDown', 1), await marked('ArrowUp', 1)];
+  said(pills.every((one) => one.whole), `a box of pills keeps its marked option whole in its list (${pills.map((one) => `${one.lit} ${one.whole}`).join(', ')})`);
+  await long.keyboard.press('Escape');
+
+  // In a dialog that scrolls, the list alone moves.
+  await long.evaluate(() => window.scene('dialog'));
+  await long.waitForSelector('.mg-dialog[data-presence="shown"]');
+  const body = () => long.evaluate(() => [document.querySelector('.mg-dialog-body').scrollTop, document.documentElement.scrollTop, scrollX, scrollY]);
+  await long.evaluate(() => {
+    const box = document.querySelector('.mg-dialog-body');
+    const select = box.querySelector('.mg-select');
+    box.scrollTop += select.getBoundingClientRect().top - box.getBoundingClientRect().top - 60;
+    select.focus({ preventScroll: true });
+  });
+  await settled(long);
+  const stood = await body();
+  const inside = [await pressed('ArrowDown'), await pressed('End'), await pressed('Home')];
+  const after = await body();
+  said(stood[0] > 0 && inside.every((one) => one.whole) && after.join() === stood.join(), `in a dialog that scrolls the list moves and the dialog does not (${stood[0]} px, then ${after[0]})`);
+  said(long.errors.length === 0, `the long lists threw nothing${long.errors.length ? `: ${long.errors.join(' | ')}` : ''}`);
+  await long.context().close();
+
+  // In a table's cell: the Order table's stage, its list made short.
+  const table = await barred.newPage({ viewport: { width: 1200, height: 700 }, colorScheme: 'dark' });
+  await table.goto(`${address}/?still&tier=full`);
+  await waitForBadge(table, '.line-badge');
+  await table.evaluate(() => document.activeElement?.blur());
+  await table.keyboard.press('Control+k');
+  await table.waitForSelector('.mg-palette-field');
+  await table.keyboard.type('Open view: Order table');
+  await table.waitForFunction(() => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === 'Open view: Order table', null, { timeout: 5000 });
+  await table.keyboard.press('Enter');
+  await viewOpened(table, { letGo: true });
+  await table.waitForSelector('.demo-ordertable .mg-row');
+  await table.addStyleTag({ content: '.mg-tagselect-list { max-height: 60px }' });
+  await table.dblclick('.mg-view:not([hidden]) .demo-ordertable .mg-table .mg-row[aria-rowindex="3"] [role="gridcell"]:nth-child(2)');
+  await table.waitForSelector(`${list} [data-current]`);
+  await settled(table);
+  const scrolled = () => table.evaluate(() => [...document.querySelectorAll('.demo-ordertable, .demo-ordertable *')].map((one) => `${one.scrollTop},${one.scrollLeft}`).join(' ') + ` ${scrollX},${scrollY}`);
+  const whole = () => table.evaluate((list) => { const box = document.querySelector(list).getBoundingClientRect(); const lit = document.querySelector(`${list} [data-current]`).getBoundingClientRect(); return lit.top >= box.top - 1 && lit.bottom <= box.bottom + 1; }, list);
+  const kept = await scrolled();
+  const cells = [await whole()];
+  for (const key of ['End', 'Home', 'End']) {
+    await table.keyboard.press(key);
+    await settled(table);
+    cells.push(await whole());
+  }
+  said(cells.every(Boolean) && (await scrolled()) === kept, `in a table's cell the list moves and the table does not (lit whole: ${cells.join(', ')})`);
+  await table.close();
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
 } finally {

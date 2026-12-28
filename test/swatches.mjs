@@ -127,6 +127,69 @@ try {
   await page.waitForTimeout(250);
   said((await page.locator(picker).count()) === 0, 'a swatch that only shows opens nothing');
 
+  // moonglass-395: left by Tab, the picker closes, the colour is kept and the keyboard stays where it went.
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+  const held = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+  const changed = async () => {
+    await page.focus(accent);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(`${picker} .mg-colour-square`);
+    await focusOn(page, onSquare);
+    const was = (await told('swatches'))[0];
+    await page.keyboard.press('Shift+ArrowDown');
+    await until(async () => (await told('swatches'))[0] !== was);
+    return (await told('swatches'))[0];
+  };
+  for (const way of ['Tab', 'Shift+Tab']) {
+    const colour = await changed();
+    // From the last of the picker's stops, or from its first.
+    await page.evaluate(([picker, last]) => {
+      const stops = [...document.querySelectorAll(`${picker} :is(input, button, [tabindex="0"])`)];
+      stops[last ? stops.length - 1 : 0].focus();
+    }, [picker, way === 'Tab']);
+    await page.keyboard.press(way);
+    const went = await held();
+    await frames();
+    const closed = await until(async () => (await page.locator(picker).count()) === 0);
+    const still = await held();
+    const after = (await told('swatches'))[0];
+    const onIt = went.startsWith('Accent:');
+    said(closed && after === colour && still === went && (way === 'Tab' ? !onIt : onIt), `${way} out of the picker closes it, keeps the colour (${after}) and leaves the keyboard where it went (${went}, then ${still})`);
+    await page.keyboard.press('Escape');
+  }
+  // With the keyboard on the square and its picker open, Esc still puts the old colour back.
+  const had = (await told('swatches'))[0];
+  await changed();
+  await page.focus(accent);
+  const stayed = (await page.locator(picker).count()) === 1;
+  await page.keyboard.press('Escape');
+  const undone = await until(async () => (await told('swatches'))[0] === had && (await page.locator(picker).count()) === 0);
+  said(stayed && undone, `the keyboard on the square leaves its picker open, and Esc there puts the colour back (${(await told('swatches'))[0]})`);
+
+  // Two in a row, as a bar of a page's colours draws them: Tab from one to the next leaves none open.
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const holder = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-bar' }));
+    holder.style.cssText = 'position:fixed;left:20px;top:20px;z-index:100;background:var(--mg-panel-solid)';
+    preact.render(jsx.jsx(kit.PaletteBar, { palette: [{ name: 'One', value: '#2f6fd6' }, { name: 'Two', value: '#c8641e' }], colours: {}, onChange: () => {}, onReset: () => {} }), holder);
+  });
+  const open = () => page.evaluate((picker) => [...document.querySelectorAll(picker)].map((one) => one.getAttribute('aria-label')).join(), picker);
+  await page.click('#check-bar [data-name="One"]');
+  await page.waitForSelector(`${picker} .mg-colour-square`);
+  await focusOn(page, onSquare);
+  for (let i = 0; i < 20 && (await held()).startsWith('Two:') === false; i += 1) await page.keyboard.press('Tab');
+  await frames();
+  await until(async () => (await open()) === '');
+  const onTwo = await held();
+  const leftOpen = await open();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${picker} .mg-colour-square`);
+  await focusOn(page, onSquare);
+  const second = await open();
+  said(onTwo.startsWith('Two:') && leftOpen === '' && second === 'Two: a picker', `Tab from one colour of a bar to the next leaves none open (${leftOpen || 'none'}; then ${second})`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.getElementById('check-bar').remove());
+
   // The pair: the one in use by a press, a colour typed in its picker, the swap and the reset.
   await page.click(`${view} .mg-swatch[aria-label^="Paper"]`);
   const choseBack = await until(async () => (await told('swatches'))[3] === 'back');

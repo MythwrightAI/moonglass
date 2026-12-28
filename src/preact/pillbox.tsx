@@ -21,6 +21,7 @@ import { offerStep } from '../core/offers.ts';
 import { tagTone } from '../core/tone.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Popover, useTyped } from './fields.tsx';
+import { useLitSeen } from './litseen.ts';
 import { OnBody } from './onbody.tsx';
 
 /** What a change is answered with: a sentence refusing it, or nothing. */
@@ -90,7 +91,9 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
   const [wide, setWide] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLDivElement>(null);
+  // The marked option stays in sight as the keys move it (moonglass-395).
+  const seen = useLitSeen<HTMLDivElement>(open, '.is-marked');
+  const list = seen.list;
 
   useEffect(() => {
     if (focused) input.current?.focus();
@@ -226,6 +229,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
       event.preventDefault();
       if (!open) return show();
       setAimed(true);
+      seen.keys();
       const to = event.altKey && sortable && at < shown.length ? reorderKey(at, pills.options.length, event.key) : null;
       if (event.altKey && sortable) return void (to !== null && shift(at, to));
       if (rows > 0) setMarked(offerStep(rows, lit ? at : -1, event.key === 'ArrowDown' ? 1 : -1));
@@ -272,7 +276,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
           autocomplete="off"
           onFocus={show}
           onBlur={() => (setOpen(false), onTyped || setTyped(''), setAimed(false), setPointed(false))}
-          onInput={(event) => (setTyped(event.currentTarget.value), setSaid(null), setMarked(0), open || show())}
+          onInput={(event) => (setTyped(event.currentTarget.value), setSaid(null), setMarked(0), seen.keys(), open || show())}
           onKeyDown={onKeyDown}
         />
       </div>
