@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.414.0 (2026-12-27)
+
+- The sentence that says why a field refused something can be read while the field's list, calendar or picker is open:
+  it opens under the sentence, or over the box, and is made shorter in a window too low for either.
+- A box of tags closes its list, and a colour field its picker, as the keyboard leaves it, so two lists are no longer
+  open at once. A list is no longer a stop for Tab of its own.
+
 ## 0.413.0 (2026-12-27)
 
 - A table too wide for its room now fades before the + that adds a field and before the buttons held at its right edge,

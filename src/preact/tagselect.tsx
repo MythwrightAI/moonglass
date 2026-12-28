@@ -140,7 +140,7 @@ export function TagSelect({ value, options, onPick, label, none = '—', opened 
       </button>
       <OnBody>
         <Popover open={open} anchor={() => button.current} close={() => setOpen(false)} class="mg-listbox-pop" label={label} role="presentation">
-          <ul class="mg-listbox mg-tagselect-list" role="listbox" id={id.current} aria-label={label} onMouseDown={(event) => event.preventDefault()}>
+          <ul class="mg-listbox mg-tagselect-list" role="listbox" id={id.current} aria-label={label} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
             {lines.map((one, index) => (
               <li key={one.value} id={`${id.current}-${index}`} role="option" aria-selected={one.value === value} data-current={index === at || undefined} data-value={one.value} onPointerMove={() => setAt(index)} onClick={() => press(one)}>
                 {one.value ? <ChoiceTag option={one.value} label={one.label} tone={one.tone} /> : <span class="mg-tagselect-none">{none}</span>}
