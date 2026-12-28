@@ -989,7 +989,7 @@ export function TableView(props: TableViewProps) {
       </div>
       <ListStanding label={label} shows={shows} tall={ROW} count={linesToFill(height, ROW)} shape={asCards ? 'cards' : 'lines'} again={source.again && (() => source.again!())} />
       {shows.shows === 'empty' && props.empty && <div class="mg-list-empty">{props.empty}</div>}
-      {totals && !asCards && <TableTotals all={turningPages || turns.sections.some(s => s.shut) ? turns.names.all : undefined} held={held} fields={fields} numbers={numbers || boxed} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
+      {totals && !asCards && <TableTotals all={turningPages || turns.sections.some(s => s.shut) ? turns.names.all : undefined} held={held} fields={fields} numbers={numbers || boxed} after={[...(laid.fill ? [''] : []), ...(laid.add ? ['mg-total-add'] : []), ...(laid.tools > 0 ? ['mg-total-tools'] : []), ...(laid.menu ? ['mg-total-menu'] : [])]} of={known ? totals : () => null} />}
       {foot && <TableFoot foot={known ? foot : { ...foot, count: undefined }} adding={source.add ? (source.adding ?? 'New') : null} onAdd={footAdd} />}
       {said && <div class="mg-table-said" role="alert">{said}</div>}
     </div>

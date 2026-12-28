@@ -12,7 +12,8 @@ export interface ColumnTotal {
   said: string;
 }
 
-export function TableTotals({ all, fields, numbers, after, of, held = 0 }: { all?: string; fields: readonly Field[]; numbers: boolean; after: number; of: (field: Field) => ColumnTotal | null; held?: number }) {
+/** `after` is a class for each column the lines have after their fields ('' for the one that only fills). */
+export function TableTotals({ all, fields, numbers, after, of, held = 0 }: { all?: string; fields: readonly Field[]; numbers: boolean; after: readonly string[]; of: (field: Field) => ColumnTotal | null; held?: number }) {
   return (
     <div class="mg-table-totals" role="row" aria-label={all ?? "Totals"}>
       {numbers && <div class="mg-cell mg-frozen" role="rowheader" aria-label="Totals" />}
@@ -28,8 +29,8 @@ export function TableTotals({ all, fields, numbers, after, of, held = 0 }: { all
           </div>
         );
       })}
-      {Array.from({ length: after }, (_, at) => (
-        <div key={`after-${at}`} class="mg-cell" role="presentation" />
+      {after.map((name, at) => (
+        <div key={`after-${at}`} class={name ? `mg-cell ${name}` : 'mg-cell'} role="presentation" />
       ))}
     </div>
   );

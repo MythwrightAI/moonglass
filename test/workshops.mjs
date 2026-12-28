@@ -9,6 +9,7 @@
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { fadesBefore } from './edgefade.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -134,6 +135,15 @@ try {
   await page.evaluate(([grid, half]) => (document.activeElement?.blur(), (document.querySelector(grid).scrollLeft = half)), [grid, half]);
   await page.mouse.move(5, 890);
   await pictures.look(page, 'settings-lines', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // The columns fade before the tools held at the edge (moonglass-392), dark and light.
+  for (const scheme of ['dark', 'light']) {
+    await page.evaluate((light) => document.documentElement.toggleAttribute('data-light', light), scheme === 'light');
+    await frame();
+    const fade = await fadesBefore(page, grid, { edge: '.mg-cell-pinned-head', lines: ['.mg-table-rows .mg-row', '.mg-table-head'] });
+    said(fade.ok, `${scheme}: a long word is fainter towards the held tools and gone at them, and whole at the end (${fade.told})`);
+  }
+  await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
