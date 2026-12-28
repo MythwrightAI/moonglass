@@ -1,7 +1,8 @@
 // Fields and pickers (decision 0028), on the demo's New order (Alt+O): a select that looks like a field, by the arrows
 // and letters; a colour typed and moved in its picker by the arrows; a date that cannot be read said under its field,
 // then chosen in a calendar by the keys; a tag box by offers, a comma and Backspace; a group of fields turned off; and
-// the order refused field by field, as a server would, then placed. Its shots are held to their baselines.
+// the order refused field by field, as a server would, then placed. Then, with the parts alone, what a box opens beside a
+// refusal and as the keyboard leaves it (moonglass-393). Its shots are held to their baselines.
 //
 //   node test/fields.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -123,5 +124,261 @@ try {
   await page.close();
 } finally {
   await browser.close();
+}
+
+// moonglass-393, with the parts alone: what a box opens never stands on the sentence that says why it refused, and a list
+// closes as the keyboard leaves its box. Its own browser, which keeps its scroll bars, one being pulled.
+const barred = await launch({ scrollbars: true });
+const WHY = 'Nobody may add Secret here, since it is kept for the people who run the yard and no one else.';
+const open = '.mg-popup[data-presence="shown"]';
+
+/** A page with boxes of the parts alone, in a column at the window's top left. */
+async function boxes(options) {
+  const context = await barred.newContext({ viewport: { width: 1440, height: 860 }, colorScheme: 'dark', ...options });
+  const page = await context.newPage();
+  page.errors = [];
+  page.on('pageerror', (error) => page.errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full&today=2026-12-13`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate((WHY) => {
+    const { preact, hooks, jsx, kit } = window.moonglassParts;
+    const { jsx: h, jsxs } = jsx;
+    document.activeElement?.blur();
+    const holder = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-lists' }));
+    holder.style.cssText = 'position:fixed;left:20px;top:20px;width:330px;z-index:100;box-sizing:border-box;padding:12px;background:var(--mg-panel-solid)';
+    document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#check-lists .mg-listbox { max-height: 130px; }' }));
+    const names = ['Secret', 'Secret door', 'Secret hatch', 'Secret lamp', 'Secret shelf', 'Secret seat', 'Secret roof', 'Secret step'];
+    const Tags = ({ label }) => {
+      const [tags, setTags] = hooks.useState([]);
+      const [problem, setProblem] = hooks.useState(null);
+      const change = (next) => {
+        const no = next.includes('Secret') ? WHY : null;
+        setProblem(no);
+        if (!no) setTags(next);
+        return no;
+      };
+      return h(kit.Field, { label, problem, children: h(kit.TagBox, { label, tags, all: names, onChange: change }) });
+    };
+    const models = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+    const one = {
+      select: (said) => h(kit.Field, { label: 'Model', ...said, children: h(kit.Select, { label: 'Model', value: 'One', options: models, onChange: () => {} }) }),
+      date: (said) => h(kit.Field, { label: 'Due', ...said, children: h(kit.DateField, { label: 'Due', value: '2026-12-13', onChange: () => {} }) }),
+      colour: (said) => h(kit.Field, { label: 'Paint', ...said, children: h(kit.ColourField, { label: 'Paint', value: '#2f6fd6', swatches: ['#2f6fd6'], onChange: () => {} }) }),
+      tags: () => h(Tags, { label: 'First' }),
+    };
+    const after = () => h('button', { type: 'button', class: 'mg-button', id: 'after', children: 'After' });
+    let drawn = 0;
+    window.scene = (kind, said = { problem: WHY }) => {
+      drawn += 1;
+      holder.style.top = '20px';
+      const children =
+        kind === 'pair'
+          ? jsxs(preact.Fragment, { children: [h(Tags, { label: 'First' }), h(Tags, { label: 'Second' }), after()] })
+          : kind === 'last'
+            ? jsxs(preact.Fragment, { children: [one[said.of](said), after()] })
+            : one[kind](said);
+      preact.render(h(preact.Fragment, { children }, drawn), holder);
+    };
+  }, WHY);
+  return page;
+}
+
+const settled = (page) => page.evaluate(() => new Promise((done) => setTimeout(done, 350)));
+/** Where the field's box, its sentence and what it has opened each stand. */
+const stands = (page) =>
+  page.evaluate((open) => {
+    const at = (element) => element && element.getBoundingClientRect().toJSON();
+    const field = document.querySelector('#check-lists .mg-field');
+    const sentence = field.querySelector(':scope > .mg-field-problem, :scope > .mg-field-hint');
+    return { box: at(field.querySelector(':scope > :is(.mg-tagbox, .mg-select, .mg-datefield, .mg-colourfield)')), sentence: at(sentence), line: sentence && parseFloat(getComputedStyle(sentence).fontSize), pane: at(document.querySelector(open)), height: innerHeight, width: innerWidth };
+  }, open);
+const clear = ({ box, sentence, pane, height, width }) => Boolean(pane && sentence) && (pane.top >= sentence.bottom - 0.5 || pane.bottom <= box.top + 0.5) && pane.top >= 0 && pane.bottom <= height && pane.left >= 0 && pane.right <= width;
+const opening = {
+  tags: async (page) => {
+    await page.click('#check-lists .mg-tagbox-input');
+    await page.keyboard.type('Secret');
+    await page.waitForSelector(open);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#check-lists .mg-field-problem');
+  },
+  select: async (page) => {
+    await page.focus('#check-lists .mg-select');
+    await page.keyboard.press('ArrowDown');
+  },
+  date: (page) => page.click('#check-lists .mg-datefield .mg-field-button'),
+  colour: (page) => page.click('#check-lists .mg-colour-swatch'),
+};
+/** Puts the column at the window's top, or so that it ends 24 px over its foot. */
+const put = (page, where) =>
+  page.evaluate((where) => {
+    const holder = document.getElementById('check-lists');
+    holder.style.top = where === 'top' ? '20px' : `${innerHeight - holder.offsetHeight - 24}px`;
+  }, where);
+
+try {
+  const page = await boxes();
+  for (const kind of ['tags', 'select', 'date', 'colour']) {
+    const wrong = [];
+    let wrapped = false;
+    for (const scheme of ['dark', 'light']) {
+      for (const width of [1440, 400]) {
+        for (const where of ['top', 'foot']) {
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.setViewportSize({ width, height: 860 });
+          await page.evaluate((kind) => window.scene(kind), kind);
+          await settled(page);
+          await put(page, where);
+          await opening[kind](page);
+          await settled(page);
+          const found = await stands(page);
+          wrapped ||= found.sentence.height > found.line * 1.8;
+          if (!clear(found)) wrong.push(`${scheme} ${width} ${where}`);
+          await page.keyboard.press('Escape');
+        }
+      }
+    }
+    said(wrong.length === 0 && wrapped, `${kind}: what is opened stands clear of a two-line refusal, under it or over the box, near the top and the foot, dark and light, wide and narrow${wrong.length ? ` (not at ${wrong.join(', ')})` : ''}`);
+  }
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1440, height: 860 });
+
+  // A hint is no refusal: the list stands 2 px under its box, as ever.
+  await page.evaluate(() => window.scene('select', { hint: 'Any of them' }));
+  await settled(page);
+  await opening.select(page);
+  await settled(page);
+  const hinted = await stands(page);
+  said(Math.abs(hinted.pane.top - hinted.box.bottom - 2) <= 1, `with a hint alone the list stands under its box as before (${Math.round(hinted.pane.top - hinted.box.bottom)} px)`);
+  await page.keyboard.press('Escape');
+
+  // Too low for it on either side: it is made shorter, and the line the keys light stays in sight.
+  await page.setViewportSize({ width: 1440, height: 300 });
+  // The list at the kit's own height here, so that it is the window that shortens it.
+  const own = await page.addStyleTag({ content: '#check-lists .mg-listbox { max-height: 240px; }' });
+  for (const kind of ['select', 'date', 'colour']) {
+    await page.evaluate((kind) => window.scene(kind), kind);
+    await settled(page);
+    await page.evaluate(() => (document.getElementById('check-lists').style.top = '60px'));
+    await opening[kind](page);
+    await settled(page);
+    if (kind === 'select') await page.keyboard.press('End');
+    await settled(page);
+    const found = await stands(page);
+    const lit = kind !== 'select' || (await page.evaluate(() => {
+      const line = document.querySelector('.mg-listbox [data-current]').getBoundingClientRect();
+      const list = document.querySelector('.mg-listbox').getBoundingClientRect();
+      return line.top >= list.top - 1 && line.bottom <= list.bottom + 1;
+    }));
+    said(clear(found) && lit, `${kind}: in a window too low for it on either side it is made shorter and stays off the sentence (${Math.round(found.pane.height)} px)`);
+    await page.keyboard.press('Escape');
+  }
+  await page.setViewportSize({ width: 1440, height: 860 });
+  await own.evaluate((style) => style.remove());
+
+  /** What is open, and where the keyboard is. */
+  const where = () =>
+    page.evaluate((open) => ({
+      lists: [...document.querySelectorAll(open)].map((one) => one.getAttribute('aria-label')).join(),
+      at: document.activeElement?.id === 'after' ? 'After' : (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName),
+      line: Boolean(document.activeElement?.matches('input')),
+    }), open);
+  const first = '.mg-tagbox-input[aria-label="First"]';
+  await page.evaluate(() => window.scene('pair'));
+  await settled(page);
+  await page.click(first);
+  await settled(page);
+  const scrolls = await page.evaluate((open) => { const list = document.querySelector(`${open} .mg-listbox`); return list.scrollHeight > list.clientHeight; }, open);
+  await page.keyboard.press('Tab');
+  await settled(page);
+  const on = await where();
+  await page.keyboard.press('Shift+Tab');
+  await settled(page);
+  const back = await where();
+  said(scrolls && on.lists === 'Second: offered' && on.at === 'Second' && on.line && back.lists === 'First: offered' && back.at === 'First' && back.line, `Tab from a box whose list scrolls goes to the next box with its list alone open, and Shift+Tab back (${on.at}: ${on.lists}; ${back.at}: ${back.lists})`);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await settled(page);
+  const out = await where();
+  said(out.at === 'After' && out.lists === '', `Tab from the last box to a button leaves no list open (${out.at}: ${out.lists || 'none'})`);
+
+  // Shift+Tab to a tag's × in the same box: it is reached and pressed.
+  await page.evaluate(() => window.scene('pair'));
+  await settled(page);
+  await page.click(first);
+  await page.keyboard.type('Lamps,');
+  await page.waitForSelector('#check-lists .mg-tag');
+  await page.keyboard.press('Shift+Tab');
+  const cross = await where();
+  await page.keyboard.press('Enter');
+  await settled(page);
+  said(cross.at === 'Remove Lamps' && (await page.locator('#check-lists .mg-tag').count()) === 0, `Shift+Tab reaches a tag's × in the same box, and it is pressed (${cross.at})`);
+
+  // The list's scroll bar pulled, its edge pressed, an offer pressed; what was typed stays as the box is left.
+  await page.evaluate(() => window.scene('pair'));
+  await settled(page);
+  await page.click(first);
+  await settled(page);
+  const bar = await page.evaluate((open) => { const list = document.querySelector(`${open} .mg-listbox`); return { ...list.getBoundingClientRect().toJSON(), wide: list.offsetWidth - list.clientWidth }; }, open);
+  await page.mouse.move(bar.right - bar.wide / 2, bar.top + 25);
+  await page.mouse.down();
+  await page.mouse.move(bar.right - bar.wide / 2, bar.top + 90, { steps: 5 });
+  await page.mouse.up();
+  await settled(page);
+  // The edge is the pane's own, not a line of the list.
+  const edge = await page.evaluate((open) => {
+    const pane = document.querySelector(open);
+    const { left, top } = pane.getBoundingClientRect();
+    const point = { x: Math.ceil(left), y: Math.round(top) + 20 };
+    return { ...point, own: document.elementFromPoint(point.x, point.y) === pane };
+  }, open);
+  await page.mouse.click(edge.x, edge.y);
+  await settled(page);
+  const pulled = await page.evaluate((open) => ({ top: document.querySelector(`${open} .mg-listbox`)?.scrollTop ?? -1, at: document.activeElement?.getAttribute('aria-label') }), open);
+  said(bar.wide > 0 && edge.own && pulled.top > 0 && pulled.at === 'First',`the list's scroll bar is pulled and its edge pressed: the list stays, the keyboard in its box (${pulled.top} px, ${pulled.at})`);
+  const offer = await page.locator(`${open} [role="option"]`).nth(4).textContent();
+  await page.locator(`${open} [role="option"]`).nth(4).click();
+  await page.waitForSelector('#check-lists .mg-tag');
+  const taken = await page.locator('#check-lists .mg-tag').allTextContents();
+  said(taken.join() === offer && (await where()).at === 'First', `an offer pressed with the mouse is taken (${taken.join()})`);
+  await page.keyboard.type('half');
+  await page.keyboard.press('Tab');
+  await settled(page);
+  said((await page.inputValue(first)) === 'half', 'what stands typed and is no tag stays as the box is left');
+
+  // The boxes of other kinds: left by Tab, nothing of theirs stays open.
+  for (const kind of ['select', 'colour']) {
+    await page.evaluate((of) => window.scene('last', { of }), kind);
+    await settled(page);
+    await opening[kind](page);
+    await settled(page);
+    for (let i = 0; i < 60 && (await where()).at !== 'After'; i += 1) await page.keyboard.press('Tab');
+    await settled(page);
+    const at = await where();
+    said(at.at === 'After' && at.lists === '', `${kind}: Tab past it leaves nothing of it open (${at.at}: ${at.lists || 'none'})`);
+  }
+  // A calendar holds Tab inside itself, so the keyboard does not leave it that way.
+  await page.evaluate(() => window.scene('last', { of: 'date' }));
+  await settled(page);
+  await opening.date(page);
+  await settled(page);
+  for (let i = 0; i < 12; i += 1) await page.keyboard.press('Tab');
+  said(await page.evaluate(() => Boolean(document.activeElement?.closest('.mg-calendar'))), 'a calendar keeps Tab inside itself, as before');
+  said(page.errors.length === 0, `the boxes threw nothing${page.errors.length ? `: ${page.errors.join(' | ')}` : ''}`);
+  await page.context().close();
+
+  const touch = await boxes({ viewport: { width: 400, height: 800 }, hasTouch: true, isMobile: true });
+  await touch.evaluate(() => window.scene('pair'));
+  await settled(touch);
+  await touch.tap('.mg-tagbox-input[aria-label="First"]');
+  await settled(touch);
+  const tapped = await touch.locator(`${open} [role="option"]`).nth(1).textContent();
+  await touch.locator(`${open} [role="option"]`).nth(1).tap();
+  await touch.waitForSelector('#check-lists .mg-tag', { timeout: 5000 });
+  said((await touch.locator('#check-lists .mg-tag').allTextContents()).join() === tapped, `an offer pressed with a finger is taken (${tapped})`);
+  await touch.context().close();
+} catch (error) {
+  said(false, error.message.split('\n').slice(0, 3).join(' '));
+} finally {
+  await barred.close();
 }
 process.exit(end('fields'));

@@ -256,6 +256,47 @@ function holderOf(element: HTMLElement): HTMLElement | null {
 }
 
 /**
+ * What a popup is placed beside (moonglass-393): `at`'s box, reaching down to the foot of the sentence that says why its
+ * field refused, where `at` is the field's own control, so that the pane never stands on it. Where the pane fits neither
+ * under that nor over the box, its list (or the pane) is made shorter, while enough is left to use; `short` holds which.
+ */
+function clearOfRefusal(at: HTMLElement, pane: HTMLElement, short: { current: HTMLElement | null }, room: { top: number; bottom: number }): { left: number; top: number; width: number; height: number } {
+  const box = at.getBoundingClientRect();
+  const said = at.parentElement?.matches('.mg-field[data-problem]') ? at.parentElement.querySelector(':scope > .mg-field-problem') : null;
+  const foot = said ? Math.max(box.bottom, said.getBoundingClientRect().bottom) : box.bottom;
+  const scroller = pane.querySelector<HTMLElement>('.mg-listbox') ?? pane;
+  const scrolled = scroller.scrollTop;
+  // As long as its styles say, before it is measured anew.
+  if (short.current) Object.assign(short.current.style, { maxHeight: '', overflowY: '', boxSizing: '' });
+  // 2 px off what it stands beside and 6 inside the room, as `menuPlace` keeps them.
+  const most = Math.max(room.bottom - foot, box.top - room.top) - 8;
+  const shorten = Boolean(said) && pane.offsetHeight > most && most >= 80;
+  if (shorten) Object.assign(scroller.style, { boxSizing: 'border-box', maxHeight: `${Math.floor(scroller.offsetHeight - (pane.offsetHeight - most))}px`, overflowY: 'auto' });
+  if (shorten || short.current) scroller.scrollTop = scrolled;
+  // The line the keys light stays in sight in the shorter list.
+  const lit = shorten ? scroller.querySelector<HTMLElement>('[data-current]') : null;
+  if (lit) {
+    const over = lit.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop += Math.min(over, 0) + Math.max(over + lit.offsetHeight - scroller.clientHeight, 0);
+  }
+  short.current = shorten ? scroller : null;
+  return { left: box.left, top: box.top, width: box.width, height: foot - box.top };
+}
+
+/** Closes what `holder` has open as the keyboard goes to something outside it (moonglass-393); a press is `usePutAway`'s. */
+function useLeft(open: boolean, holder: { current: HTMLElement | null }, close: () => void): void {
+  const closing = useRef(close);
+  closing.current = close;
+  useLayoutEffect(() => {
+    if (!open) return;
+    // Judged by where it goes: a press that takes it nowhere (the pane's edge) leaves the pane open.
+    const went = (event: FocusEvent) => void (event.target instanceof Node && !holder.current?.contains(event.target) && closing.current());
+    window.addEventListener('focusin', went, true);
+    return () => window.removeEventListener('focusin', went, true);
+  }, [open]);
+}
+
+/**
  * A popup below `anchor`, by presence, closed by a press outside it, by one on the button that opened it (decision
  * 0174), or `close`; placed before it is painted.
  * @also popup, tooltip with content, dropdown panel
@@ -263,6 +304,7 @@ function holderOf(element: HTMLElement): HTMLElement | null {
 export function Popover({ open, anchor, close, class: own, label, role = 'dialog', children }: { open: boolean; anchor: () => HTMLElement | null; close: () => void; class?: string; label: string; role?: string; children: ComponentChildren }) {
   const shown = usePresence(open, { kind: 'pop', origin: 'top left' });
   const pane = useRef<HTMLDivElement>(null);
+  const short = useRef<HTMLElement | null>(null);
   // Opened again while it is still leaving, what it holds begins anew, as it does once it has left: a picker takes the
   // keyboard as it is first drawn, and one kept from the last opening left it on the button, where Esc closed nothing.
   const openings = useRef({ open: false, count: 0 });
@@ -271,7 +313,6 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
     const at = anchor();
     const element = pane.current;
     if (!at || !element) return;
-    const box = at.getBoundingClientRect();
     // Fixed, it is placed from the window, unless an element round it holds it (a group's backdrop filter at the full
     // tier does): where it stands at 0 says how far that one is from the window's corner. Held, it is kept inside what
     // holds it too where that clips it: a rule's box past a group's edge had its button out of reach.
@@ -281,6 +322,7 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
     const holder = Math.abs(origin.left) > 0.5 || Math.abs(origin.top) > 0.5 ? holderOf(element) : null;
     const held = holder && getComputedStyle(holder).overflow !== 'visible' ? holder.getBoundingClientRect() : undefined;
     const room = held ? { left: Math.max(0, held.left), top: Math.max(0, held.top), right: Math.min(innerWidth, held.right), bottom: Math.min(innerHeight, held.bottom) } : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    const box = clearOfRefusal(at, element, short, room);
     const place = menuPlace({ left: box.left - room.left, top: box.top - room.top, width: box.width, height: box.height }, { width: element.offsetWidth, height: element.offsetHeight }, { width: room.right - room.left, height: room.bottom - room.top });
     // A popover keeps to the whole pixel, as it always has; a menu stands at the half pixel (gap 232).
     element.style.left = `${Math.round(place.x) + room.left - origin.left}px`;
@@ -373,7 +415,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
         </svg>
       </button>
       <Popover open={open} anchor={() => button.current} close={() => setOpen(false)} class="mg-listbox-pop" label={label} role="presentation">
-        <ul class="mg-listbox" role="listbox" id={listId} aria-label={label}>
+        <ul class="mg-listbox" role="listbox" id={listId} aria-label={label} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
           {choices.map((one, index) => (
             <Fragment key={one.value}>
               {one.group !== undefined && one.group !== choices[index - 1]?.group && (
@@ -444,6 +486,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   // Its line gone as it is full, the keyboard is on what takes the last off.
   const kept = (count: number) => void (most !== undefined && count >= most && focusLater(() => [...(box.current?.querySelectorAll<HTMLElement>('.mg-card-tag-off, .mg-tag button') ?? [])].at(-1)));
   const listId = `${id ?? label}-offers`;
+  useLeft(open && !people, box, () => (setOpen(false), setAt(-1)));
   /** The tags as they would be with one more: kept by the app, or why not. */
   const choose = async (next: readonly string[], after = '') => {
     const had = chosen.current.length;
@@ -526,7 +569,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
       />}
       {!people && !full && (
         <Popover open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
-          <ul class="mg-listbox mg-tagbox-lines" role="listbox" id={listId}>
+          <ul class="mg-listbox mg-tagbox-lines" role="listbox" id={listId} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
             {lines}
           </ul>
         </Popover>
@@ -796,6 +839,7 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
     if (open) focusLater(() => square.current);
   }, [open]);
   const shut = () => (setOpen(false), holder.current?.querySelector<HTMLElement>('.mg-colour-swatch')?.focus());
+  useLeft(open, holder, () => setOpen(false));
   return (
     <div ref={holder} class="mg-colourfield">
       <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} />
