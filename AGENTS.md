@@ -598,8 +598,8 @@ an undo still shown, a colour dragged; and the same in a title, an option's Abou
 a list chosen in order and a table's cell, moonglass-383),
 `node test/sentwhile.mjs` (writing on while a message is being sent, in a Composer and a reply's box, the answers let go
 by hand: typed on then taken or refused, the sent words changed, a file added, gone to another box, a dialog opened, a
-word being put together, a promise thrown out; and a reply's, comment's or pin's box written in since kept open,
-moonglass-389),
+word being put together, a promise thrown out; a phone's uncommitted word with Send pressed by script; a reply's file
+answered late; and a reply's, comment's or pin's box written in since kept open, moonglass-389),
 `node test/lateanswer.mjs` (a cell's or a new row's save answered late: the keyboard left in the box gone to, outside the
 table or in a line under a row, the next cell chosen; the table's again where it had it still or nobody did; a new row
 asked for from a dialog that closes written in; moonglass-388),
@@ -761,7 +761,8 @@ never a deletion.
   which thing it shows (`thing`) leaves typed letters to somebody else's value and says it (`meet`, 0217); one used alone for
   one thing after another takes a `key`. A box that sends a message (the composer, a reply's) is not locked meanwhile:
   only what was sent leaves it (`core/sentwhile.ts`), it takes the keyboard back only by `mayTakeBack`, and what puts it
-  away once taken does so in `onTaken`, where nothing is left (moonglass-389).
+  away once taken does so in `onTaken`, where nothing is left. Only a change of words over something typed since waits
+  for a word being put together (`useSettling`), never Send, a refusal or the files (moonglass-389).
 - **A box leaves function keys to the app** unless it answers them with `preventDefault()`.
   Every app has `not-typing`. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button.
   A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open.

@@ -12,7 +12,7 @@
 import { checkFit } from './composerfit.mjs';
 import { checkHint, checkHintWraps } from './composerhint.mjs';
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = (await ownPage()) + '/bubbles/';
@@ -167,6 +167,8 @@ try {
     await page.keyboard.press('Alt+n');
     const plain = '.notes .mg-composer-field';
     await page.waitForSelector(plain);
+    // Opening the Notes gives the keyboard to their +, whose tip would come some moments later: it is let go.
+    await viewOpened(page, { letGo: true });
     // The notes' panel is narrower than 360 px: its part of the dock is given room for the whole composer.
     await page.locator(plain).evaluate((area) => (area.closest('.mg-split-row > .mg-part').style.flex = '0 0 420px'));
     await checkHint(page, plain, said, 'plain', (words) => page.locator(plain).evaluate((area, words) => (area.placeholder = words), words));

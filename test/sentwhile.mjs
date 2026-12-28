@@ -29,7 +29,8 @@ function mount(what) {
   if (what === 'plain' || what === 'clear') part = jsx.jsx(kit.Composer, { label: 'Message', clearAtOnce: what === 'clear', onSend: ({ text, files }) => asked({ text, files: files.map((one) => one.name) }) });
   if (what === 'reply') {
     const replies = ['Ada', 'Bo'].map((who, at) => ({ seq: at + 1, parent: null, who, at: 0, body: `From ${who}` }));
-    part = jsx.jsx(kit.Replies, { replies, onReply: (words, to) => asked({ text: words, to }) });
+    window.files = [];
+    part = jsx.jsx(kit.Replies, { replies, onReply: (words, to) => asked({ text: words, to }), onFile: () => new Promise((done) => window.files.push(done)) });
   }
   if (what === 'pins') {
     const pins = [{ id: 'one', number: 1, x: 0.8, y: 0.2, resolved: false, thread: [{ who: 'person', text: 'Here' }] }];
@@ -312,6 +313,124 @@ try {
     is(must, await bo.count(), 1, 'the number of boxes');
     is(must, (await holds(bo)).text, 'mine', 'the box');
     is(must, await at(), 'Reply to Bo', 'the keyboard');
+  });
+
+  // A phone's keyboard: the word being typed is left uncommitted, and Send is pressed without that ending it, so by script.
+  for (const one of boxes) {
+    const box = page.locator(`#sent textarea[aria-label="${one.label}"]`);
+    const button = page.locator(one.what === 'reply' ? '#sent .mg-reply-box button[type="submit"]' : '#sent .mg-composer-send').first();
+    const clear = one.what === 'clear';
+    let ime;
+    const compose = async (words) => (await ime.send('Input.imeSetComposition', { text: words, selectionStart: words.length, selectionEnd: words.length }), await frames());
+    const press = async () => (await button.evaluate((el) => el.click()), await frames());
+    const busy = async () => (await button.getAttribute('aria-busy')) !== null;
+    const texts = async () => (await told()).map((each) => each.text);
+    const phone = async (name, run) =>
+      check(name, async (must) => {
+        await open(one.what);
+        await box.click();
+        ime = await page.context().newCDPSession(page);
+        try {
+          await run(must);
+        } finally {
+          await ime.detach();
+        }
+      });
+
+    await phone(`24. ${one.name}: a word still being put together, sent and taken: the box is empty and Send not busy`, async (must) => {
+      await compose('hello');
+      await press();
+      await answer(0, one.taken);
+      is(must, (await holds(box)).text, '', 'the box');
+      is(must, await busy(), false, 'Send busy');
+    });
+
+    await phone(`25. ${one.name}: taken while the next word is being put together, Send is not busy and sends it`, async (must) => {
+      await type('one');
+      await key(one.send);
+      await compose('two');
+      await answer(0, one.taken);
+      is(must, await busy(), false, 'Send busy');
+      await press();
+      is(must, await texts(), ['one', 'two'], 'what was sent');
+    });
+
+    await phone(`26. ${one.name}: refused while the sent word is still being put together: said, and Send can be pressed again`, async (must) => {
+      await compose('hello');
+      await press();
+      await answer(0, one.refusal);
+      is(must, await alert(), one.refusal, 'the alert');
+      is(must, await busy(), false, 'Send busy');
+      is(must, (await holds(box)).text, 'hello', 'the box');
+      await press();
+      is(must, await texts(), ['hello', 'hello'], 'what was sent');
+    });
+
+    await phone(`27. ${one.name}: taken, then Send pressed while a word is put together: what was typed since is sent once`, async (must) => {
+      await type('hello');
+      await key(one.send);
+      await type(' ');
+      await compose('world');
+      await answer(0, one.taken);
+      is(must, await busy(), false, 'Send busy');
+      is(must, (await holds(box)).text, clear ? ' world' : 'hello world', 'the box before the press');
+      await press();
+      is(must, await texts(), ['hello', 'world'], 'what was sent');
+      await answer(1, one.taken);
+      is(must, (await holds(box)).text, '', 'the box');
+      is(must, await texts(), ['hello', 'world'], 'what was sent in the end');
+    });
+
+    await phone(`28. ${one.name}: nothing left once the waiting change is made, nothing is sent`, async (must) => {
+      await type('hello');
+      await key(one.send);
+      await compose(' ');
+      await answer(0, one.taken);
+      await press();
+      is(must, await texts(), ['hello'], 'what was sent');
+      is(must, (await holds(box)).text.trim(), '', 'the box');
+    });
+
+    if (clear) {
+      await phone(`29. ${one.name}: refused while a new word is put together, Send puts the words back and sends nothing`, async (must) => {
+        await type('hello');
+        await key(one.send);
+        await compose('new');
+        await answer(0, one.refusal);
+        is(must, await alert(), one.refusal, 'the alert');
+        is(must, await busy(), false, 'Send busy');
+        is(must, (await holds(box)).text, 'new', 'the box before the press');
+        await press();
+        is(must, (await holds(box)).text, 'hello\nnew', 'the box');
+        is(must, await texts(), ['hello'], 'what was sent');
+      });
+    }
+  }
+
+  const fileAnswered = async () => (await page.evaluate(() => window.files[0]({ write: 'attachment:1' })), await frames(), await frames());
+  const posting = async () => {
+    await open('reply');
+    await post.click();
+    await type('see');
+    await give('late.txt');
+    await post.click();
+  };
+  await check('30. ReplyBox: a file answered after the person has gone elsewhere leaves the keyboard there', async (must) => {
+    await posting();
+    await other.click();
+    await type('over ');
+    await fileAnswered();
+    await type('there');
+    is(must, await other.inputValue(), 'over there', 'the other box');
+    is(must, await at(), 'Another box', 'the keyboard');
+    is(must, (await holds(post)).text, 'see attachment:1 ', 'the reply');
+  });
+  await check('31. ReplyBox: a file answered while the person stayed leaves the keyboard in the reply', async (must) => {
+    await posting();
+    await fileAnswered();
+    await type('!');
+    is(must, (await holds(post)).text, 'see attachment:1 !', 'the reply');
+    is(must, await at(), 'Reply to the page', 'the keyboard');
   });
 
   const pin = page.locator('#sent .mg-pin-dialog textarea');

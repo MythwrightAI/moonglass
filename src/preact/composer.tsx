@@ -25,8 +25,8 @@ import { presenceProps, usePresence } from './presence.tsx';
 import type { Offer } from '../core/compose.ts';
 import { filesRefused, filesTaken, wordsRefused, wordsTaken } from '../core/sentwhile.ts';
 import type { Held } from '../core/sentwhile.ts';
-import { heldNow, mayTakeBack, putHeld, useComposing } from './sentbox.ts';
-import { canSend, completeWith,dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, recallStep, sizeSaid, triggerAt, typingSaid } from '../core/compose.ts';
+import { heldNow, mayTakeBack, putHeld, useSettling } from './sentbox.ts';
+import { canSend, completeWith, dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, recallStep, sizeSaid, triggerAt, typingSaid } from '../core/compose.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Viewer } from './viewer.tsx';
 import { mac } from './palette.tsx';
@@ -176,7 +176,9 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   // The words and files as they are now, for an answer that comes long after they were sent.
   const written = useRef(text);
   const filed = useRef(attached);
-  const composing = useComposing();
+  const settling = useSettling();
+  // Whether a send is under way, known at once: `busy` is as the box was last drawn.
+  const sending = useRef(false);
   const keep = (change: (was: Attached[]) => Attached[]) => {
     const was = filed.current;
     const now = (filed.current = change(was));
@@ -320,20 +322,25 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   // field the keyboard. While a send is under way it stays, and does nothing more.
   const idle = !ready && !busy;
   const pressSend = (secondly = false) => {
-    if (ready) void send(secondly);
+    // A change still waiting for a word being put together is `send`'s to make first, whatever the box looked like.
+    if (ready || settling.waits()) void send(secondly);
     else if (idle) field.current?.focus();
   };
   const send = async (secondly = false) => {
-    if (!ready) return;
+    if (!settling.flush()) return;
+    // Read as they are now: the change just made may not be drawn yet.
+    const words = written.current;
+    const were = filed.current;
+    if (!(mayBeEmpty || canSend(words, were)) || disabled || sending.current) return;
+    sending.current = true;
     setBusy(true);
-    const files = attached.map((one) => one.file);
-    const words = text;
-    const were = attached;
+    const files = were.map((one) => one.file);
     recalled.current = null;
     if (clearAtOnce) {
       // Cleared at once; the app draws what was sent, faint, until it has arrived (decision 0029).
       keep(() => []);
       write('');
+      settling.wrote();
     }
     let answer: void | boolean | string = undefined;
     try {
@@ -341,34 +348,39 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     } catch (error) {
       answer = error instanceof Error ? error.message : String(error);
     }
-    // The box was not locked meanwhile: what was typed and attached since stays (moonglass-389).
-    await composing.ended();
+    // At once: Send is free, the files go or come back and a refusal is said. The box was not locked meanwhile: what was
+    // typed and attached since stays (moonglass-389).
+    sending.current = false;
     setBusy(false);
-    const put = (next: Held) => {
-      putHeld(field.current, next);
-      write(next.text);
-      setCaret(next.start);
-    };
     const refused = answer === false || typeof answer === 'string';
     if (refused) {
-      // Refused: what was cleared is back, before what came since, and why is said under the field.
-      if (clearAtOnce) {
-        keep((now) => filesRefused(were, now));
-        const next = wordsRefused(words, heldNow(field.current, written.current));
-        if (next) put(next);
-      }
+      if (clearAtOnce) keep((now) => filesRefused(were, now));
       if (typeof answer === 'string') (setNote(answer), setRefused(true));
     } else {
       if (!clearAtOnce) {
         keep((now) => filesTaken(were, now));
-        const next = wordsTaken(words, heldNow(field.current, written.current));
-        if (next) put(next);
-        else (setNote(null), setRefused(false));
+        setNote(null);
+        setRefused(false);
       }
       were.forEach((one) => one.url && URL.revokeObjectURL(one.url));
     }
     if (mayTakeBack(room.current)) field.current?.focus();
-    if (!refused) onTaken?.(written.current.trim() !== '' || filed.current.length > 0);
+    // The words: refused, what was cleared comes back before what came since; taken, what was sent leaves.
+    const change = (now: Held) => (refused ? (clearAtOnce ? wordsRefused(words, now) : null) : clearAtOnce ? null : wordsTaken(words, now));
+    const typed = written.current !== (clearAtOnce ? '' : words);
+    settling.settle(typed && change(heldNow(field.current, written.current)) !== null, !refused, () => {
+      const next = change(heldNow(field.current, written.current));
+      if (next) {
+        // Not by `write`, which would take away the sentence a refusal has just said.
+        putHeld(field.current, next);
+        settling.wrote();
+        written.current = next.text;
+        setText(next.text);
+        onText?.(next.text);
+        setCaret(next.start);
+      }
+      if (!refused) onTaken?.(written.current.trim() !== '' || filed.current.length > 0);
+    });
   };
   const take = (offer: Offer) => {
     if (!asked) return;
@@ -643,7 +655,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       // A window left and come back to leaves the field the page's focused element: the keyboard has not left it.
       onBlur={(event) => document.activeElement !== event.currentTarget && hush(false)}
       onPaste={onPaste}
-      {...composing.on}
+      {...settling.on}
     />
   );
   const noteLine = note && (

@@ -14,7 +14,7 @@ import { colonTyping, EMOJI_SET, putEmoji, shortcodeFound, shortcodeOf, shortcod
 import { focusLater } from '../core/keyboard.ts';
 import type { FileWritten } from '../core/replies.ts';
 import { wordsTaken } from '../core/sentwhile.ts';
-import { heldNow, mayTakeBack, putHeld, useComposing } from './sentbox.ts';
+import { heldNow, mayTakeBack, putHeld, useSettling } from './sentbox.ts';
 import { fileAnswer, fileFailed, putWords } from '../core/replies.ts';
 import { tooltip } from '../core/tooltip.ts';
 import type { BarEmoji } from './composerbar.tsx';
@@ -65,7 +65,9 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
   const area = useRef<HTMLTextAreaElement>(null);
   const smile = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const composing = useComposing();
+  const settling = useSettling();
+  // Whether a send is under way, known at once: `busy` is as the box was last drawn.
+  const sending = useRef(false);
   // What is written as it is now, for a file or a send answered long after.
   const written = useRef(words);
   written.current = words;
@@ -115,7 +117,17 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
     recent(one);
   };
 
-  // Each file in turn: the app's words written where the caret was, a refusal said under the box.
+  // Words the box did not have typed into it, written without giving it the keyboard.
+  const writeAway = (next: { text: string; start: number; end: number }) => {
+    putHeld(area.current, next);
+    settling.wrote();
+    written.current = next.text;
+    setWords(next.text);
+    setCaret(next.start);
+  };
+
+  // Each file in turn: the app's words written where the caret was, a refusal said under the box. A file may be answered
+  // long after it was given, so the keyboard is taken only where nobody has gone elsewhere.
   const give = async (files: readonly File[]) => {
     if (!onFile) return;
     for (const file of files) {
@@ -131,37 +143,41 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
       else if (answer) {
         setRefused(null);
         // After what the file before it wrote, where that is not drawn yet.
-        write(putWords(written.current, standing.current ?? caretNow(), answer.write));
+        const next = putWords(written.current, standing.current ?? caretNow(), answer.write);
+        if (mayTakeBack(held.current)) write(next);
+        else writeAway({ text: next.text, start: next.caret, end: next.caret });
       }
     }
-    focusLater(() => area.current);
+    if (mayTakeBack(held.current)) focusLater(() => area.current);
   };
 
   const send = async (event?: Event) => {
     event?.preventDefault();
-    if (!words.trim() || busy) return;
-    setBusy(true);
+    if (!settling.flush()) return;
+    // Read as they are now: the change just made may not be drawn yet.
     const sent = written.current;
+    if (!sent.trim() || sending.current) return;
+    sending.current = true;
+    setBusy(true);
     let refusal: string | null = null;
     try {
       refusal = (await onSend(sent.trim())) || null;
     } catch (error) {
       refusal = error instanceof Error ? error.message : String(error);
     }
-    // The box was not locked meanwhile: what was typed since stays (moonglass-389).
-    await composing.ended();
+    // At once: Send is free and a refusal is said. The box was not locked meanwhile: what was typed since stays
+    // (moonglass-389).
+    sending.current = false;
     setBusy(false);
     setRefused(refusal);
     if (refusal !== null) return;
-    const next = wordsTaken(sent, heldNow(area.current, written.current));
-    if (next) {
+    const typed = written.current !== sent;
+    settling.settle(typed && wordsTaken(sent, heldNow(area.current, written.current)) !== null, true, () => {
+      const next = wordsTaken(sent, heldNow(area.current, written.current));
       // Not by `write`, which gives the box the keyboard.
-      putHeld(area.current, next);
-      written.current = next.text;
-      setWords(next.text);
-      setCaret(next.start);
-    }
-    onTaken?.(written.current.trim() !== '', mayTakeBack(held.current));
+      if (next) writeAway(next);
+      onTaken?.(written.current.trim() !== '', mayTakeBack(held.current));
+    });
   };
   const keys = (event: KeyboardEvent) => {
     event.stopPropagation();
@@ -236,7 +252,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
           }}
           onKeyUp={(event) => caretFrom(event.currentTarget)}
           onClick={(event) => caretFrom(event.currentTarget)}
-          {...composing.on}
+          {...settling.on}
           onPaste={(event) => {
             const files = [...(event.clipboardData?.files ?? [])];
             if (!onFile || !files.length) return;
