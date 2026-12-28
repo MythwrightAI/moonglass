@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
+import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, pieceStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
 
 const said = (older: string, newer: string) => diffLines(older, newer).map((one) => `${{ same: ' ', removed: '-', added: '+' }[one.kind]}${one.pieces.map((p) => (p.kind === 'same' ? p.text : `[${p.text}]`)).join('')}`);
 
@@ -80,6 +80,36 @@ test('the keys go from change to change, a run of changed rows one change, witho
   assert.equal(changeStep(changes, 5, -1), 1);
   assert.equal(changeStep(changes, null, -1), 5);
   assert.deepEqual(changesIn(sideBySide(rows)), [1, 4]);
+});
+
+// The pieces of one file, gone through with one key (moonglass-397).
+const piece = (changes: number[], at: number | null = null, shown = true) => ({ changes, at, shown });
+
+test('a step goes on within its piece, then to the first change of the next one, or back to the last of the one before', () => {
+  const file = [piece([2, 6], 2), piece([4]), piece([1, 9])];
+  assert.deepEqual(pieceStep(file, 0, 1), { piece: 0, at: 6 });
+  assert.deepEqual(pieceStep([piece([2, 6], 6), ...file.slice(1)], 0, 1), { piece: 1, at: 4 });
+  assert.deepEqual(pieceStep([piece([2, 6]), piece([4]), piece([1, 9], 1)], 2, -1), { piece: 1, at: 4 });
+  assert.deepEqual(pieceStep([piece([2, 6]), piece([4], 4)], 1, -1), { piece: 0, at: 6 });
+});
+
+test('a piece with no change and one that is not shown are passed over', () => {
+  assert.deepEqual(pieceStep([piece([2], 2), piece([]), piece([3], null, false), piece([5])], 0, 1), { piece: 3, at: 5 });
+  assert.deepEqual(pieceStep([piece([2]), piece([]), piece([3], null, false), piece([5], 5)], 3, -1), { piece: 0, at: 2 });
+  assert.deepEqual(pieceStep([piece([2]), piece([]), piece([5])], 1, 1), { piece: 2, at: 5 }, 'begun in one with no change');
+  assert.deepEqual(pieceStep([piece([2, 6], 2, false), piece([5])], 0, 1), { piece: 1, at: 5 }, 'the mark’s piece hidden since');
+});
+
+test('a piece that does not hold the mark is begun at its first change, or its last going back', () => {
+  const file = [piece([2], 2), piece([3, 7])];
+  assert.deepEqual(pieceStep(file, 1, 1), { piece: 1, at: 3 });
+  assert.deepEqual(pieceStep(file, 1, -1), { piece: 1, at: 7 });
+});
+
+test('the steps do not go round: nothing after the last change of the last piece, nor before the first', () => {
+  assert.equal(pieceStep([piece([2]), piece([3], 3)], 1, 1), null);
+  assert.equal(pieceStep([piece([2], 2), piece([3])], 0, -1), null);
+  assert.equal(pieceStep([piece([2], 2), piece([])], 0, 1), null);
 });
 
 // What is said of a line, and a line chosen (moonglass-236).

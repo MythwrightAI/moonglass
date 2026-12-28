@@ -349,6 +349,28 @@ export function changeStep(changes: readonly number[], at: number | null, way: 1
   return null;
 }
 
+/** A piece of a file among its others: its changes, the one marked in it, and whether it is on the page to be seen. */
+export interface PieceState {
+  changes: readonly number[];
+  at: number | null;
+  shown: boolean;
+}
+
+/**
+ * Where a step goes among the pieces of one file, given in the page's order, from the piece at `from`: on within it (with
+ * nothing marked there, to its first change, or its last going back), else into the next piece that way that is shown and
+ * has a change. Null where there is none: the steps do not go round.
+ */
+export function pieceStep(pieces: readonly PieceState[], from: number, way: 1 | -1): { piece: number; at: number } | null {
+  for (let k = from; k >= 0 && k < pieces.length; k += way) {
+    const one = pieces[k]!;
+    if (!one.shown) continue;
+    const at = changeStep(one.changes, k === from ? one.at : null, way);
+    if (at !== null) return { piece: k, at };
+  }
+  return null;
+}
+
 /** How many lines were put in and taken out: `+12 −4`. */
 export function diffSaid(lines: readonly DiffLine[]): { added: number; removed: number } {
   return { added: lines.filter((one) => one.kind === 'added').length, removed: lines.filter((one) => one.kind === 'removed').length };

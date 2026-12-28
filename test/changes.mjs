@@ -3,7 +3,8 @@
 // from change to change; side by side; the code coloured by language beside its numbers, drawn a row at a time, a
 // search with Enter between what it finds; edited in place, Tab indenting the lines chosen and undo taking it back. Its
 // shot `changes-views` is held to a baseline. A piece of a file numbered from the line each side begins at
-// (moonglass-391), on a page of its own, in both layouts.
+// (moonglass-391), on a page of its own, in both layouts. The pieces of one file inside DiffPieces (moonglass-397) are
+// `piecewalk.mjs`'s.
 //
 //   node test/changes.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -13,6 +14,7 @@ import { readPng } from '../src/check/png.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { walkPieces } from './piecewalk.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -646,6 +648,8 @@ try {
   await frames();
   await page.locator('#piece').screenshot({ path: 'test/out/diff-piece.png' });
   await page.evaluate(() => document.querySelector('#piece').remove());
+
+  await walkPieces(page, said, frames);
 
   // After Esc, Tab goes on past the code (moonglass-375), on a page of its own with something before and after the box.
   await page.setViewportSize({ width: 1440, height: 860 });

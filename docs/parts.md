@@ -1936,6 +1936,12 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 - `DiffView` shows `names` in both layouts, older first (by default Before and After). In one column, point at a shortened name to read it in full.
 - For a piece of a file, `olderFrom` and `newerFrom` say the line each side begins at (1 where nothing is said): a
   patch's `@@ -40,7 +43,9 @@` is `olderFrom={40} newerFrom={43}`, one `DiffView` for each piece.
+- Put the pieces of one file inside `DiffPieces`, and n, p, F7 and the arrows go on from one piece to the next:
+  `<DiffPieces>{pieces.map((one) => <DiffView key={one.id} … />)}</DiffPieces>`. It draws nothing and takes no options.
+  The pieces stand in the page's order, so one added later is gone to where it stands; one with no change or not shown is
+  passed over. Only one change among them is marked, "change 2 of 3" counts within its piece, and nothing goes round.
+  The change gone to is scrolled into sight, and by the keys the keyboard goes with it. With several files inside one
+  `DiffPieces`, n goes on from file to file. A `DiffView` outside one stays by itself.
 - Decision 0087. `DiffView`: in one column (each line's numbers in the older and newer text, − and + in a gutter) or
   side by side (`names` over the columns); taken out on the error ink's ground, put in on the go ink's, the words that
   changed deeper; kept runs past `around` (3) either side of a change folded, a fold opened by a press. n and p (F7,
