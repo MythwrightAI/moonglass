@@ -92,7 +92,7 @@ export async function checkHint(page, selector, said, name, hint) {
   await page.keyboard.press('Backspace');
   await frames(page);
   const again = await state(field);
-  said(one.height === empty.height && again.height === empty.height && one.tip === null && again.tip === HINT, `${name}: the first letter and taking it away change no height (${empty.height}, ${one.height}, ${again.height} px), and the tip is the empty box's alone`);
+  said(one.height === empty.height && again.height === empty.height && one.tip === null && again.tip === null, `${name}: the first letter and taking it away change no height (${empty.height}, ${one.height}, ${again.height} px), and give no tip back to who is writing`);
   await page.keyboard.type(HINT);
   await frames(page);
   const written = await state(field);
@@ -119,6 +119,80 @@ export async function checkHint(page, selector, said, name, hint) {
   await frames(page);
   const back = await state(field);
   said(larger.tip === HINT && back.tip === null, `${name}: in a box of ${px} px larger letters cut the hint and give the tip, and the usual ones take it away`);
+
+  await say(HINT);
+  await checkTipWhileWriting(page, field, said, name);
+}
+
+/** The tip is for reading the hint, never for writing: none for a box that was pressed, written in or given the keyboard. */
+async function checkTipWhileWriting(page, field, said, name) {
+  const tip = page.getByRole('tooltip').filter({ hasText: HINT });
+  const comes = () => tip.waitFor({ timeout: 3000 }).then(() => true, () => false);
+  // Longer than the tip's wait of 400 ms, before it is said that there is none.
+  const none = async () => {
+    await page.waitForTimeout(700);
+    return (await tip.count()) === 0;
+  };
+  // The keyboard out of the box and the pointer off it: as at first.
+  const left = async () => {
+    await field.evaluate((area) => area.blur());
+    await page.mouse.move(1, 1);
+    await frames(page);
+  };
+  const byTab = async () => {
+    await field.evaluate((area) => area.closest('.mg-composer').querySelector('.mg-composer-plus button').focus());
+    await page.keyboard.press('Tab');
+  };
+
+  // Sent, and answered: the composer takes the keyboard again as the app answers, which may be a while.
+  const send = async () => {
+    await page.keyboard.type('Hello');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((area) => area.value === '' && !area.closest('.mg-composer').querySelector('.mg-composer-send[aria-busy]'), await field.elementHandle());
+  };
+
+  await left();
+  await field.click();
+  said(await none(), `${name}: a box that is pressed shows no tip`);
+
+  await page.keyboard.type('A');
+  await page.keyboard.press('Backspace');
+  said(await none(), `${name}: a letter written and taken away brings no tip`);
+
+  await send();
+  await page.mouse.move(1, 1);
+  await field.hover();
+  const kept = await field.evaluate((area) => document.activeElement === area);
+  said(kept && (await none()),`${name}: after a message is sent, the keyboard still in the box and the pointer on it, no tip`);
+
+  await left();
+  await page.mouse.click(1, 1);
+  await field.evaluate((area) => area.focus());
+  said(await none(), `${name}: a box given the keyboard by the app shows no tip`);
+
+  await left();
+  await byTab();
+  const shown = await comes();
+  await page.keyboard.type('A');
+  const gone = await none();
+  await page.keyboard.press('Backspace');
+  said(shown && gone && (await none()), `${name}: reached by Tab the whole hint is shown, gone at the first letter and gone still when that is taken away`);
+
+  await left();
+  await byTab();
+  const reached = await comes();
+  await field.click();
+  await page.mouse.move(1, 1);
+  await field.hover();
+  said(reached && (await none()), `${name}: reached by Tab and then pressed, the tip goes and stays away`);
+
+  await left();
+  await field.click();
+  await send();
+  await left();
+  await field.hover();
+  said(await comes(), `${name}: once the keyboard has left, pointed at again, the tip is shown`);
+  await left();
 }
 
 /** Where the empty box holds two lines, as the bar does: the hint wraps in it, and no tip says it again. */

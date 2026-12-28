@@ -7,8 +7,10 @@ checked with, and its own check says when the moon glass beside it is another.
 ## 0.408.0 (2026-12-27)
 
 - A hint too long for an empty message box one line tall stays on that line and ends in "…", where its second line was
-  cut through; pointing at the box, or reaching it by the keys, shows it whole. A box that holds more lines while empty
-  wraps it as before, and what is written wraps as ever. An app has nothing to change.
+  cut through; pointing at the box, or reaching it by the keys, shows it whole. That does not come while one writes:
+  not after the box is pressed or written in, nor where an app gives it the keyboard, until the keyboard leaves it. A box
+  that holds more lines while empty wraps the hint as before, and what is written wraps as ever. An app has nothing to
+  change.
 
 ## 0.407.0 (2026-12-27)
 

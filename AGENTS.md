@@ -77,7 +77,7 @@ keys and the layout messages working; it needs no server), `node test/answered.m
 at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
 test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling; its + and Send
 round at rest, hovered and focused; Tab from the field to a Send with nothing to send, which gives the keyboard back; a hint
-too long for a box 360 px wide on one line ending in "…", whole in its tip, wrapped where the empty box holds two lines; the
+too long for a box 360 px wide on one line ending in "…", whole in its tip but never while somebody writes, wrapped where the empty box holds two lines; the
 shot `composer-round`), `node test/remount.mjs` (the
 backdrop put up again on every rung, three times, after calm and the flat tier, from inside a dialog, after a device lost
 at once or one that cannot build the scene, and with no focus said: drawing again within a second each time),
