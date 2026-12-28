@@ -165,6 +165,13 @@ export function Replies(props: RepliesProps) {
       setOpen(null);
       go(reply.seq);
     };
+    // Its reply taken, a box is put away unless it has been written in since (moonglass-389); the keyboard goes to what
+    // was answered only if it was still the box's, and no box opened since is touched.
+    const putAway = (left: boolean, mayTake: boolean) => {
+      if (left) return;
+      setOpen((now) => (now === reply.seq ? null : now));
+      if (mayTake) go(reply.seq);
+    };
     return (
       <li key={reply.seq} class="mg-reply" data-reply={reply.seq} data-depth={node.depth} data-answer={isAnswer || undefined} data-asked={asked === reply.seq || undefined} data-folded={node.under.length > 0 ? String(isFolded) : undefined}>
         <article class="mg-reply-body" tabIndex={current === reply.seq ? 0 : -1} aria-label={`${reply.who || 'Somebody'}, ${time(reply.at)}${isAnswer ? ', answered it' : ''}`} aria-current={asked === reply.seq ? 'true' : undefined} onKeyDown={(event) => keys(event, node)} onFocus={(event) => event.target === event.currentTarget && setAt(reply.seq)}>
@@ -212,11 +219,8 @@ export function Replies(props: RepliesProps) {
               onFile={onFile}
               spellcheck={spellcheck}
               onCancel={back}
-              onSend={async (said) => {
-                const no = await onReply(said, reply.seq);
-                if (!(typeof no === 'string' && no)) back();
-                return no;
-              }}
+              onSend={(said) => onReply(said, reply.seq)}
+              onTaken={putAway}
             />
           )}
         </article>
@@ -253,11 +257,8 @@ export function Replies(props: RepliesProps) {
               onFile={onFile}
               spellcheck={spellcheck}
               onCancel={back}
-              onSend={async (said) => {
-                const no = await onReply(said, reply.seq);
-                if (!(typeof no === 'string' && no)) back();
-                return no;
-              }}
+              onSend={(said) => onReply(said, reply.seq)}
+              onTaken={putAway}
             />
           ) : (
             <button type="button" class="mg-reply-act mg-reply-open" data-act="reply" aria-label={`Reply to ${reply.who || 'this'}`} onClick={() => setOpen(reply.seq)}>

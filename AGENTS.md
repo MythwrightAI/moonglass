@@ -596,6 +596,10 @@ a backward selection, scrolling, room below, refused input, opening and reopenin
 let go by hand: letters kept on one line, many lines and a day in every order, refusals and throws, Esc, Enter and leaving,
 an undo still shown, a colour dragged; and the same in a title, an option's About, a day, a number, a written colour, tags,
 a list chosen in order and a table's cell, moonglass-383),
+`node test/sentwhile.mjs` (writing on while a message is being sent, in a Composer and a reply's box, the answers let go
+by hand: typed on then taken or refused, the sent words changed, a file added, gone to another box, a dialog opened, a
+word being put together, a promise thrown out; and a reply's, comment's or pin's box written in since kept open,
+moonglass-389),
 `node test/lateanswer.mjs` (a cell's or a new row's save answered late: the keyboard left in the box gone to, outside the
 table or in a line under a row, the next cell chosen; the table's again where it had it still or nobody did; a new row
 asked for from a dialog that closes written in; moonglass-388),
@@ -727,7 +731,7 @@ scrolled, moved through by key, dragged and printed, a chosen card taller than i
 prose drawn as before, the ninth and further standing where the eighth does, ten messages of thousands of marks each under
 2,000 px at 600 px wide with nothing sideways and the last in sight after End; it needs `./build` and no server,
 `--shots <folder>` writes the list with and without the rules).
-All two hundred and forty-seven use `src/check/browser.mjs`.
+All two hundred and forty-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -755,7 +759,9 @@ never a deletion.
   (`useCellKeys`), and once the answer comes the table takes the keyboard only where its `mayTake` says (moonglass-388);
   and a box with something of its own for Esc to do keeps it from a dialog round it (`useKeptEsc`). A box told
   which thing it shows (`thing`) leaves typed letters to somebody else's value and says it (`meet`, 0217); one used alone for
-  one thing after another takes a `key`.
+  one thing after another takes a `key`. A box that sends a message (the composer, a reply's) is not locked meanwhile:
+  only what was sent leaves it (`core/sentwhile.ts`), it takes the keyboard back only by `mayTakeBack`, and what puts it
+  away once taken does so in `onTaken`, where nothing is left (moonglass-389).
 - **A box leaves function keys to the app** unless it answers them with `preventDefault()`.
   Every app has `not-typing`. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button.
   A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open.

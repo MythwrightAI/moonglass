@@ -158,7 +158,6 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
     const answer = await ask(() => (thread ? source.reply(thread, said, files) : source.start(drafting!, said, files)));
     setOutgoing((was) => ({ ...was, [key]: (was[key] ?? []).filter((one) => one !== mine) }));
     if (!answer.ok) return answer.why!;
-    if (!thread) setDrafting(null);
   };
 
   const onTextKey = (event: KeyboardEvent) => {
@@ -214,6 +213,7 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
         gone={gone.map((one) => one.thread)}
         drafting={drafting}
         onCancel={() => setDrafting(null)}
+        onStarted={(started) => setDrafting((now) => (now === started ? null : now))}
         chosen={chosen}
         onChoose={setChosen}
         outgoing={outgoing}
@@ -239,6 +239,8 @@ export interface CommentMarginProps {
   /** A new thread being written, on these words. */
   drafting: Anchor | null;
   onCancel: () => void;
+  /** Told a new comment is taken and nothing written in its box since (moonglass-389): the draft may be put away. */
+  onStarted?: (drafting: Anchor) => void;
   chosen: string | null;
   onChoose: (thread: string) => void;
   outgoing: Record<string, Said[]>;
@@ -258,7 +260,7 @@ export interface CommentMarginProps {
  * words since changed.
  * @also thread, notes, discussion, feedback
  */
-export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve, spellcheck }: CommentMarginProps) {
+export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, onStarted, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve, spellcheck }: CommentMarginProps) {
   return (
     <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
       <div class="mg-commented-margin-head">
@@ -278,7 +280,7 @@ export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, 
                 <SaidLine said={one} people={people} />
               </Sending>
             ))}
-            <Composer clearAtOnce spellcheck={spellcheck} label="Your comment" placeholder="Comment, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => send(null, sent.text, sent.files)} />
+            <Composer clearAtOnce spellcheck={spellcheck} label="Your comment" placeholder="Comment, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => send(null, sent.text, sent.files)} onTaken={(left) => !left && onStarted?.(drafting)} />
             <button type="button" class="mg-thread-quiet" onClick={onCancel}>
               Cancel
             </button>

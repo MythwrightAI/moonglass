@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.409.0 (2026-12-27)
+
+- What is typed while a message is being sent is no longer lost, in the message box and in the boxes of replies and
+  comments. Once it is taken, only what was sent leaves the box, and only the files sent. Refused, a message cleared at
+  once comes back before what was typed since, on a line of its own, its files before the newer ones. The keyboard goes
+  back to the box only if nobody has gone elsewhere, and a word being put together by an input method is not cut off. A
+  reply, a new comment or a new pin's box that has been written in since stays open. A reply whose sending breaks off
+  with an error says why and can be sent again. An app has nothing to change; see the note for `onTaken`.
+
 ## 0.408.0 (2026-12-27)
 
 - A hint too long for an empty message box one line tall stays on that line and ends in "…", where its second line was

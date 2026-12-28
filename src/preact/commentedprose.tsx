@@ -308,7 +308,6 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     const answer = await ask(() => (thread ? source.reply(thread, said, files) : source.start(drafting!, said, files)));
     setOutgoing((was) => ({ ...was, [key]: (was[key] ?? []).filter((one) => one !== mine) }));
     if (!answer.ok) return answer.why!;
-    if (!thread) setDrafting(null);
   };
   const onKey = (event: KeyboardEvent) => {
     if (event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey)) {
@@ -337,6 +336,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
       gone={layout === 'list' ? [] : gone.map((one) => one.thread)}
       drafting={drafting}
       onCancel={() => setDrafting(null)}
+      onStarted={(started) => setDrafting((now) => (now === started ? null : now))}
       chosen={chosen}
       onChoose={setChosen}
       outgoing={outgoing}
