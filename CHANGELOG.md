@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.425.0 (2026-12-28)
+
+- On a light page a slider now shows how far it goes: the rest of its line has a thin edge, and its knob is in the app's
+  colour. The choices beside it stand on a very light ground in words that can be read, and the chosen one has a ground
+  and an edge of its own. Dark looks are as they were. Apps have nothing to do.
+
 ## 0.423.0 (2026-12-28)
 
 - A menu inside a menu now opens when you rest the pointer on its line, also where the line was already lit because the

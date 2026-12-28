@@ -1,0 +1,37 @@
+{
+  "version": "0.425.0",
+  "changes": [
+    {
+      "id": "light-slider-and-choices",
+      "kind": "looks",
+      "says": "In a light look, a slider's line now has an edge from end to end and its knob is in the accent with an edge, and a row of choices stands on a very light ground with the chosen one given a ground and an edge. This is in ImmediateView's panels, also where a template or a played page shows one, and in BackdropControls' sliders. Dark looks are as they were. An app has nothing to do; one that wears colours of its own for these in a light look may take them out.",
+      "kept": [
+        "kept/uses-immediate-view.tsx",
+        "kept/uses-framed-player.tsx",
+        "kept/uses-mount-template.ts",
+        "kept/framed-picture-fills.tsx",
+        "kept/played-clock.tsx",
+        "kept/layout-group-settings.ts",
+        "kept/tier-in-view.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<ImmediateView",
+            "<BackdropControls",
+            "<FramedPlayer",
+            "mountTemplate",
+            "kind: 'immediate'"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    }
+  ]
+}
