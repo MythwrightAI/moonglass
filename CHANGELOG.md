@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.417.0 (2026-12-28)
+
+- A solid bar right across the foot of the window no longer takes a strip of the moving picture behind a page away at
+  the top, nor one at the head a strip at the foot. 0.412.0 left this case: there the strip only turned from white to a
+  flat dark. An app that let its bar show a little through to avoid it may make the bar solid again.
+- This was seen, and is mended, with software drawing only, in a browser without a graphics card. Nobody has looked on
+  a phone or a machine with one.
+
 ## 0.416.0 (2026-12-27)
 
 - In a long list of choices (a select, a coloured choice, offered tags, a box of pills) the line the arrow keys are on

@@ -248,9 +248,11 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
         reason = had.reason;
         rungSaid = had.rung;
         canvas.dataset.rung = had.rung;
-        // Keep WebGL2 in its own compositing pass. Otherwise Chromium can skip a vertically mirrored
-        // rectangle of sky behind an opaque GPU surface (moonglass-268). opacity(1) keeps every colour.
-        if (had.rung === 'webgl2') canvas.style.filter = 'opacity(1)';
+        // Where Chromium draws WebGL2 without a graphics card, it leaves undrawn what lies under anything opaque,
+        // mirrored top to bottom: a strip at the head for a bar at the foot (moonglass-396), a patch for a box that
+        // scrolls (moonglass-390) or a GPU picture (moonglass-268). A canvas that is not quite upright has nothing
+        // left out. This lean moves no pixel: a millionth of the width, under a hundredth of a pixel on any screen.
+        if (had.rung === 'webgl2') canvas.style.transform = 'matrix(1, 0.000001, 0, 1, 0, 0)';
         fit();
         ask.report?.(had, had.reason);
         void had.lost.then(async (lost) => {

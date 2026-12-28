@@ -19,6 +19,10 @@
 // WebGL2, so the browser that draws WebGL2 and the 2D canvas for these is launched with no flag; WebGPU cannot be had
 // without the flags and is run with them.
 //
+// And what an app lays solid over it (moonglass-396): with a bar at the foot, the head or a side, or at head and foot,
+// every pixel not under the bar is as it was without it, the page's own ground made magenta so that a gap shows. All of
+// them on WebGL2, at 390×844, 1280×800 and at a device ratio of 2; the bar at the foot once on each other way of drawing.
+//
 //   node test/backdrop.mjs [address] [--shots]   the address defaults to http://127.0.0.1:7791 (./serve first);
 //                                                --shots writes docs/shots/backdrop-*.png (look at them, commit them)
 //   MOONGLASS_NO_WEBGPU=1 leaves the WebGPU rung out, for a browser that cannot offer it.
@@ -50,8 +54,8 @@ const RUNS = [
 
 const stats = (page) => page.evaluate(() => window.moonglassBubbles.stats());
 const probe = (page) => page.evaluate(() => window.moonglassBubbles.probe());
-const open = async (browser, query) => {
-  const page = await browser.newPage({ viewport: SIZE });
+const open = async (browser, query, viewport = SIZE, ratio = 1) => {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: ratio });
   page.on('pageerror', (error) => said(false, `the page threw: ${error.message}`));
   await page.goto(`${address}?seed=5${query ? `&${query}` : ''}`);
   await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
@@ -170,6 +174,12 @@ const SOLID = await build({
         render(h('div', { style: 'display:flex;flex-direction:column;height:220px' }, things[kind][1]()), host);
         return things[kind][0];
       };
+      window.solidAt = (kind, place) => {
+        if (!kind) return render(null, host);
+        Object.assign(host.style, place);
+        window.solid(kind);
+        return host;
+      };
     `,
   },
 });
@@ -207,6 +217,92 @@ async function wholeBesideSolids(browser, query) {
       const step = stepAt(shot, box.x, box.x + box.w, y);
       const whole = middle[3] === 255 && middle.slice(0, 3).every((value, i) => Math.abs(value - (left[i] + right[i]) / 2) <= MEAN_WITHIN) && step <= STEP_WITHIN;
       said(box.scrolls && whole, `${rung}, ${look}: whole at the place mirrored from ${name} that scrolls (${box.scrolls ? '' : 'IT DOES NOT SCROLL; '}${left} / ${middle} / ${right} at y ${y}; a step of ${step.toFixed(2)} at its sides)`);
+    }
+    await page.close();
+  }
+}
+
+/** Solid bars an app lays over the backdrop, each fixed, opaque and right across the window (moonglass-396), and
+ * with one of them a box that scrolls, so that what mends the one is held to what mended the other. */
+const FOOT = 'left:0;right:0;bottom:0;height:56px';
+const HEAD = 'left:0;right:0;top:0;height:56px';
+const BARS = {
+  'a bar at the foot, 56 px': { bars: [FOOT] },
+  'a bar at the foot, 120 px': { bars: ['left:0;right:0;bottom:0;height:120px'] },
+  'a bar at the head': { bars: [HEAD] },
+  'a bar at the left, 200 px': { bars: ['left:0;top:0;bottom:0;width:200px'] },
+  'a bar at the right, 200 px': { bars: ['right:0;top:0;bottom:0;width:200px'] },
+  'bars at the head and the foot': { bars: [HEAD, FOOT] },
+  'a bar at the foot and a code box that scrolls': { bars: [FOOT], code: true },
+};
+const BAR_WINDOWS = [
+  { width: 390, height: 844, ratio: 1 },
+  { width: 1280, height: 800, ratio: 1 },
+  { width: 390, height: 844, ratio: 2 },
+];
+
+/** Where two screenshots differ by more than 1 in a channel, leaving out `under` (boxes in the page's pixels). */
+function differs(one, other, under, ratio) {
+  const found = { count: 0, worst: 0, x0: Infinity, y0: Infinity, x1: -1, y1: -1 };
+  const boxes = under.map((box) => [Math.floor(box.x * ratio), Math.floor(box.y * ratio), Math.ceil((box.x + box.width) * ratio), Math.ceil((box.y + box.height) * ratio)]);
+  for (let y = 0; y < one.height; y += 1) {
+    for (let x = 0; x < one.width; x += 1) {
+      if (boxes.some(([a, b, c, d]) => x >= a && x < c && y >= b && y < d)) continue;
+      const at = 4 * (y * one.width + x);
+      let by = 0;
+      for (let i = 0; i < 4; i += 1) by = Math.max(by, Math.abs(one.data[at + i] - other.data[at + i]));
+      if (by <= 1) continue;
+      found.count += 1;
+      found.worst = Math.max(found.worst, by);
+      [found.x0, found.y0, found.x1, found.y1] = [Math.min(found.x0, x), Math.min(found.y0, y), Math.max(found.x1, x), Math.max(found.y1, y)];
+    }
+  }
+  return found;
+}
+
+const where = (found) => (found.count ? `${found.count} pixels differ, by up to ${found.worst}, in x ${found.x0}–${found.x1}, y ${found.y0}–${found.y1}` : 'no pixel differs');
+
+/** The page is as it was without the bar, everywhere but under it. The ground of the page is made magenta once the
+ * scene has read it, so that what is missing of the backdrop cannot pass for a dark picture. */
+async function wholeUnderBars(browser, query, windows = BAR_WINDOWS, names = Object.keys(BARS)) {
+  for (const { width, height, ratio } of windows) {
+    const page = await open(browser, [query, 'density=0'].filter(Boolean).join('&'), { width, height }, ratio);
+    await page.addScriptTag({ content: SOLID.outputFiles[0].text });
+    await page.evaluate(() => {
+      document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = 'hidden'));
+      document.documentElement.style.background = '#ff00ff';
+      document.body.style.background = 'transparent';
+    });
+    const rung = (await stats(page)).rung;
+    const shoot = async () => {
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await page.waitForTimeout(200);
+      return readPng(await page.screenshot());
+    };
+    const bare = await shoot();
+    const again = differs(bare, await shoot(), [], ratio);
+    said(!again.count, `${rung}, ${width}×${height} at ${ratio}×: two shots with no bar agree (${where(again)})`);
+    for (const name of names) {
+      const { bars, code } = BARS[name];
+      const under = await page.evaluate(
+        ([bars, code]) => {
+          const made = bars.map((place) => {
+            const bar = document.body.appendChild(document.createElement('div'));
+            bar.className = 'check-bar';
+            bar.style.cssText = `position:fixed;z-index:10;background:#282c34;${place}`;
+            return bar;
+          });
+          if (code) made.push(window.solidAt('code', { left: '45px', top: '60px', width: '300px' }));
+          return made.map((one) => one.getBoundingClientRect().toJSON());
+        },
+        [bars, Boolean(code)],
+      );
+      const found = differs(bare, await shoot(), under, ratio);
+      said(!found.count, `${rung}, ${width}×${height} at ${ratio}×: whole with ${name} (${where(found)})`);
+      await page.evaluate(() => {
+        document.querySelectorAll('.check-bar').forEach((one) => one.remove());
+        window.solidAt(null);
+      });
     }
     await page.close();
   }
@@ -266,6 +362,14 @@ for (const run of RUNS) {
       await square.close();
       await wholeBesideSolids(browser, run.query);
       if (!run.webgpu) await wholeBesideSolids(browser, 'gpu=canvas2d');
+      // Every bar on WebGL2; one bar at the foot on each of the other two ways of drawing.
+      const once = [BAR_WINDOWS[0]];
+      const foot = [Object.keys(BARS)[0]];
+      if (run.webgpu) await wholeUnderBars(browser, run.query, once, foot);
+      else {
+        await wholeUnderBars(browser, run.query);
+        await wholeUnderBars(browser, 'gpu=canvas2d', once, foot);
+      }
     }
     const page = await open(browser, run.query);
     const got = await stats(page);
@@ -275,7 +379,8 @@ for (const run of RUNS) {
       const canvas = document.querySelector('canvas.mg-backdrop-layer');
       const style = getComputedStyle(canvas);
       const box = canvas.getBoundingClientRect();
-      return { first: document.body.firstElementChild === canvas, events: style.pointerEvents, z: style.zIndex, position: style.position, w: box.width, h: box.height, hit: document.elementFromPoint(40, 40) === canvas };
+      // Rounded: the lean that keeps WebGL2 whole (moonglass-396) makes its box a hundredth of a pixel or less taller.
+      return { first: document.body.firstElementChild === canvas, events: style.pointerEvents, z: style.zIndex, position: style.position, w: Math.round(box.width), h: Math.round(box.height), hit: document.elementFromPoint(40, 40) === canvas };
     });
     said(layer.first && layer.position === 'fixed' && Number(layer.z) < 0 && layer.w === SIZE.width && layer.h === SIZE.height, `${run.title}: the canvas covers the viewport, behind the page (${layer.position}, z ${layer.z}, ${layer.w}×${layer.h})`);
     said(layer.events === 'none' && !layer.hit, `${run.title}: the pointer passes through it`);
