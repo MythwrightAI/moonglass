@@ -343,6 +343,24 @@ export function changesIn(rows: ReadonlyArray<Row>): number[] {
   return out;
 }
 
+/** The first row of the run of changed rows that the row at `at` stands in. */
+export function changeStart(rows: ReadonlyArray<Row>, at: number): number {
+  let start = at;
+  while (start > 0 && changed(rows[start - 1]!)) start -= 1;
+  return start;
+}
+
+/**
+ * Where a comparison's own box, `tall` high, is scrolled to for a change whose marked words are at `mark`: they stand a
+ * third of the way down, where what comes before is still read. Where that would leave `begins`, two rows over the first
+ * line of the change, over the top, it goes no further than to there, so long as the marked line, ending at `bottom`,
+ * still stands whole in the box (moonglass-399). A mark on the first line of its change gives no `begins`.
+ */
+export function changeTop(mark: number, bottom: number, tall: number, begins?: number): number {
+  const third = mark - tall / 3;
+  return begins !== undefined && begins < third && bottom - begins <= tall ? begins : third;
+}
+
 /** The last row of the run of changed rows that the row at `at` stands in. */
 export function changeEnd(rows: ReadonlyArray<Row>, at: number): number {
   let end = at;

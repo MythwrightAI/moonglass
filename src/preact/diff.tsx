@@ -14,7 +14,7 @@
 import type { ComponentChildren } from 'preact';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
-import { changeEnd, changeStep, changesIn, diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
+import { changeEnd, changeStart, changeStep, changeTop, changesIn,diffLines, diffSaid, firstNumber, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide, threadIdentity, threadsByRow } from '../core/diff.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
@@ -301,6 +301,11 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
     } } : null;
   });
   const jumping = useRef<number | null>(null);
+  // Where this box is scrolled to for the change marked at row `to`, its words at `mark` and its line ending at `bottom`.
+  const boxTop = (to: number, mark: number, bottom: number) => {
+    const start = changeStart(rows, to);
+    return changeTop(mark, bottom, box.current!.clientHeight, start < to ? space.top(Math.max(0, start - 2)) : undefined);
+  };
   useLayoutEffect(() => {
     setAt(null);
     revealLine.current = null;
@@ -391,7 +396,8 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
       if (scroll) revealEdit(el, target);
       const mark = target.querySelector('ins, del')?.getClientRects()[0];
       const top = mark ? mark.top - el.getBoundingClientRect().top + el.scrollTop : space.top(jumping.current);
-      el.scrollTop = top - el.clientHeight / 3;
+      const bottom = target.getBoundingClientRect().bottom - el.getBoundingClientRect().top - el.clientTop + el.scrollTop;
+      el.scrollTop = boxTop(jumping.current, top, bottom);
       jumping.current = null;
     }
     if (revealLine.current !== null) {
@@ -417,10 +423,10 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
     marked.current = to;
     setAt(to);
     const el = box.current;
-    // The change a third of the way down, where what comes before it is still read.
+    // By the heights known so far; put right once the line is drawn and measured.
     if (el) {
       jumping.current = to;
-      el.scrollTop = space.top(to) - el.clientHeight / 3;
+      el.scrollTop = boxTop(to, space.top(to), space.top(to) + space.tall(to));
       setView(was => ({ ...was, top: el.scrollTop }));
     }
   };
@@ -436,7 +442,7 @@ export function DiffView({ older, newer, olderFrom = 1, newerFrom = 1, label, la
     // The whole change and two rows either side of it, where there are any.
     const { rows, space, row } = latest.current;
     const at = marked.current;
-    bringRound(el, line, space.top(Math.max(0, at - 2)), space.top(Math.min(rows.length, changeEnd(rows, at) + 3)), row);
+    bringRound(el, line, space.top(Math.max(0, changeStart(rows, at) - 2)), space.top(Math.min(rows.length, changeEnd(rows, at) + 3)), row);
   });
   const pieces = useContext(DiffPiecesContext);
   // What is asked of a piece is answered from its last draw.

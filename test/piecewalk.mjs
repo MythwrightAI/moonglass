@@ -65,8 +65,10 @@ export async function walkPieces(page, said, frames) {
   const lineBox = (id) => page.locator(`#piece-${id} > .mg-diff > .mg-diff-rows`);
   const arrow = (id, way) => page.locator(`#piece-${id} > .mg-diff > .mg-diff-bar [aria-label="${way > 0 ? 'The next change' : 'The change before'}"]`);
   // What is marked in the whole page of pieces, whether its change can be seen, and where the keyboard is. The change is
-  // the marked row to the last of its run, with two rows either side, as far as its own box shows them. One too tall for
-  // the room stands with its beginning at the top.
+  // the first row of the marked one's run to the last, with two rows either side, as far as its own box shows them
+  // (moonglass-399). One too tall for the room stands with its beginning at the top, or, where the marked words would then
+  // be out of sight, two rows over them. The marked line and its word are always in sight, and a box that scrolls in itself
+  // shows the run from its beginning wherever it has room down to the marked line.
   const looked = () => page.evaluate(() => {
     const many = document.querySelector('#pieces');
     const rows = [...many.querySelectorAll('.mg-diff-row.is-at')];
@@ -76,17 +78,32 @@ export async function walkPieces(page, said, frames) {
       const box = rows[0].closest('.mg-diff-rows');
       const all = [...box.querySelectorAll(':scope > .mg-diff-space > .mg-diff-row')];
       const at = all.indexOf(rows[0]);
+      const changed = (row) => row?.querySelector('[data-kind]:not([data-kind="same"])');
+      let start = at;
+      while (changed(all[start - 1])) start--;
       let end = at;
-      while (all[end + 1]?.querySelector('[data-kind]:not([data-kind="same"])')) end++;
+      while (changed(all[end + 1])) end++;
       const inner = box.getBoundingClientRect().top + box.clientTop;
-      const top = Math.max(inner, all[Math.max(0, at - 2)].getBoundingClientRect().top);
+      const begins = all[Math.max(0, start - 2)].getBoundingClientRect().top;
+      const marked = rows[0].getBoundingClientRect();
+      const word = rows[0].querySelector('ins, del')?.getClientRects()[0] ?? marked;
+      // Only the rows near sight are drawn. A run that begins before the first drawn one cannot fit, and its box stands
+      // at the usual place, the mark a third of the way down.
+      const undrawn = start === 0 && changed(all[0]) && parseFloat(all[0].style.top) > 0;
+      const inBox = word.top >= inner - 1.5 && word.bottom <= inner + box.clientHeight + 1.5 && (start === at || (undrawn
+        ? Math.abs(word.top - inner - box.clientHeight / 3) <= 3
+        : marked.bottom - begins > box.clientHeight || begins >= inner - 1.5));
+      const top = Math.max(inner, begins);
       const bottom = Math.min(inner + box.clientHeight, all[Math.min(all.length - 1, end + 2)].getBoundingClientRect().bottom);
       const round = many.getBoundingClientRect();
       const roomTop = Math.max(0, round.top) + (many.querySelector('header') ? 40 : 0);
       const roomBottom = Math.min(innerHeight, round.top + many.clientHeight);
-      seen = rows[0].getBoundingClientRect().top >= roomTop - 1.5 && (bottom - top <= roomBottom - roomTop
+      const high = parseFloat(getComputedStyle(box.parentElement).getPropertyValue('--mg-diff-height'));
+      const stands = word.bottom - top <= roomBottom - roomTop ? top : word.top - 2 * high;
+      // Two rows over the words of a wrapped line may cut the blank over its first letters, half the line's leading.
+      seen = inBox && marked.top >= roomTop - (high - word.height) / 2 - 1.5 &&word.bottom <= roomBottom + 1.5 && (bottom - top <= roomBottom - roomTop
         ? top >= roomTop - 1.5 && bottom <= roomBottom + 1.5
-        : Math.abs(top - roomTop) <= 1.5);
+        : Math.abs(stands - roomTop) <= 1.5);
     }
     const active = document.activeElement;
     const piece = active?.closest('details')?.id.slice(6);
@@ -110,20 +127,20 @@ export async function walkPieces(page, said, frames) {
     const after = JSON.stringify(await looked());
     return before === after ? '' : `moved from ${before} to ${after}`;
   };
-  const walk = async (where, forward, back, keysFor) => {
+  const walk = async (where, forward, back, keysFor, marks = every) => {
     const wrong = [];
-    for (const mark of every) {
+    for (const mark of marks) {
       await forward();
       wrong.push(await arrives(mark, keysFor(mark, 1)));
     }
     wrong.push(await stays(forward));
-    for (const mark of every.slice(0, -1).reverse()) {
+    for (const mark of marks.slice(0, -1).reverse()) {
       await back();
       wrong.push(await arrives(mark, keysFor(mark, -1)));
     }
     wrong.push(await stays(back));
     const failed = wrong.filter(Boolean);
-    said(failed.length === 0, `${where}: each of the ${every.length} changes once, in order, one mark, in sight, and no going round (${failed[0] ?? 'all'})`);
+    said(failed.length === 0, `${where}: each of the ${marks.length} changes once, in order, one mark, in sight, and no going round (${failed[0] ?? 'all'})`);
   };
   const pieceOf = (mark) => mark.split(' ')[0];
 
@@ -311,6 +328,77 @@ export async function walkPieces(page, said, frames) {
     const marks = (await looked()).marks;
     check(all(wrong, scrolled === 0 && marks === 'first 30,last 440' ? '' : `scrolled ${scrolled}, marked ${marks}`), 'comparisons alone keep their own marks and never scroll the page');
   }
+
+  // Lines that only gain a word (moonglass-399): in one column the old lines stand over the new ones, and the mark is on the
+  // first new one. A run in the middle of a piece, a change of one line either side of it, nothing folded.
+  const gains = (count, changed, { runs = 0, ...props } = {}) => {
+    const text = (more) => Array.from({ length: count }, (_, k) =>
+      `line ${100 + k} stays${' and runs on'.repeat(runs)}${more && changed.includes(k) ? ' more' : ''}`).join('\n');
+    return { id: 'many', older: text(false), newer: text(true), olderFrom: 100, newerFrom: 100, around: 200, ...props };
+  };
+  const ten = (tall, more) => gains(80, [5, ...run(30, 10), 70], { tall, ...more });
+  const forty = (tall) => gains(120, [5, ...run(30, 40), 100], { tall });
+  const tens = ['many 105', 'many 130', 'many 170'];
+  const manyButton = (way) => async () => {
+    await arrow('many', way).evaluate((el) => el.focus({ preventScroll: true }));
+    await page.keyboard.press('Enter');
+  };
+  const buttonKeys = (mark, way) => `many ${way > 0 ? 'The next change' : 'The change before'}`;
+  const gained = async (where, piece, marks, props, ways) => {
+    for (const way of ways) {
+      await fresh({ groups: [[piece]], ...props });
+      if (way === 'button') await walk(`${where}, an arrow button`, manyButton(1), manyButton(-1), buttonKeys, marks);
+      else {
+        const [on, back] = way === 'F7' ? ['F7', 'Shift+F7'] : ['n', 'p'];
+        await lineBox('many').focus();
+        await walk(`${where}, ${way}`, () => page.keyboard.press(on), () => page.keyboard.press(back), () => 'many', marks);
+      }
+    }
+  };
+  for (const layout of ['one', 'side']) for (const tall of ['none', '420px']) {
+    const where = `${layout}, ${tall === 'none' ? 'as tall as its lines' : 'scrolling in itself'}`;
+    await gained(`ten lines gain a word, ${where}`, ten(tall), tens, { layout }, ['n and p', 'F7', 'button']);
+    await gained(`ten lines gain a word, ${where}, under a head of 40px`, ten(tall), tens, { layout, head: true }, ['n and p']);
+    await gained(`forty lines gain a word, ${where}`, forty(tall), ['many 105', 'many 130', 'many 200'], { layout }, ['n and p']);
+    await gained(`ten long lines gain a word, ${where}, 360px wide`, ten(tall, { runs: 6 }), tens, { layout, width: 360 }, ['n and p']);
+  }
+
+  // By itself, in its own box, with what scrolls round it left where it is.
+  for (const layout of ['one', 'side']) {
+    await fresh({ groups: [[ten('420px')]], alone: true, layout });
+    await lineBox('many').focus();
+    const wrong = [];
+    for (const [key, mark] of [['n', tens[0]], ['n', tens[1]], ['n', tens[2]], ['p', tens[1]]]) {
+      await page.keyboard.press(key);
+      wrong.push(await arrives(mark, 'many'));
+    }
+    const moved = await page.evaluate(() => document.querySelector('#pieces').scrollTop);
+    const failed = wrong.find(Boolean) ?? (moved ? `scrolled ${moved}px` : '');
+    said(!failed, `${layout}: a comparison alone shows ten such lines from the first by n and by p, and nothing round it moves (${failed || 'all'})`);
+  }
+
+  // Old lines with words taken out are marked on the first of them: the box stands where it did before moonglass-399.
+  const fuller = ten('420px');
+  await fresh({ groups: [[{ ...fuller, older: fuller.newer, newer: fuller.older }]], alone: true, layout: 'one' });
+  await lineBox('many').focus();
+  const tops = [];
+  for (const [key, mark] of [['n', tens[0]], ['n', tens[1]], ['n', tens[2]], ['p', tens[1]]]) {
+    await page.keyboard.press(key);
+    await arrives(mark, 'many');
+    if (mark === tens[1]) tops.push(await lineBox('many').evaluate((el) => el.scrollTop));
+  }
+  said(tops.join() === '485,485',`words taken out: the box stands at ${tops.join(' and ')}px by n and by p, as before`);
+
+  // Ten such lines as they stand after p, for whoever looks at the work.
+  await fresh({ groups: [[ten('none')]], layout: 'one' });
+  await lineBox('many').focus();
+  for (const [key, mark] of [['n', tens[0]], ['n', tens[1]], ['n', tens[2]], ['p', tens[1]]]) {
+    await page.keyboard.press(key);
+    await arrives(mark, 'many');
+  }
+  await page.mouse.move(1400, 845);
+  await frames();
+  await page.locator('#pieces').screenshot({ path: 'test/out/diff-gains.png' });
 
   // A change of several lines in a piece that was out of sight, as it stands after n, for whoever looks at the work.
   await fresh({ groups: [[part('first', 10, 40, [4], { around: 40, tall: 'none' }), part('second', 100, 16, run(6, 5))]], layout: 'one' });

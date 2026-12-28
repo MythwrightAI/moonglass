@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeEnd, changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, pieceStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
+import { changeEnd, changeStart, changeStep, changeTop, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, pieceStep, placesOf, rowKeyOf, sideBySide, steps, threadIdentity, threadsByRow, wordsOf } from '../src/core/diff.ts';
 
 const said = (older: string, newer: string) => diffLines(older, newer).map((one) => `${{ same: ' ', removed: '-', added: '+' }[one.kind]}${one.pieces.map((p) => (p.kind === 'same' ? p.text : `[${p.text}]`)).join('')}`);
 
@@ -88,6 +88,25 @@ test('a change ends at the last changed row of its run, in one column and side b
   assert.equal(changeEnd(rows, 3), 4, 'from a row inside the run');
   assert.equal(changeEnd(rows, 6), 7, 'the last run, to the last row');
   assert.equal(changeEnd(sideBySide(rows), 1), 2);
+});
+
+test('a change starts at the first changed row of its run, in one column and side by side', () => {
+  const rows = diffLines('a\nb\nc\nd\ne', 'a\nB\nC\nd\nE');
+  assert.equal(changeStart(rows, 1), 1, 'from the first row');
+  assert.equal(changeStart(rows, 3), 1, 'from a row inside the run');
+  assert.equal(changeStart(rows, 4), 1, 'from the last row');
+  assert.equal(changeStart(sideBySide(rows), 2), 1);
+  assert.equal(changeStart(diffLines('a\nb\nc', 'A\nB\nc'), 3), 0, 'a run at the very first row');
+});
+
+test('a box shows a change from two rows over its first line, the mark a third of the way down where that will do', () => {
+  // A box 300 high, the mark at 1000 in a line that ends at 1020.
+  assert.equal(changeTop(1000, 1020, 300), 900, 'a mark on its change’s first line stands a third of the way down');
+  assert.equal(changeTop(1000, 1020, 300, 940), 900, 'so does a change whose beginning is in sight there');
+  assert.equal(changeTop(1000, 1020, 300, 900), 900, 'and one that begins at the very top');
+  assert.equal(changeTop(1000, 1020, 300, 760), 760, 'a beginning over the top is scrolled to, no further');
+  assert.equal(changeTop(1000, 1020, 300, 720), 720, 'as long as the whole marked line still stands in the box');
+  assert.equal(changeTop(1000, 1020, 300, 719), 900, 'where it cannot, the mark is a third of the way down');
 });
 
 // The pieces of one file, gone through with one key (moonglass-397).
