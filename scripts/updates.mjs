@@ -11,7 +11,7 @@
 //   paths    a name that is in another file now: tsc says so with nothing done
 //   itself   tsc says it with nothing done, of one of these names
 //   words    text no compiler sees, looked for as it is written; `in` names the kinds of file where it counts, every one where none is said
-//   whole    it is of the app as a whole, and nothing is looked for
+//   whole    it is of the app as a whole, and nothing is looked for: `true`, or a sentence saying why every app meets it
 //   with     and only where one of these is written beside it, since the change shows nowhere else
 //
 // A target is written `src/core/stands.ts#SaysStands.stands`: the file, the type or the component, its option.
@@ -59,6 +59,10 @@ export function saidByHand(words) {
 }
 
 const FOLDER = join(import.meta.dirname, '../updates');
+
+/** The kit's components: the names in docs/parts.json that begin with a capital. Read when a note is checked: a copy that only
+ * looks an app through may have the scripts and no docs. */
+const components = () => JSON.parse(readFileSync(join(root, 'docs/parts.json'), 'utf8')).map((one) => one.name).filter((name) => /^[A-Z]/.test(name));
 
 /**
  * What a change is. `saved` is of what an app or its reader kept: no edit of code mends that. `looks` is purely for the eye, and an app
@@ -178,6 +182,10 @@ export function faultsOf(updates, versions, folder = FOLDER) {
       if (edit.words && Object.keys(edit.words).some((word) => !find.words?.includes(word))) say(`${at}: it changes a word it does not look for`);
       if (one.withdrawn && (!/^[0-9a-f]{7,40}$/.test(one.withdrawn.commit ?? '') || !/\.$/.test(one.withdrawn.says ?? ''))) say(`${at}: what was withdrawn says by which commit, and a sentence`);
       if (one.withdrawn) checkCommit(one.withdrawn.commit, at + ' withdrawal');
+      const { whole } = find;
+      if (whole !== undefined && whole !== true && !(typeof whole === 'string' && whole.trim())) say(`${at}: find.whole is true, or a sentence saying why every app meets it`);
+      const named = whole === true ? components().filter((name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(one.says ?? '')) : [];
+      if (named.length) say(`${at}: it names ${named.join(' and ')} and is of the whole app: find it by the part, or say in find.whole why every app meets it`);
       if (!one.kept?.length && !find.whole) say(`${at}: it keeps no lines of an app from before it, so nothing shows that it finds its places`);
       for (const path of one.kept ?? []) if (!existsSync(join(folder, path))) say(`${at}: updates/${path} is not there`);
     }

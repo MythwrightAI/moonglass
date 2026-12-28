@@ -6,9 +6,22 @@
       "id": "the-middle-keeps-a-least",
       "kind": "choice",
       "says": "In a narrow window the middle of the dock keeps 360 px, and the panels beside it are put away to a strip.",
+      "kept": [
+        "kept/uses-workbench.tsx",
+        "kept/uses-mount-template.ts"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<Workbench",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         },
         "keep": {
           "call": "app.tokens.apply({ 'dock-middle': 0 })"

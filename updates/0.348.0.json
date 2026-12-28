@@ -6,9 +6,36 @@
       "kind": "means",
       "says": "TextBox, TitleField, Inspector lines, OptionsList About, FindWords, InboxLines search and RuleBoxes values keep the selection with its words when the app changes the text. An outside change waits for composition to finish and clears browser undo history.",
       "decide": "Send a writer’s own words back unchanged to keep Undo. Apply formatting when the writer is done.",
+      "kept": [
+        "kept/uses-text-box.tsx",
+        "kept/uses-title-field.tsx",
+        "kept/uses-inspector.tsx",
+        "kept/uses-options-list.tsx",
+        "kept/uses-find-words.tsx",
+        "kept/uses-inbox-lines.tsx",
+        "kept/uses-rule-boxes.tsx",
+        "kept/uses-table-views.tsx",
+        "kept/uses-mount-template.ts"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<TextBox",
+            "<TitleField",
+            "<Inspector",
+            "<OptionsList",
+            "<FindWords",
+            "<InboxLines",
+            "<RuleBoxes",
+            "<TableViews",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
         }
       }
     }

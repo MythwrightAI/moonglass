@@ -5,7 +5,20 @@
       "id": "date-words",
       "kind": "looks",
       "says": "Inspector dates with times read in words at rest in both looks, keeping the written day, time and zone. Plain days stay as written unless dayAs is words. Narrow fields show the full date in a tip.",
-      "typescript": { "find": { "whole": true } }
+      "kept": [
+        "kept/uses-inspector.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Inspector"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
     }
   ]
 }

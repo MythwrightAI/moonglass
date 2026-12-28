@@ -27,7 +27,7 @@ First check that the app types on its own.
 
 Read the version list in order within each section. Later notes can refine earlier ones. For example, 0.347.0
 allows space for arrow labels, 0.351.0 says where they sit and 0.379.1 describes how the drawing fits.
-Then run the app check. A whole-app reminder can appear even if you never use the part.
+Then run the app check. A whole-app reminder is of what every app meets, such as colours, scroll bars, keys and commands.
 Review these too, including those with no file or line in the count.
 
 Without `--write`, `scripts/update.mjs` only looks. It reads the app's own `checked-with.toml` for the version and the commit it is on. What
@@ -105,7 +105,7 @@ place in an app. `about.json` names the oldest version the notes begin at.
 
 | Field | What it says |
 |---|---|
-| `find` | `require`: an option made required for the search, so that the compiler names each use without it. `refuse`: an option or a function taken away for the search. `paths`: a name in another file now. `itself`: the compiler says it with nothing done. `words`: text no compiler sees, `in` these kinds of file. `whole`: of the app as a whole. `with`: check for a related option as described below |
+| `find` | `require`: an option made required for the search, so that the compiler names each use without it. `refuse`: an option or a function taken away for the search. `paths`: a name in another file now. `itself`: the compiler says it with nothing done. `words`: text no compiler sees, `in` these kinds of file. `whole`: what every app meets whatever it draws (below). `with`: check for a related option as described below |
 | `edit` | The line to add, or the path or words to change |
 | `keep` | For a choice or a look, the line that keeps the old one |
 
@@ -126,6 +126,17 @@ where it can see that, leaves the rest to a person, and counts every line until 
    `// asks <id>: line` where the note's line is right there, `: person` where somebody has to look. Put one beside them that
    it must not find.
 3. Run `node scripts/update.mjs --kept`.
+
+`whole` is for what every app meets whatever it draws, such as colours, scroll bars, keys and commands. A change to
+anything drawn by a part names the part, and the parts that hold it, as `words` with the `<`: an app that writes
+`<TableViews` never writes `<RuleBoxes`, so follow the imports in `src/preact` and `src/templates`. Add `mountTemplate`
+where a template shows the change, and what an app writes to have a thing drawn for it (`kind: 'table'` for a view's
+table, `peekLink` for a side peek). `in` then names `ts` and `js` too. When in doubt, name the part. A note that reaches
+too many apps is a nuisance; one that misses an app is a fault.
+
+The check refuses a note that says `whole: true` and names a component of `docs/parts.json` in its sentence. Where every
+app does meet it, say why in place of `true`: `"whole": "Every page of the kit draws one."`. It sees a part only by its
+name, so a sentence about "the picture viewer" or "a table" is for the writer to notice.
 
 ## What people saved
 

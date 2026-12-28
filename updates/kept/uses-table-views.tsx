@@ -1,0 +1,3 @@
+import type { ComponentProps } from 'preact';
+import { TableViews } from 'moonglass/preact/index.ts';
+export const Use = (props: ComponentProps<typeof TableViews>) => <TableViews {...props} />; // asks alternate-table-rows: person; asks outside-text-in-fields: person; asks view-tab-hover-ink: person; asks cell-mark-by-key: person; asks fold-table-groups: person; asks calendar-actions: person; asks table-filter-values: person; asks pressed-line-keys: person; asks slipped-press-open: person; asks keys-wait-for-a-cell: person; asks late-answer-leaves-the-keyboard: person; asks widths-in-the-view: person; asks filters-by-field: person; asks nan-sorts-last: person

@@ -1,0 +1,2 @@
+export const view = { kind: 'table' as const }; // asks alternate-table-rows: person; asks cell-mark-by-key: person; asks pressed-line-keys: person; asks keys-wait-for-a-cell: person; asks late-answer-leaves-the-keyboard: person
+export const other = { kind: "table" as const }; // asks alternate-table-rows: person; asks cell-mark-by-key: person; asks pressed-line-keys: person; asks keys-wait-for-a-cell: person; asks late-answer-leaves-the-keyboard: person

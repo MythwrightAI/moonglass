@@ -25,9 +25,20 @@
       "id": "code-number-edge",
       "kind": "looks",
       "says": "When CodeView scrolls sideways, text, selection, caret and error marks stop at the line numbers in both the editor and the reader.",
+      "kept": [
+        "kept/uses-code-view.tsx",
+        "kept/uses-diagram-view.tsx"
+      ],
       "typescript": {
         "find": {
-          "whole": true
+          "words": [
+            "<CodeView",
+            "<DiagramView"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
         }
       }
     }
