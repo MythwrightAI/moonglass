@@ -740,12 +740,57 @@ button.mg-linked-row {
   cursor: pointer;
 }
 
-/* More columns to the right than are seen: the edge fades, its own scrollbar apart. A row's tools held there, and
-   the + that adds a field, have an edge. */
+/* More columns to the right than are seen: the edge fades, its own scrollbar apart. Where a row's tools are held there,
+   or the + that adds a field, the fade is theirs (below). */
 .mg-table[data-more]:not([data-pinned], [data-adds]) {
   --mg-more: calc(100% - var(--mg-bar, 0px));
   -webkit-mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
   mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
+}
+
+/* Before the + and the tools held at the edge the columns fade too (moonglass-392): the leftmost held thing carries 28 px of
+   its own ground before it, from clear to solid, so that what passes under goes into what its line wears. No mask on the
+   table, which would fade a list opened in a cell as well. The totals have no + of theirs: their cells under what the lines
+   hold are held with them, on the totals' own ground. */
+.mg-table[data-more][data-adds] .mg-total-add,
+.mg-table[data-more][data-pinned] :is(.mg-total-tools, .mg-total-menu) {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: inherit;
+}
+
+.mg-table[data-more][data-pinned] .mg-total-add {
+  right: calc(var(--mg-tools-width, 0px) + var(--mg-menu-width, 0px));
+}
+
+.mg-table[data-more][data-pinned] .mg-total-tools {
+  right: var(--mg-menu-width, 0px);
+}
+
+.mg-table[data-more]:not([data-cards]) :is(.mg-row, .mg-table-head, .mg-table-totals) > :is(.mg-cell-add, .mg-total-add),
+.mg-table[data-more][data-pinned]:not([data-adds], [data-cards]) :is(.mg-cell-pinned-head, .mg-row > .mg-cell-tools, .mg-row > :not(.mg-cell-tools) + .mg-cell-menu, .mg-total-tools, :not(.mg-total-tools) + .mg-total-menu) {
+  overflow: visible;
+}
+
+.mg-table[data-more]:not([data-cards]) :is(.mg-row, .mg-table-head, .mg-table-totals) > :is(.mg-cell-add, .mg-total-add)::before,
+.mg-table[data-more][data-pinned]:not([data-adds], [data-cards]) :is(.mg-cell-pinned-head, .mg-row > .mg-cell-tools, .mg-row > :not(.mg-cell-tools) + .mg-cell-menu, .mg-total-tools, :not(.mg-total-tools) + .mg-total-menu)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 100%;
+  bottom: 0;
+  width: 28px;
+  background: inherit;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000);
+  mask-image: linear-gradient(to right, transparent, #000);
+  pointer-events: none;
+}
+
+/* Where columns have lines, the fade ends before the holder's own, which would else be under it. */
+.mg-table[data-more][data-lined] :is(.mg-row, .mg-table-head, .mg-table-totals) > :is(.mg-cell-add, .mg-total-add)::before,
+.mg-table[data-more][data-lined][data-pinned]:not([data-adds]) :is(.mg-total-tools, :not(.mg-total-tools) + .mg-total-menu)::before {
+  margin-right: 1px;
 }
 
 /* What the columns come to, under them and in sight over the rows (moonglass-107). */

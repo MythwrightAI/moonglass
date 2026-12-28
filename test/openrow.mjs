@@ -9,6 +9,7 @@
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { fadesBefore } from './edgefade.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -42,6 +43,7 @@ try {
       const [, again] = hooks.useState(0);
       window.openSort = (dir) => setViews([{ ...views[0], sorts: [{ field: 'total', dir }] }]);
       window.openClose = () => setOpen(null);
+      window.openTotals = () => setViews([{ ...views[0], totals: { title: 'filled', stage: 'filled', due: 'filled', total: 'filled' } }]);
       const row = window.openRows.find((one) => one.title === open);
       const write = (id, value) => {
         window.openTold.push(value);
@@ -154,6 +156,28 @@ try {
   await page.evaluate(() => window.openClose());
   await page.waitForFunction((box) => !document.querySelector(`${box} .mg-inspect-day`), box, { timeout: 3000 }).catch(() => {});
   said((await grounds()) === '', 'closed, no row is marked');
+
+  // The columns fade before the + (moonglass-392): the head, a line and the totals, dark and light.
+  await page.evaluate(() => (document.activeElement?.blur(), window.openTotals()));
+  await page.waitForSelector(`${grid} .mg-table-totals [data-total]`);
+  await page.mouse.move(1190, 790);
+  for (const look of ['dark', 'light']) {
+    await page.evaluate((light) => document.documentElement.toggleAttribute('data-light', light), look === 'light');
+    await grounds();
+    const fade = await fadesBefore(page, grid, { edge: '.mg-table-head .mg-cell-add', lines: ['.mg-table-rows .mg-row', '.mg-table-head', '.mg-table-totals'] });
+    said(fade.ok, `${look}: a long word is fainter towards the + and gone at it, in a row, the head and the totals, and whole at the end (${fade.told})`);
+  }
+  await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
+  const under = await page.evaluate((grid) => {
+    const row = document.querySelector(`${grid} .mg-table-rows .mg-row`);
+    const add = row.querySelector('.mg-cell-add').getBoundingClientRect();
+    const [x, y] = [add.left - 10, add.top + add.height / 2];
+    const cell = document.elementFromPoint(x, y)?.closest('.mg-cell');
+    return { x, y, cell: Boolean(cell) && !cell.matches('.mg-cell-add') };
+  }, grid);
+  await page.mouse.click(under.x, under.y);
+  const chosen = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.mg-cell')?.classList.contains('mg-at'), [under.x, under.y]);
+  said(under.cell && chosen === true, `a press 10 px left of the + is the cell's under the fade (${under.cell}, ${chosen})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));

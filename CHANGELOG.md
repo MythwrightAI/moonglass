@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.413.0 (2026-12-27)
+
+- A table too wide for its room now fades before the + that adds a field and before the buttons held at its right edge,
+  as a table with neither already did: its columns are no longer cut hard through words there. The fade goes once the
+  table is scrolled to its end. Apps have nothing to do.
+
 ## 0.412.0 (2026-12-27)
 
 - Where a browser draws without a graphics card, a moving picture behind a page is whole again: a black or white patch
