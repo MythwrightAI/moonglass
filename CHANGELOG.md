@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.408.0 (2026-12-27)
+
+- A hint too long for an empty message box one line tall stays on that line and ends in "…", where its second line was
+  cut through; pointing at the box, or reaching it by the keys, shows it whole. That does not come while one writes:
+  not after the box is pressed or written in, nor where an app gives it the keyboard, until the keyboard leaves it. A box
+  that holds more lines while empty wraps the hint as before, and what is written wraps as ever. An app has nothing to
+  change.
+
 ## 0.407.0 (2026-12-27)
 
 - A board whose cards are as tall as their faces no longer draws itself without end where a picture made a column just

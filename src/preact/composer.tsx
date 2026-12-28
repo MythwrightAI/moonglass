@@ -204,11 +204,33 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   useEffect(() => () => attached.forEach((one) => one.url && URL.revokeObjectURL(one.url)), []);
 
   const letters = useRef<HTMLSpanElement>(null);
+  // The hint's tip is for reading it, never for writing: none once the box has been pressed or written in, or where the
+  // app gives it the keyboard, until the keyboard leaves. Only Tab brings the keyboard and the tip together.
+  const quiet = useRef(false);
+  const tabbed = useRef(false);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => (tabbed.current = event.type === 'keydown' && event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey);
+    const press = () => (tabbed.current = false);
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('keyup', key, true);
+    window.addEventListener('pointerdown', press, true);
+    return () => {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('keyup', key, true);
+      window.removeEventListener('pointerdown', press, true);
+    };
+  }, []);
+  const hush = (on: boolean) => {
+    quiet.current = on;
+    const area = field.current;
+    if (area && !area.value) fit(area, letters.current, false, on);
+  };
   useLayoutEffect(() => {
     const area = field.current;
-    if (area) fit(area, fitWay(text.length, fittedTo.current) === 'grown');
+    if (area && text && document.activeElement === area) quiet.current = true;
+    if (area) fit(area, letters.current, fitWay(text.length, fittedTo.current) === 'grown', quiet.current);
     fittedTo.current = text.length;
-  }, [text, barred, wide, rows, look]);
+  }, [text, barred, wide, rows, look, placeholder]);
 
   // A fixed height hides changes to the type. Watch a line in the same face as well as the
   // field's width. A hidden field reports zero, so showing it again also asks for a fit.
@@ -216,16 +238,17 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     const area = field.current;
     const sample = letters.current;
     if (!area || !sample || typeof ResizeObserver === 'undefined') return;
-    let width = area.getBoundingClientRect().width;
+    let { width, height } = area.getBoundingClientRect();
     let frame = 0;
     const watch = new ResizeObserver((entries) => {
-      const next = area.getBoundingClientRect().width;
-      const changed = next !== width || entries.some((entry) => entry.target === sample);
-      width = next;
+      const next = area.getBoundingClientRect();
+      // An empty box's height says how many lines of its hint it holds.
+      const changed = next.width !== width || (!area.value && next.height !== height) || entries.some((entry) => entry.target === sample);
+      ({ width, height } = next);
       // Writing during delivery could resize another watched box in the same round.
       if (changed && width && !frame) frame = requestAnimationFrame(() => {
         frame = 0;
-        fit(area, false);
+        fit(area, sample, false, quiet.current);
       });
     });
     watch.observe(area, { box: 'border-box' });
@@ -585,6 +608,11 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       onKeyUp={(event) => (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') && setCaret(event.currentTarget.selectionStart ?? 0)}
       onClick={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
       onKeyDown={onKeyDown}
+      // Heard before `focusin`, which is where the tips look for a tip.
+      onFocus={() => hush(!tabbed.current)}
+      onPointerDown={(event) => document.activeElement === event.currentTarget && hush(true)}
+      // A window left and come back to leaves the field the page's focused element: the keyboard has not left it.
+      onBlur={(event) => document.activeElement !== event.currentTarget && hush(false)}
       onPaste={onPaste}
     />
   );
@@ -677,14 +705,16 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
 
 // Added words only grow the field. After a reflow it can shrink too. Round up where the
 // browser's whole-pixel scrollHeight leaves a fractional line just short.
-function fit(area: HTMLTextAreaElement, grown: boolean) {
+function fit(area: HTMLTextAreaElement, sample: HTMLElement | null, grown: boolean, quiet: boolean) {
   if (!area.clientWidth) return;
   // A wrapped hint counts towards scrollHeight too. An empty field is still one row.
   if (!area.value) {
     area.style.height = '';
     area.removeAttribute('data-full');
+    if (sample) fitHint(area, sample, quiet);
     return;
   }
+  area.removeAttribute('data-tip');
   const top = area.scrollTop;
   if (!grown) area.style.height = 'auto';
   if (!grown || area.scrollHeight > area.clientHeight) {
@@ -694,6 +724,22 @@ function fit(area: HTMLTextAreaElement, grown: boolean) {
   }
   area.toggleAttribute('data-full', area.scrollHeight > area.clientHeight + 1);
   if (!grown) area.scrollTop = top;
+}
+
+// An empty box one line tall keeps its hint to that line (data-one, composer.css), and where that cuts it the whole
+// hint is its tip, unless the box is `quiet`. The hint is measured in the sample, which is in the field's face and never
+// wraps.
+function fitHint(area: HTMLTextAreaElement, sample: HTMLElement, quiet: boolean) {
+  const style = getComputedStyle(area);
+  const one = area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) < 2 * parseFloat(style.lineHeight);
+  area.toggleAttribute('data-one', one);
+  const letters = sample.firstChild as Text;
+  const were = letters.data;
+  letters.data = area.placeholder;
+  const cut = one && sample.offsetWidth > area.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  letters.data = were;
+  if (cut && !quiet) area.dataset.tip = area.placeholder;
+  else area.removeAttribute('data-tip');
 }
 
 function ComposerMenu({ items, done, back, hands, shown }: { items: readonly ComposerAction[]; done: () => void; back: () => void; hands: ComposerHands; shown: Presented }) {
