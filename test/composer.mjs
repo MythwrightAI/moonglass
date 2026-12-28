@@ -4,11 +4,13 @@
 // glass look as drawn: one line's box 38 px at ratios 1, 1.25 and 1.5, no scrollbar until it is full, 14 px corners; its +
 // and Send circles as wide as one line is tall, in the row's middle, hovered and focused round (moonglass-135), and by the
 // keys (moonglass-136): Tab from the empty field is on Send, which sends nothing by Enter, Space or a press and gives the
-// field the keyboard; with words, Tab and Enter send; Shift+Tab is on the +. The shot `composer-round`, + focused.
+// field the keyboard; with words, Tab and Enter send; Shift+Tab is on the +. The shot `composer-round`, + focused. Last, a composer 360 px wide
+// with a hint too long for it (moonglass-385, composerhint.mjs).
 //
 //   node test/composer.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { checkFit } from './composerfit.mjs';
+import { checkHint, checkHintWraps } from './composerhint.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
@@ -148,6 +150,32 @@ try {
     const sent = await page.waitForFunction((glass) => document.querySelector(`${glass} .mg-composer-field`).value === '', glass, { timeout: 5000 }).then(() => true, () => false);
     said(ready.held === null && ready.tip === 'Send' && there === 'Send' && sent && (await on()) === 'Describe it', `${tier}: with words written, Tab then Enter sends them and the field has the keyboard again`);
     said(errors.length === 0, `${tier}: the page threw nothing${errors.length ? `: ${errors[0]}` : ''}`);
+    await page.close();
+  }
+  // A hint too long for an empty box, in the glass, plain and bar composers (moonglass-385).
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`${address}?seed=5&tier=flat`);
+    const glass = '.mg-composer[data-look="glass"] .mg-composer-field';
+    await page.waitForSelector(glass);
+    await checkHint(page, glass, said, 'glass', (words) => page.evaluate((words) => window.moonglassBubbles.tokens.apply({ 'front-examples': [words] }), words));
+    await page.goto(new URL(address).origin + '/?still&tier=flat');
+    await waitForBadge(page, '.line-badge');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Alt+n');
+    const plain = '.notes .mg-composer-field';
+    await page.waitForSelector(plain);
+    // The notes' panel is narrower than 360 px: its part of the dock is given room for the whole composer.
+    await page.locator(plain).evaluate((area) => (area.closest('.mg-split-row > .mg-part').style.flex = '0 0 420px'));
+    await checkHint(page, plain, said, 'plain', (words) => page.locator(plain).evaluate((area, words) => (area.placeholder = words), words));
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Alt+Shift+M');
+    const bar = '.demo-channel-composer .mg-composer-field';
+    await page.waitForSelector(bar);
+    await checkHintWraps(page, bar, said, 'bar');
+    said(errors.length === 0, `hints: the page threw nothing${errors.length ? `: ${errors[0]}` : ''}`);
     await page.close();
   }
 } finally {

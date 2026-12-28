@@ -75,6 +75,18 @@
   opacity: 1;
 }
 
+/* An empty box one line tall (marked data-one) keeps a long hint on that line, ending in "…" (moonglass-385). The
+   browser draws the "…" only where the box and its placeholder both ask. What is written wraps as ever. */
+.mg-composer-field[data-one]:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+.mg-composer-field[data-one]::placeholder {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .mg-composer-button {
   display: grid;
   place-items: center;
