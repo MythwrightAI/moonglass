@@ -101,7 +101,7 @@ export async function walkPieces(page, said, frames) {
       const high = parseFloat(getComputedStyle(box.parentElement).getPropertyValue('--mg-diff-height'));
       const stands = word.bottom - top <= roomBottom - roomTop ? top : word.top - 2 * high;
       // Two rows over the words of a wrapped line may cut the blank over its first letters, half the line's leading.
-      seen = inBox && marked.top >= roomTop - (high - word.height) / 2 - 1.5 &&word.bottom <= roomBottom + 1.5 && (bottom - top <= roomBottom - roomTop
+      seen = inBox && marked.top >= roomTop - (high - word.height) / 2 - 1.5 && word.bottom <= roomBottom + 1.5 && (bottom - top <= roomBottom - roomTop
         ? top >= roomTop - 1.5 && bottom <= roomBottom + 1.5
         : Math.abs(stands - roomTop) <= 1.5);
     }
@@ -387,7 +387,7 @@ export async function walkPieces(page, said, frames) {
     await arrives(mark, 'many');
     if (mark === tens[1]) tops.push(await lineBox('many').evaluate((el) => el.scrollTop));
   }
-  said(tops.join() === '485,485',`words taken out: the box stands at ${tops.join(' and ')}px by n and by p, as before`);
+  said(tops.join() === '485,485', `words taken out: the box stands at ${tops.join(' and ')}px by n and by p, as before`);
 
   // Ten such lines as they stand after p, for whoever looks at the work.
   await fresh({ groups: [[ten('none')]], layout: 'one' });
