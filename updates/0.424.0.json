@@ -1,0 +1,25 @@
+{
+  "version": "0.424.0",
+  "changes": [
+    {
+      "id": "outline-refusal-stays-in-sight",
+      "kind": "looks",
+      "says": "The sentence over an outline that says why a move or a change was refused now stays at the top of the panel while the list scrolls under it, under a heading that stays. A press on it, or beginning to drag a line, puts it away; it still goes by itself as before. An app has nothing to do.",
+      "kept": [
+        "kept/uses-outline.tsx",
+        "kept/sections-fold-by-the-box.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Outline"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

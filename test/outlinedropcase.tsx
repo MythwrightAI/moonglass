@@ -27,26 +27,32 @@ const sheets = {
   // As the kit comes: the whole outline scrolls.
   outline: '.case .mg-outline { height: 360px }',
   // A box of the app's own scrolls, with its heading over it.
-  app: '.case .room { height: 360px; overflow: auto }',
+  app: '.case .room { height: 360px; overflow: auto } .case .mg-outline { height: auto }',
   // The head stays at the top of the outline that scrolls under it.
   sticky: '.case .mg-outline { height: 360px } .case .mg-outline-head { position: sticky; top: 0; z-index: 1; background: var(--mg-panel, #222) }',
 };
 
-function show({ sheet = 'tree', lines = 'even', count = 40, several = false }: { sheet?: keyof typeof sheets; lines?: 'even' | 'mixed'; count?: number; several?: boolean }) {
+// What the source refuses a move with, while the check asks it to refuse; and what was opened or got the keyboard.
+const asked: { refusing: string | null; opened: string[]; cursor: (string | null)[] } = { refusing: null, opened: [], cursor: [] };
+
+function show({ sheet = 'tree', lines = 'even', count = 40, several = false, width = 300 }: { sheet?: keyof typeof sheets; lines?: 'even' | 'mixed'; count?: number; several?: boolean; width?: number }) {
   const nodes = lines === 'mixed' ? mixed() : even(count);
+  asked.refusing = null;
+  asked.opened.length = 0;
+  asked.cursor.length = 0;
   const source: OutlineSource = {
     nodes: () => nodes,
-    move: (id, parent, index) => void told.push({ id, parent, index }),
+    move: (id, parent, index) => asked.refusing ?? void told.push({ id, parent, index }),
     moveSeveral: (ids, parent, index) => void told.push({ ids, parent, index }),
   };
   told.length = 0;
   const root = document.getElementById('root')!;
   render(null, root);
   render(
-    <div class="case" style={{ position: 'fixed', left: '40px', top: '80px', width: '300px' }}>
+    <div class="case" style={{ position: 'fixed', left: '40px', top: '80px', width: `${width}px` }}>
       <style>{sheets[sheet]}</style>
       <div class="room">
-        <Outline source={source} label="Lessons" head={{ title: 'Lessons' }} sections={lines === 'mixed' ? 'group' : 'line'} expanded={nodes.map((one) => one.id)} several={several || undefined} show={{ pinned: false, recents: false }} />
+        <Outline source={source} label="Lessons" head={{ title: 'Lessons' }} onOpen={(node) => void asked.opened.push(node.id)} onCursor={(id) => void asked.cursor.push(id)} sections={lines === 'mixed' ? 'group' : 'line'} expanded={nodes.map((one) => one.id)} several={several || undefined} show={{ pinned: false, recents: false }} />
       </div>
     </div>,
     root,
@@ -72,4 +78,4 @@ function sorts() {
   );
 }
 
-Object.assign(window, { show, sorts, told });
+Object.assign(window, { show, sorts, told, asked });

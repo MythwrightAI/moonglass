@@ -90,10 +90,34 @@
   background: color-mix(in srgb, var(--mg-text) 6%, transparent);
 }
 
+/* Why a move was refused: it stays at the top of what scrolls, over the lines, on a ground nothing shows through, and a
+   press puts it away (moonglass-404). Its room is padding, so that no line is seen passing beside or under its words. */
 .mg-outline-said {
-  margin: 0 8px 6px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: none;
+  margin: 0;
+  padding: 0 8px 6px;
+  background: var(--mg-panel-solid);
   color: var(--mg-error);
   font-size: calc(12px * var(--mg-size));
+  cursor: pointer;
+}
+
+.mg-outline-said[data-carried] {
+  visibility: hidden;
+}
+
+/* The strip over it, inside the padding of the box it sticks in. */
+.mg-outline-said::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: var(--mg-outline-said-over, 0px);
+  background: inherit;
+  content: '';
 }
 
 .mg-outline-tree {

@@ -158,8 +158,8 @@ grey and never the accent, moved together by Alt and the arrows and by a drag wh
 one refused, a chosen line's menu for them all, Enter opening the one; the shot `outline-several`),
 `node test/outlinedrop.mjs` (a line dragged lands where it is aimed, on a page of its own: the tree scrolling under a head that
 stays, the outline and a box of the app’s scrolling, group heads, small lines and two rows, a wheel turned while holding,
-over and under what is in sight, several carried, and a table’s sorts while their popover scrolls; it needs `./build` and no
-server),
+over and under what is in sight, several carried, and a table’s sorts while their popover scrolls; the sentence a move is
+refused with held in sight in each layout, put away by a press or a drag; it needs `./build` and no server),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,

@@ -122,7 +122,7 @@ try {
   said(!(await shows()), 'a navigation key clears the refusal');
   await line('Stations').focus();
 
-  // Zero keeps it. It also keeps the sentence in the picture below however long the capture takes.
+  // Zero keeps it, however long the drag and the picture below take.
   await tune(0);
   await refuse();
   said(!(await gone(900)), 'set to 0, the refusal is kept with the pointer away');

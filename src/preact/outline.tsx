@@ -49,6 +49,7 @@ import { IconButton } from './head.tsx';
 import { ListStanding } from './liststanding.tsx';
 import { mac } from './palette.tsx';
 import { OutlineTile } from './outlinetile.tsx';
+import { OutlineSaid } from './outlinesaid.tsx';
 import { useHeard } from './workbench.tsx';
 import { growIn, sayWhole, shrinkThen, watchTag } from './outlinemotion.ts';
 
@@ -141,7 +142,7 @@ export interface OutlineProps {
   /**
    * What is drawn above the tree: Expand all and Collapse all (`tools`), Pinned, Recents and the sentence a move or a
    * change was refused with (`refusal`; false where `onRefused` shows a notice). Each shown by default. The sentence goes
-   * at the next press or key in the tree, or once the pointer has been off it and the tree for `outline-refusal-ms`.
+   * at the next press or key in the tree, at a press on it, as a drag begins, or `outline-refusal-ms` after the pointer left it and the tree.
    */
   show?: { tools?: boolean; pinned?: boolean; recents?: boolean; refusal?: boolean };
   /**
@@ -294,6 +295,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const [said, setSaid] = useState<{ why: string } | null>(null);
   const [pointed, setPointed] = useState(false);
   const pointedAt = useRef({ tree: false, said: false });
+  const byKeys = useRef(false);
   const point = (part: 'tree' | 'said', on: boolean) => {
     pointedAt.current[part] = on;
     setPointed(pointedAt.current.tree || pointedAt.current.said);
@@ -568,6 +570,12 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     else if ('toggle' in step) toggle(step.toggle, step.to);
   };
 
+  // The sentence that stood as a line was taken up goes as it is let go; one that came since is still to be read.
+  const carriedOver = useRef(said);
+  const putAway = () => {
+    setSaid((now) => (now === carriedOver.current ? null : now));
+    point('said', false);
+  };
   // A drag: once the pointer has gone a few pixels, a ghost follows it and a line shows where it would land.
   const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
   const onPointerDown = (event: PointerEvent, id: string) => {
@@ -608,10 +616,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     // Let go where the tree did not hear it: nothing is held, and nothing is carried.
     if ((event.buttons & 1) === 0) {
       pressed.current = null;
-      if (drag) setDrag(null);
+      if (drag) (setDrag(null), putAway());
       return;
     }
     if (!drag && Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG_FROM) return;
+    if (!drag) carriedOver.current = said;
     pointer.current = { x: event.clientX, y: event.clientY };
     const ids = drag?.ids ?? carried(from.id);
     const drop = landing(event.clientX, event.clientY, from.id, ids);
@@ -626,6 +635,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     pressed.current = null;
     setDrag(null);
     if (!was) return;
+    putAway();
     // Worked out once more: the list may have scrolled since the pointer last moved.
     const drop = landing(event.clientX, event.clientY, was.id, was.ids);
     if (drop) void (was.ids.length > 1 ? moveSeveral(was.ids, dropPlaceSeveral(nodes, was.ids, drop), was.id) : move(was.id, dropPlace(nodes, was.id, drop)));
@@ -739,11 +749,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       )}
       {show.pinned !== false && section('Pinned', pinned.filter((id) => nodeOf(nodes, id)), pinnedOthers)}
       {show.recents !== false && section('Recents', recent)}
-      {show.refusal !== false && said && (
-        <p class="mg-outline-said" role="alert" onPointerEnter={() => point('said', true)} onPointerLeave={() => point('said', false)}>
-          {said.why}
-        </p>
-      )}
+      {show.refusal !== false && said && <OutlineSaid said={said} carrying={drag !== null} tree={box} byKeys={byKeys} onPress={clearRefusal} onPointed={(on) => point('said', on)} />}
       <ul
         class="mg-outline-tree"
         data-tiles={tiles || undefined}
@@ -753,14 +759,14 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
         ref={box}
         onPointerEnter={() => point('tree', true)}
         onPointerLeave={() => point('tree', false)}
-        onPointerDownCapture={() => (dropped.current = false)}
+        onPointerDownCapture={() => (dropped.current = byKeys.current = false)}
         // A click and not the press down: the lines move up only once the press has found its line.
         onClickCapture={(event) => {
           if (!dropped.current || !event.detail) clearRefusal();
           dropped.current = false;
         }}
         // A modifier alone is half of a press or a chord: cleared by it, the lines would move before the press landed.
-        onKeyDownCapture={(event) => /^(Shift|Control|Alt|Meta)$/.test(event.key) || clearRefusal()}
+        onKeyDownCapture={(event) => /^(Shift|Control|Alt|Meta)$/.test(event.key) || ((byKeys.current = true), clearRefusal())}
         onKeyDown={onKeyDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

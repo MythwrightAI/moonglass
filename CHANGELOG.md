@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.424.0 (2026-12-28)
+
+- In a long side panel, the sentence that says why a move was refused now stays in sight: it holds at the top while the
+  list scrolls under it, under a heading that stays, and the line you were moving by the keys is not hidden behind it.
+- A press on the sentence puts it away, and so does beginning to drag a line. Apps have nothing to do.
+
 ## 0.423.0 (2026-12-28)
 
 - A menu inside a menu now opens when you rest the pointer on its line, also where the line was already lit because the

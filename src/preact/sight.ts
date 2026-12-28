@@ -12,7 +12,9 @@ export function sightOf(list: HTMLElement): { top: number; bottom: number } {
       bottom = Math.min(bottom, edge + one.clientHeight);
     }
     for (const beside of one.parentElement?.children ?? []) {
-      if (beside === one || getComputedStyle(beside).position !== 'sticky') continue;
+      // What is not drawn covers nothing: an outline's refusal while a line is carried (moonglass-404).
+      const style = getComputedStyle(beside);
+      if (beside === one || style.position !== 'sticky' || style.visibility === 'hidden') continue;
       const box = beside.getBoundingClientRect();
       if (box.right <= across.left || box.left >= across.right) continue;
       if (beside.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING) top = Math.max(top, box.bottom);

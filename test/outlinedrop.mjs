@@ -193,6 +193,179 @@ try {
   said(read > 0 && read <= 16, `one move over 3000 lines reads ${read} of their boxes`);
   await page.mouse.up();
 
+  // The sentence a move is refused with stays in sight however far down the list is (moonglass-404).
+  const WHY = 'Lesson plans stay in the order the school set.';
+  const LONG = 'Lesson plans stay in the order the school set; ask the office to have one of them moved.';
+  const sentence = page.locator('.mg-outline-said');
+  const refusing = (why) => page.evaluate((why) => (window.asked.refusing = why), why);
+  /** The box that scrolls and how far down it is. */
+  const scrolledTo = () => page.evaluate(() => {
+    const box = ['.mg-outline-tree', '.mg-outline', '.room'].map((one) => document.querySelector(one)).find((one) => /auto|scroll/.test(getComputedStyle(one).overflowY) && one.scrollHeight > one.clientHeight);
+    return { box: box.className, top: box.scrollTop, most: box.scrollHeight - box.clientHeight };
+  });
+  const toMiddle = async () => {
+    const { most } = await scrolledTo();
+    await scroll(Math.round(most / 2));
+  };
+  /** The first and the last line wholly in sight, under what stays over them. */
+  const inSight = () => page.evaluate(() => {
+    const seen = [...document.querySelectorAll('.mg-outline-line')].filter((one) => {
+      const b = one.getBoundingClientRect();
+      return [b.top + 1, b.bottom - 1].every((y) => document.elementFromPoint(b.x + 90, y)?.closest('.mg-outline-line') === one);
+    });
+    return { first: seen[0]?.dataset.line, last: seen.at(-1)?.dataset.line };
+  });
+  /** Gives a line in sight the keyboard by a press, with nothing scrolled. */
+  const keyboardOn = async (id) => {
+    const at = await boxOf(id);
+    await page.mouse.click(at.x + 90, at.y + at.height / 2);
+    await page.mouse.move(800, 600);
+    await settle();
+  };
+  /** Where the sentence is, what a point at its ends and middle gives, and the head and the room it is in. */
+  const standing = () => page.evaluate(() => {
+    const said = document.querySelector('.mg-outline-said');
+    if (!said) return null;
+    const range = document.createRange();
+    range.selectNodeContents(said);
+    const words = range.getBoundingClientRect();
+    const box = said.getBoundingClientRect();
+    const hits = [words.left + 1, box.left + box.width / 2, box.right - 2].flatMap((x) => [words.top + 1, words.bottom - 1].map((y) => document.elementFromPoint(x, y) === said));
+    const room = document.querySelector('.room').getBoundingClientRect();
+    const outline = document.querySelector('.mg-outline').getBoundingClientRect();
+    return {
+      hits: hits.every(Boolean),
+      // The very top of what is in sight of the panel: the sentence, or a strip of a line passing over it.
+      edge: document.elementFromPoint(box.left + box.width / 2, Math.max(room.top, outline.top) + 1) === said,
+      whole: words.top >= Math.max(room.top, outline.top) && words.bottom <= Math.min(room.bottom, outline.bottom),
+      top: box.top,
+      wordsTop: words.top,
+      bottom: box.bottom,
+      height: words.height,
+      head: document.querySelector('.mg-outline-head').getBoundingClientRect().bottom,
+      line: parseFloat(getComputedStyle(said).fontSize),
+    };
+  });
+  const refuseByKeys = async () => {
+    await page.keyboard.press('Alt+ArrowUp');
+    await sentence.waitFor();
+    await settle();
+  };
+  const refuseByDrag = async () => {
+    const { first } = await inSight();
+    const second = `l${Number(first.slice(1)) + 3}`;
+    await hold(second);
+    await aim(`l${Number(second.slice(1)) + 2}`, 'inside');
+    await page.mouse.up();
+    await sentence.waitFor();
+    await settle();
+  };
+  const stands = (what, at, sheet) => {
+    const stays = sheet === 'tree' || sheet === 'sticky';
+    said(Boolean(at && at.hits && at.whole && (!stays || at.top >= at.head - 0.5)), `${what}: the sentence is whole in sight${stays ? ' under the head' : ''} (${at ? `points ${at.hits ? 'give it' : 'give something else'}, ${at.whole ? 'whole' : 'cut'}, from ${Math.round(at.top)}, the head to ${Math.round(at.head)}` : 'none'})`);
+    if (!stays) said(Boolean(at?.edge), `${what}: no strip of a line shows over it`);
+  };
+  const clearOf = async (id) => {
+    const [line, at] = [await boxOf(id), await standing()];
+    return { clear: Boolean(at) && line.y >= at.bottom - 0.5, said: `the line from ${Math.round(line.y)}, the sentence to ${Math.round(at?.bottom ?? 0)}` };
+  };
+
+  for (const sheet of ['tree', 'outline', 'app', 'sticky']) {
+    await show({ sheet });
+    await toMiddle();
+    await refusing(WHY);
+    let seen = await inSight();
+    await keyboardOn(`l${Number(seen.first.slice(1)) + 3}`);
+    await refuseByKeys();
+    stands(`${sheet}: refused by Alt and an arrow`, await standing(), sheet);
+
+    await show({ sheet });
+    await toMiddle();
+    await refusing(WHY);
+    const before = (await scrolledTo()).top;
+    const beforeLine = (await boxOf('l20')).y;
+    await refuseByDrag();
+    stands(`${sheet}: refused after a drag`, await standing(), sheet);
+    const moved = (await boxOf('l20')).y - beforeLine;
+    said(sheet === 'tree' || Math.abs(moved) < 1, `${sheet}: after a drag nothing scrolls under the pointer (a line moved ${Math.round(moved)} px, scrolled ${(await scrolledTo()).top - before})`);
+
+    await show({ sheet });
+    await refusing(WHY);
+    await keyboardOn('l5');
+    await refuseByKeys();
+    seen = await inSight();
+    said(seen.first === 'l1', `${sheet}: at the top of the list the first line is whole in sight (${seen.first})`);
+
+    await show({ sheet });
+    await toMiddle();
+    await refusing(WHY);
+    seen = await inSight();
+    await keyboardOn(seen.first);
+    await refuseByKeys();
+    const clear = await clearOf(seen.first);
+    said(clear.clear, `${sheet}: the topmost line in sight, refused by Alt and the up arrow, is clear of the sentence (${clear.said})`);
+
+    // A press on it, with a line under it.
+    await show({ sheet });
+    await toMiddle();
+    await refusing(WHY);
+    seen = await inSight();
+    await keyboardOn(`l${Number(seen.first.slice(1)) + 3}`);
+    await refuseByKeys();
+    const was = await page.evaluate(() => [window.asked.opened.length, window.asked.cursor.length, document.activeElement.dataset.line]);
+    await sentence.click();
+    await settle();
+    const is = await page.evaluate(() => [window.asked.opened.length, window.asked.cursor.length, document.activeElement.dataset.line]);
+    said((await sentence.count()) === 0 && is.join() === was.join(), `${sheet}: a press on the sentence puts it away, opening and choosing nothing (${(await sentence.count()) ? 'still there' : 'gone'}; opened, told and keyboard ${is.join(' ')}, before ${was.join(' ')})`);
+
+    await show({ sheet });
+    await toMiddle();
+    await refusing(WHY);
+    seen = await inSight();
+    await keyboardOn(`l${Number(seen.first.slice(1)) + 3}`);
+    await refuseByKeys();
+    await refusing(null);
+    await page.evaluate(() => window.told.splice(0));
+    const carriedLine = `l${Number(seen.first.slice(1)) + 4}`;
+    const stoodAt = (await boxOf(carriedLine)).y;
+    await hold(carriedLine);
+    await settle();
+    const left = await sentence.isVisible();
+    const jumped = (await boxOf(carriedLine)).y - stoodAt;
+    const target = (await inSight()).first;
+    await aim(target, 'before');
+    said(!left, `${sheet}: a drag begun while it stands puts it away (${left ? 'still there' : 'gone'})`);
+    said(Math.abs(jumped) < 1, `${sheet}: and no line moves under the pointer as it goes (${Math.round(jumped)} px)`);
+    await release(`${sheet}: and the line lands where it was aimed`, [carriedLine], target, 'before');
+    said((await sentence.count()) === 0, `${sheet}: once let go it does not come back`);
+
+    // At the top of the list it has a room of its own, which stays while a line is held.
+    await show({ sheet });
+    await refusing(WHY);
+    await keyboardOn('l5');
+    await refuseByKeys();
+    await refusing(null);
+    await page.evaluate(() => window.told.splice(0));
+    const lineAt = (await boxOf('l3')).y;
+    await hold('l3');
+    await settle();
+    const moved3 = (await boxOf('l3')).y - lineAt;
+    said(!(await sentence.isVisible()) && Math.abs(moved3) < 1, `${sheet}: at the top of the list too it goes with no line moving (${Math.round(moved3)} px)`);
+    await aim('l7', 'inside');
+    await release(`${sheet}: and there the line lands where it was aimed`, ['l3'], 'l7', 'inside');
+
+    await show({ sheet, width: 200 });
+    await toMiddle();
+    await refusing(LONG);
+    seen = await inSight();
+    await keyboardOn(seen.first);
+    await refuseByKeys();
+    const tallSentence = await standing();
+    stands(`${sheet}: three lines of it in a panel 200 px wide`, tallSentence, sheet);
+    const under3 = await clearOf(seen.first);
+    said(tallSentence.height >= 3 * tallSentence.line && under3.clear, `${sheet}: it is ${Math.round(tallSentence.height / tallSentence.line)} lines or more, and the line it is about is clear of it (${under3.said})`);
+  }
+
   // Sorts put in order while their popover scrolls under the pointer.
   await page.mouse.move(800, 600);
   await page.evaluate(() => window.sorts());
