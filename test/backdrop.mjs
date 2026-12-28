@@ -13,6 +13,12 @@
 // and it comes back. Last, what it costs: the script's and the device's time a frame on each rung, and the page's
 // time a second at rest with the backdrop on and off (flat), with the whole browser's processor time beside it.
 //
+// Before those, on each way of drawing, what is solid on the page: the backdrop is whole at the place mirrored top to
+// bottom from a square GPU picture (moonglass-268) and from a box that scrolls (moonglass-390): code, a file's code,
+// a table, an outline and a panel, dark and light. --use-angle=swiftshader, one of WEBGPU_FLAGS, hides the fault on
+// WebGL2, so the browser that draws WebGL2 and the 2D canvas for these is launched with no flag; WebGPU cannot be had
+// without the flags and is run with them.
+//
 //   node test/backdrop.mjs [address] [--shots]   the address defaults to http://127.0.0.1:7791 (./serve first);
 //                                                --shots writes docs/shots/backdrop-*.png (look at them, commit them)
 //   MOONGLASS_NO_WEBGPU=1 leaves the WebGPU rung out, for a browser that cannot offer it.
@@ -20,7 +26,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
+import { readPng } from '../src/check/png.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { ownPage } from './ownpage.mjs';
 
@@ -74,6 +82,136 @@ async function looked(page, name) {
   }, png.toString('base64'));
 }
 
+/** How far a whole backdrop may be, a channel, from the mean of its two sides (the light ground is darker towards
+ * them: up to 5.5 there), and how far it may step over either side of the mirrored place (nothing but the ground's own
+ * slope). A faint patch, as `opacity: 0.999` on the canvas leaves, is within 12 of the mean: these two catch it. */
+const MEAN_WITHIN = 8;
+const STEP_WITHIN = 1;
+
+/** The largest step, a channel, across the upright sides `from` and `to` of a place, at height `y`: the mean of 8×8
+ * pixels just outside a side against that of those just inside it. */
+function stepAt({ width, data }, from, to, y) {
+  const mean = (x) => {
+    const sum = [0, 0, 0];
+    for (let row = y - 4; row < y + 4; row += 1) for (let at = x; at < x + 8; at += 1) for (let i = 0; i < 3; i += 1) sum[i] += data[4 * (row * width + at) + i];
+    return sum.map((value) => value / 64);
+  };
+  const step = (outside, inside) => Math.max(...mean(outside).map((value, i) => Math.abs(value - mean(inside)[i])));
+  const [a, b] = [Math.round(from), Math.round(to)];
+  return Math.max(step(a - 10, a + 2), step(b + 2, b - 10));
+}
+
+/** Chromium can omit the surface's vertically mirrored rectangle from the WebGL2 backdrop (moonglass-268).
+ * Read the composite, since the backdrop canvas itself still has the right pixels. */
+async function skyAboveSurface(page) {
+  const drawn = await page.evaluate(() => {
+    document.querySelector('.front').style.visibility = 'hidden';
+    const panel = document.createElement('div');
+    panel.className = 'mg-group';
+    panel.style.cssText = 'position:fixed; inset:0; background:transparent; backdrop-filter:none; border:none; border-radius:0';
+    const box = document.createElement('div');
+    box.className = 'mg-surface';
+    box.style.inset = '84px 280px 8px';
+    const canvas = document.createElement('canvas');
+    canvas.className = 'mg-gpu-canvas';
+    box.append(canvas);
+    panel.append(box);
+    document.body.append(panel);
+    const gl = canvas.getContext('webgl2', { alpha: false });
+    gl.clearColor(0.2, 0.4, 0.6, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    return window.moonglassBubbles.stats().drawn;
+  });
+  await page.waitForFunction((before) => window.moonglassBubbles.stats().drawn > before + 1, drawn);
+  const shot = readPng(await page.screenshot());
+  const { width, data } = shot;
+  const pixel = (x, y) => {
+    const offset = 4 * (y * width + x);
+    return Array.from(data.slice(offset, offset + 4));
+  };
+  const picture = pixel(width / 2, 150);
+  const sky = pixel(width / 2, 40);
+  const left = pixel(140, 40);
+  const right = pixel(width - 140, 40);
+  const rung = await page.evaluate(() => window.moonglassBubbles.stats().rung);
+  said(picture.join() === '51,102,153,255', `the opaque GPU picture is visible (${picture})`);
+  const step = stepAt(shot, 280, width - 280, 40);
+  said(sky[3] === 255 && sky.slice(0, 3).every((value, i) => Math.abs(value - (left[i] + right[i]) / 2) <= MEAN_WITHIN) && step <= STEP_WITHIN, `${rung}: sky at the same height left, above and right of the GPU picture (${left} / ${sky} / ${right}; a step of ${step.toFixed(2)} at its sides)`);
+}
+
+/** The kit's parts that scroll, each put on the bubbles page by `solid(kind)` near the top, away from the window's
+ * middle, so that the box and the place mirrored from it do not meet. The panel they stand in is bare: a code box with
+ * rounded corners inside a solid `.mg-group` shows no fault. The panel that scrolls is a `.mg-group` of its own. Narrow,
+ * so that the light look's ground, darker towards the sides, is near the same left, middle and right. */
+const SOLID = await build({
+  bundle: true,
+  write: false,
+  stdin: {
+    resolveDir: join(here, '..'),
+    contents: `
+      import { h, render } from 'preact';
+      import { CodeView } from './src/preact/code.tsx';
+      import { Outline, TableView } from './src/preact/index.ts';
+      const host = document.body.appendChild(document.createElement('div'));
+      host.style.cssText = 'position:fixed;left:520px;top:60px;width:400px;height:220px';
+      const sixty = Array.from({ length: 60 }, (_, i) => i + 1);
+      const text = sixty.map((i) => 'const station' + i + ' = ' + i + ';').join('\\n');
+      const table = { fields: [{ id: 'name', name: 'Part', width: 300 }], count: () => 60, read: (a, b) => sixty.slice(a, b).map((i) => ({ name: 'Part ' + i })) };
+      const nodes = sixty.map((i) => ({ id: 'n' + i, name: 'Line ' + i }));
+      const things = {
+        code: ['.mg-code-box', () => h(CodeView, { label: 'Code', text, find: false, tall: '220px' })],
+        page: ['.mg-code-box', () => h(CodeView, { label: 'File', text, look: 'page' })],
+        table: ['.mg-table', () => h(TableView, { source: table, label: 'Parts' })],
+        outline: ['.mg-outline', () => h(Outline, { source: { nodes: () => nodes }, label: 'Files' })],
+        panel: ['.mg-view', () => h('div', { class: 'mg-group', style: 'height:100%' }, h('div', { class: 'mg-view' }, sixty.map((i) => h('p', null, 'Line ' + i))))],
+      };
+      window.solid = (kind) => {
+        render(null, host);
+        render(h('div', { style: 'display:flex;flex-direction:column;height:220px' }, things[kind][1]()), host);
+        return things[kind][0];
+      };
+    `,
+  },
+});
+const SOLID_NAMES = { code: 'a code box', page: "a file's code", table: 'a table', outline: 'an outline', panel: 'a panel' };
+
+/** The backdrop at the place mirrored from each solid thing, as the screen shows it, beside itself at that height. */
+async function wholeBesideSolids(browser, query) {
+  for (const look of ['dark', 'light']) {
+    // No bubbles, so that the three places read differ only by the ground.
+    const page = await open(browser, [query, 'density=0'].filter(Boolean).join('&'));
+    // The scene reads the page's ground as it is put up: the light look is worn first and the scene put up again.
+    if (look === 'light') {
+      await page.evaluate(() => {
+        document.documentElement.dataset.light = 'true';
+        window.moonglassBubbles.scene('none');
+      });
+      await page.waitForFunction(() => !window.moonglassBubbles.stats());
+      await page.evaluate(() => window.moonglassBubbles.scene('bubbles'));
+      await page.waitForFunction(() => window.moonglassBubbles.stats()?.drawn > 3);
+    }
+    await page.addScriptTag({ content: SOLID.outputFiles[0].text });
+    await page.evaluate(() => document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = 'hidden')));
+    for (const [kind, name] of Object.entries(SOLID_NAMES)) {
+      const selector = await page.evaluate((kind) => window.solid(kind), kind);
+      await page.waitForSelector(selector);
+      const drawn = await page.evaluate(() => window.moonglassBubbles.stats().drawn);
+      await page.waitForFunction((before) => window.moonglassBubbles.stats().drawn > before + 3, drawn);
+      const box = await page.locator(selector).evaluate((one) => ({ x: one.getBoundingClientRect().x, y: one.getBoundingClientRect().y, w: one.getBoundingClientRect().width, h: one.getBoundingClientRect().height, scrolls: one.scrollHeight > one.clientHeight }));
+      const shot = readPng(await page.screenshot());
+      const { width, height, data } = shot;
+      const y = Math.round(height - box.y - box.h / 2);
+      const pixel = (x) => Array.from(data.slice(4 * (y * width + x), 4 * (y * width + x) + 4));
+      const [left, middle, right] = [box.x - 20, box.x + box.w / 2, box.x + box.w + 20].map((x) => pixel(Math.round(x)));
+      const rung = (await stats(page)).rung;
+      const step = stepAt(shot, box.x, box.x + box.w, y);
+      const whole = middle[3] === 255 && middle.slice(0, 3).every((value, i) => Math.abs(value - (left[i] + right[i]) / 2) <= MEAN_WITHIN) && step <= STEP_WITHIN;
+      said(box.scrolls && whole, `${rung}, ${look}: whole at the place mirrored from ${name} that scrolls (${box.scrolls ? '' : 'IT DOES NOT SCROLL; '}${left} / ${middle} / ${right} at y ${y}; a step of ${step.toFixed(2)} at its sides)`);
+    }
+    await page.close();
+  }
+}
+
 /** The processor time, in milliseconds, of every process this one started (the browser and its helpers). */
 function childrenTime() {
   const parent = new Map();
@@ -120,6 +258,15 @@ const costs = [];
 for (const run of RUNS) {
   const browser = await launch({ webgpu: run.webgpu });
   try {
+    // Once on each way of drawing: WebGPU, then WebGL2 and the 2D canvas in the browser with no flags.
+    if (!run.query) {
+      // No bubbles, so that none lies across a side of the place.
+      const square = await open(browser, 'density=0');
+      await skyAboveSurface(square);
+      await square.close();
+      await wholeBesideSolids(browser, run.query);
+      if (!run.webgpu) await wholeBesideSolids(browser, 'gpu=canvas2d');
+    }
     const page = await open(browser, run.query);
     const got = await stats(page);
     said(got.rung === run.rung, `${run.title}: the backdrop is on ${run.rung} (${got.rung})`);

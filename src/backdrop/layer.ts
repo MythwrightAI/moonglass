@@ -248,6 +248,9 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
         reason = had.reason;
         rungSaid = had.rung;
         canvas.dataset.rung = had.rung;
+        // Keep WebGL2 in its own compositing pass. Otherwise Chromium can skip a vertically mirrored
+        // rectangle of sky behind an opaque GPU surface (moonglass-268). opacity(1) keeps every colour.
+        if (had.rung === 'webgl2') canvas.style.filter = 'opacity(1)';
         fit();
         ask.report?.(had, had.reason);
         void had.lost.then(async (lost) => {

@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.412.0 (2026-12-27)
+
+- Where a browser draws without a graphics card, a moving picture behind a page is whole again: a black or white patch
+  showed in it for a code box that scrolls, or a square picture drawn on the graphics card, as far from the foot of the
+  window as that stood from its top. An app that clipped its own box to hide this may take that out.
+- It costs processor time while such a page rests: about 14% more (1843 ms a second without, 2104 with), at the same
+  30 pictures a second. That was measured with software drawing only. The change applies wherever the picture is drawn
+  with WebGL2, with a graphics card too, and nobody has measured it on a machine that has one.
+
 ## 0.408.0 (2026-12-27)
 
 - A hint too long for an empty message box one line tall stays on that line and ends in "…", where its second line was
