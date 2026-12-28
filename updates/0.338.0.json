@@ -124,7 +124,9 @@
         "kept/uses-prose.tsx",
         "kept/uses-markdown-editor.tsx",
         "kept/uses-message-list.tsx",
-        "kept/uses-replies.tsx"
+        "kept/uses-replies.tsx",
+        "kept/uses-code-lines.ts",
+        "kept/uses-highlight.ts"
       ],
       "typescript": {
         "find": {
@@ -134,11 +136,15 @@
             "<Prose",
             "<MarkdownEditor",
             "<MessageList",
-            "<Replies"
+            "<Replies",
+            "codeLines",
+            "highlight("
           ],
           "in": [
             "tsx",
-            "jsx"
+            "jsx",
+            "ts",
+            "js"
           ]
         }
       }
