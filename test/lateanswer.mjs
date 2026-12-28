@@ -94,6 +94,8 @@ async function askFromDialog() {
 }
 /** The new row is open with the keyboard, and what is typed at once is in it. */
 async function writtenIn(must) {
+  // Waited for, not counted in frames: under a foot the row takes two draws to open, one more than elsewhere.
+  await page.waitForFunction(() => document.activeElement?.matches('#late .mg-cell-input'), null, { timeout: 1000 }).catch(() => {});
   must((await editor.count()) === 1, `no new row is open; the keyboard is in ${await holds()}`);
   if (await editor.count()) {
     await page.keyboard.type('delta');
