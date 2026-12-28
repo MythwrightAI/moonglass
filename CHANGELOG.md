@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.416.0 (2026-12-27)
+
+- In a long list of choices (a select, a coloured choice, offered tags, a box of pills) the line the arrow keys are on
+  stays in sight, and a list opens with the choice made now in sight. The mouse never makes a list scroll.
+- A small colour square closes its picker as the keyboard leaves it, keeping the colour. Apps have nothing to do.
+
 ## 0.415.0 (2026-12-27)
 
 - A cell of a wide table reached with the keys is now seen whole: the table scrolls until it stands clear of the + that

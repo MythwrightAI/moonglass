@@ -14,6 +14,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { menuStep, typeahead } from '../core/menu.ts';
 import { choiceTone } from '../core/tone.ts';
 import { Popover } from './fields.tsx';
+import { useLitSeen } from './litseen.ts';
 import { OnBody } from './onbody.tsx';
 
 /** An option to choose: what is written, what it is called, and its tone (its name's where none is said, none for `null`). */
@@ -74,6 +75,9 @@ export function TagSelect({ value, options, onPick, label, none = '—', opened 
   const button = useRef<HTMLButtonElement>(null);
   const typed = useRef({ word: '', at: 0 });
   const id = useRef(`mg-tags-${++made}`);
+  const seen = useLitSeen(open);
+  /** A line lit by a key, which the list shows. */
+  const light = (index: number) => (setAt(index), seen.keys());
   const words = lines.map((one) => one.label ?? one.value);
   const items = lines.map((one, index) => ({ id: one.value, label: words[index]! }));
   useLayoutEffect(() => void (opened && button.current?.focus({ preventScroll: true })), []);
@@ -89,7 +93,7 @@ export function TagSelect({ value, options, onPick, label, none = '—', opened 
       return;
     }
     const step = plain ? menuStep(items, at, event.key) : null;
-    if (step !== null) return (heard(event), setAt(step));
+    if (step !== null) return (heard(event), light(step));
     if (event.key === 'Escape') return (heard(event), setOpen(false), void onKey?.(event));
     if (event.key === 'Enter' || event.key === 'Tab' || event.key === ' ') {
       const lit = lines[at];
@@ -104,7 +108,7 @@ export function TagSelect({ value, options, onPick, label, none = '—', opened 
       const time = performance.now();
       typed.current = { word: time - typed.current.at < 700 ? typed.current.word + event.key : event.key, at: time };
       const to = typeahead(words, items, at, typed.current.word);
-      if (to !== null) setAt(to);
+      if (to !== null) light(to);
     }
   };
   const press = (one: TagOption) => {
@@ -140,7 +144,7 @@ export function TagSelect({ value, options, onPick, label, none = '—', opened 
       </button>
       <OnBody>
         <Popover open={open} anchor={() => button.current} close={() => setOpen(false)} class="mg-listbox-pop" label={label} role="presentation">
-          <ul class="mg-listbox mg-tagselect-list" role="listbox" id={id.current} aria-label={label} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
+          <ul ref={seen.list} class="mg-listbox mg-tagselect-list" role="listbox" id={id.current} aria-label={label} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
             {lines.map((one, index) => (
               <li key={one.value} id={`${id.current}-${index}`} role="option" aria-selected={one.value === value} data-current={index === at || undefined} data-value={one.value} onPointerMove={() => setAt(index)} onClick={() => press(one)}>
                 {one.value ? <ChoiceTag option={one.value} label={one.label} tone={one.tone} /> : <span class="mg-tagselect-none">{none}</span>}

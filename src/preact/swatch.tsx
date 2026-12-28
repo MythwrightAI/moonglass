@@ -12,7 +12,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { colourWritten, hexOf, readColourAlpha } from '../core/field.ts';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
-import { Popover } from './fields.tsx';
+import { Popover, useLeft } from './fields.tsx';
 import { useSentText } from './savedtext.ts';
 import { tooltip } from '../core/tooltip.ts';
 
@@ -85,6 +85,9 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
     setOpen(false);
     focusLater(() => button.current);
   };
+  // Left by the keyboard, it closes with the colour kept, and the keyboard stays where it went (moonglass-395).
+  const picking = useRef<HTMLDivElement>(null);
+  useLeft(open, [() => button.current, () => picking.current?.parentElement], () => setOpen(false));
   return (
     <>
       <button
@@ -123,6 +126,7 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
       {opens && (
         <Popover open={open} anchor={() => button.current} close={() => end(true)} class="mg-colourpicker mg-swatch-picker" label={`${label}: a picker`}>
           <div
+            ref={picking}
             class="mg-swatch-picked"
             onKeyDown={(event) => {
               if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -148,7 +152,11 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
                   change(colour);
                 }}
                 onBlur={() => setWords(value)}
-                onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), end(true))}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') (event.preventDefault(), end(true));
+                  // The picker's first stop: Shift+Tab leaves it for the square, which `useLeft` counts as inside.
+                  if (event.key === 'Tab' && event.shiftKey) setOpen(false);
+                }}
               />
             </div>
             <ColourPicker picked={picked} value={value} alpha={alpha} swatches={swatches} square={square} onSwatch={change} onLeave={(key) => end(key === 'Enter')} />

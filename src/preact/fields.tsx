@@ -6,6 +6,7 @@
 //
 //   <Field label="Due" problem={problem}><DateField value={due} onChange={setDue} onProblem={setProblem} /></Field>
 
+import { showWhole, useLitSeen } from './litseen.ts';
 import { useKeptEsc, useSentText } from './savedtext.ts';
 import { theirsSaid } from '../core/textchange.ts';
 import { useTextChange } from './textchange.ts';
@@ -266,6 +267,7 @@ function clearOfRefusal(at: HTMLElement, pane: HTMLElement, short: { current: HT
   const foot = said ? Math.max(box.bottom, said.getBoundingClientRect().bottom) : box.bottom;
   const scroller = pane.querySelector<HTMLElement>('.mg-listbox') ?? pane;
   const scrolled = scroller.scrollTop;
+  const was = short.current?.style.maxHeight;
   // As long as its styles say, before it is measured anew.
   if (short.current) Object.assign(short.current.style, { maxHeight: '', overflowY: '', boxSizing: '' });
   // 2 px off what it stands beside and 6 inside the room, as `menuPlace` keeps them.
@@ -273,24 +275,27 @@ function clearOfRefusal(at: HTMLElement, pane: HTMLElement, short: { current: HT
   const shorten = Boolean(said) && pane.offsetHeight > most && most >= 80;
   if (shorten) Object.assign(scroller.style, { boxSizing: 'border-box', maxHeight: `${Math.floor(scroller.offsetHeight - (pane.offsetHeight - most))}px`, overflowY: 'auto' });
   if (shorten || short.current) scroller.scrollTop = scrolled;
-  // The line the keys light stays in sight in the shorter list.
-  const lit = shorten ? scroller.querySelector<HTMLElement>('[data-current]') : null;
-  if (lit) {
-    const over = lit.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    scroller.scrollTop += Math.min(over, 0) + Math.max(over + lit.offsetHeight - scroller.clientHeight, 0);
-  }
+  // The lit line stays in sight as the list is made shorter; only then, since a draw may be the pointer's doing.
+  const lit = shorten && scroller.style.maxHeight !== was ? scroller.querySelector<HTMLElement>('[data-current]') : null;
+  if (lit) showWhole(scroller, lit);
   short.current = shorten ? scroller : null;
   return { left: box.left, top: box.top, width: box.width, height: foot - box.top };
 }
 
-/** Closes what `holder` has open as the keyboard goes to something outside it (moonglass-393); a press is `usePutAway`'s. */
-function useLeft(open: boolean, holder: { current: HTMLElement | null }, close: () => void): void {
+/**
+ * Closes what is open as the keyboard goes to something outside all of `holders` (moonglass-393; more than one where
+ * no element stands round them, moonglass-395); a press is `usePutAway`'s.
+ */
+export function useLeft(open: boolean, holders: readonly (() => Element | null | undefined)[], close: () => void): void {
   const closing = useRef(close);
   closing.current = close;
   useLayoutEffect(() => {
     if (!open) return;
     // Judged by where it goes: a press that takes it nowhere (the pane's edge) leaves the pane open.
-    const went = (event: FocusEvent) => void (event.target instanceof Node && !holder.current?.contains(event.target) && closing.current());
+    const went = (event: FocusEvent) => {
+      const to = event.target;
+      if (to instanceof Node && !holders.some((holder) => holder()?.contains(to))) closing.current();
+    };
     window.addEventListener('focusin', went, true);
     return () => window.removeEventListener('focusin', went, true);
   }, [open]);
@@ -355,6 +360,9 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
   const [at, setAt] = useState(-1);
   const button = useRef<HTMLButtonElement>(null);
   const typed = useRef({ word: '', at: 0 });
+  const seen = useLitSeen(open);
+  /** A line lit by a key, which the list shows. */
+  const light = (index: number) => (setAt(index), seen.keys());
   const items = choices.map((one) => ({ id: one.value, label: one.label }));
   const labels = choices.map((one) => one.label);
   // On the choice made; where none is, on the first by the keys and on none by the pointer (moonglass-208).
@@ -379,14 +387,14 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
     }
     event.stopPropagation();
     const step = menuStep(items, at, event.key);
-    if (step !== null) return (event.preventDefault(), setAt(step));
+    if (step !== null) return (event.preventDefault(), light(step));
     if (event.key === 'Enter' || event.key === ' ') return (event.preventDefault(), pick(at));
     if (event.key === 'Escape' || event.key === 'Tab') return (event.key === 'Escape' && event.preventDefault(), setOpen(false));
     if (event.key.length === 1) {
       const time = performance.now();
       typed.current = { word: time - typed.current.at < 700 ? typed.current.word + event.key : event.key, at: time };
       const to = typeahead(labels, items, at, typed.current.word);
-      if (to !== null) setAt(to);
+      if (to !== null) light(to);
     }
   };
   const listId = `${id ?? label}-list`;
@@ -415,7 +423,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
         </svg>
       </button>
       <Popover open={open} anchor={() => button.current} close={() => setOpen(false)} class="mg-listbox-pop" label={label} role="presentation">
-        <ul class="mg-listbox" role="listbox" id={listId} aria-label={label} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
+        <ul ref={seen.list} class="mg-listbox" role="listbox" id={listId} aria-label={label} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
           {choices.map((one, index) => (
             <Fragment key={one.value}>
               {one.group !== undefined && one.group !== choices[index - 1]?.group && (
@@ -486,7 +494,8 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   // Its line gone as it is full, the keyboard is on what takes the last off.
   const kept = (count: number) => void (most !== undefined && count >= most && focusLater(() => [...(box.current?.querySelectorAll<HTMLElement>('.mg-card-tag-off, .mg-tag button') ?? [])].at(-1)));
   const listId = `${id ?? label}-offers`;
-  useLeft(open && !people, box, () => (setOpen(false), setAt(-1)));
+  useLeft(open && !people, [() => box.current], () => (setOpen(false), setAt(-1)));
+  const seen = useLitSeen(open && !people && !full && offers.length > 0);
   /** The tags as they would be with one more: kept by the app, or why not. */
   const choose = async (next: readonly string[], after = '') => {
     const had = chosen.current.length;
@@ -516,6 +525,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   const onKeyDown = (event: KeyboardEvent) => {
     if (open && offers.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
+      seen.keys();
       return setAt((was) => (event.key === 'ArrowDown' ? (was + 1) % offers.length : (was - 1 + offers.length) % offers.length));
     }
     if (event.key === 'Enter' && open && at >= 0 && offers[at]) return (event.preventDefault(), add(offers[at]));
@@ -569,7 +579,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
       />}
       {!people && !full && (
         <Popover open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
-          <ul class="mg-listbox mg-tagbox-lines" role="listbox" id={listId} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
+          <ul ref={seen.list} class="mg-listbox mg-tagbox-lines" role="listbox" id={listId} tabIndex={-1} onMouseDown={(event) => event.preventDefault()}>
             {lines}
           </ul>
         </Popover>
@@ -839,7 +849,7 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
     if (open) focusLater(() => square.current);
   }, [open]);
   const shut = () => (setOpen(false), holder.current?.querySelector<HTMLElement>('.mg-colour-swatch')?.focus());
-  useLeft(open, holder, () => setOpen(false));
+  useLeft(open, [() => holder.current], () => setOpen(false));
   return (
     <div ref={holder} class="mg-colourfield">
       <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} />
