@@ -3,7 +3,7 @@
  * white on an all but white page, and the choices not chosen grey words on a grey ground. There the line has an edge from
  * end to end, the knob is in the accent with an edge, the choices stand on a very light ground, and the chosen one has a
  * ground and an edge of its own. Words stand out by 4.5 to one or more, edges by three (`test/lightcontrols.test.ts`).
- * A dark look is as it was.
+ * A dark look is as it was. A playback bar's speeds are drawn as the choices are (moonglass-405).
  */
 
 /* The line, in two rules: a browser drops a rule with a selector it does not know. Its box is as it was, or the knob
@@ -35,16 +35,26 @@
   border: 1px solid var(--mg-dim);
 }
 
-:root[data-light] .mg-segments {
+/* A playback bar's speeds are a row of choices too (moonglass-405), in the bar and in the list it folds into. */
+:root[data-light] .mg-segments,
+:root[data-light] .mg-speeds {
   background: color-mix(in srgb, var(--mg-text) 6%, transparent);
 }
 
-:root[data-light] .mg-segments button:not([aria-checked='true']) {
+:root[data-light] .mg-segments button:not([aria-checked='true']),
+:root[data-light] .mg-speeds button:not([aria-checked='true']) {
   color: color-mix(in srgb, var(--mg-text) 70%, var(--mg-dim));
 }
 
-/* The edge first, then the look's own line or glow. The keyboard is drawn on its ::after (focus.css). */
-:root[data-light] .mg-segments-mark {
+/* The edge first, then the look's own line or glow; a shadow, as the bar folds by its widths. The keyboard on a row of
+   choices is drawn on the mark's ::after (focus.css). The chosen speed is its button: no mark glides. */
+:root[data-light] .mg-segments-mark,
+:root[data-light] .mg-speeds button[aria-checked='true'] {
   background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
   box-shadow: inset 0 0 0 1px var(--mg-dim), var(--mg-chosen-mark);
+}
+
+/* The keyboard's glow is on the button, so it is said again over the rule above. */
+:root[data-light] .mg-speeds button[aria-checked='true']:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--mg-dim), var(--mg-chosen-mark), var(--mg-focus-glow, 0 0 #0000);
 }

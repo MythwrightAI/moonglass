@@ -701,7 +701,7 @@ ticked, words and days given after a pause, several sorts put in order by a drag
 faint as any other, pointed at too, saying why and passed by the keys, and a menu's red words read in light, at rest and lit; the shots `not-pressed` and
 `menu-red-light`),
 `node test/switches.mjs` (the kit's switches in every light look: one that is off with an edge and a knob that stand out by three to one or
-more, read off the screen, one that is on and those in the dark as they were; a slider's line, knob and a row of choices seen there too and
+more, read off the screen, one that is on and those in the dark as they were; a slider's line, knob, a row of choices and a playback bar's speeds seen there too and
 drawn in the dark as they were; the shots `switches-light` and `controls-light`),
 `node test/docspictures.mjs` (the Docs with pictures in grid iron: a channel's pictures as square tiles as the classic's, three across and two
 in a narrow panel with none cut, a × over each corner, a file and a picture that does not come as lines; opened by a press and Enter, the

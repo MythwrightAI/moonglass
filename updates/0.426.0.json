@@ -1,0 +1,35 @@
+{
+  "version": "0.426.0",
+  "changes": [
+    {
+      "id": "light-playback-speeds",
+      "kind": "looks",
+      "says": "In a light look, the speeds of a playback bar stand on a very light ground in figures that can be read, and the chosen one has a ground and a thin edge of its own, as the choices in a panel have. This is in TransportBar and in the list it folds into, also where FramedPlayer or a template shows it. Dark looks are as they were. An app has nothing to do; one that wears colours of its own for these in a light look may take them out.",
+      "kept": [
+        "kept/uses-transport-bar.tsx",
+        "kept/uses-framed-player.tsx",
+        "kept/uses-mount-template.ts",
+        "kept/framed-picture-fills.tsx",
+        "kept/played-clock.tsx",
+        "kept/layout-group-settings.ts",
+        "kept/tier-in-view.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TransportBar",
+            "<FramedPlayer",
+            "mountTemplate"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    }
+  ]
+}

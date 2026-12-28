@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.426.0 (2026-12-28)
+
+- On a light page you can now read every speed in the playback bar, and see which one is chosen, in the bar and in the
+  small list it folds into. They are drawn like the choices in a panel. Dark looks are as they were. Apps have nothing
+  to do.
+
 ## 0.425.0 (2026-12-28)
 
 - On a light page a slider now shows how far it goes: the rest of its line has a thin edge, and its knob is in the app's

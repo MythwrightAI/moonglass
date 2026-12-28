@@ -7,6 +7,9 @@
 // the screen, the edges of the empty line and of the chosen one and the knob stand out by three to one, the knob 14 px in
 // the middle of its line, and the keyboard is seen; in the dark each is drawn as it was. Its shot `controls-light`.
 //
+// And a playback bar's speeds (moonglass-405), open and in the list they fold into: read off the screen in each light look,
+// as wide and as tall as in the dark, drawn in the dark as they were, and the keyboard seen on them.
+//
 //   node test/switches.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
@@ -303,6 +306,125 @@ try {
     said(slider.tag === 'range' && slider[way] && choice.tag === 'radio' && choice[way], `${one}, light: the keyboard is seen on a slider and on a choice, by its ${way}`);
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => document.activeElement?.textContent === 'left');
+  }
+
+  // A playback bar's speeds (moonglass-405): one open, and one folded into its button with the list open.
+  await page.keyboard.press('Alt+Shift+B');
+  await page.waitForSelector('.mg-backdrop-controls', { state: 'detached' });
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    document.querySelector('#controls').remove();
+    const cover = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'speeds' }));
+    cover.style.cssText = 'position:fixed;inset:0;z-index:60;padding:24px;background:var(--mg-panel-solid);color:var(--mg-text)';
+    let speed = 1;
+    const heard = new Set();
+    const model = { playing: () => false, play() {}, step() {}, speeds: [0.5, 1, 2, 4], speed: () => speed, setSpeed: (to) => ((speed = to), heard.forEach((one) => one())), listen: (one) => (heard.add(one), () => heard.delete(one)) };
+    const bar = (part, width) => jsx.jsx('div', { 'data-part': part, style: { width, marginBottom: '60px' }, children: jsx.jsx(kit.TransportBar, { model }) });
+    preact.render(jsx.jsxs('div', { children: [bar('open', '600px'), bar('folded', '150px')] }), cover);
+  });
+  await page.waitForSelector('#speeds [data-part="folded"] .mg-transport:is([data-transport="one"], [data-transport="bare"])');
+  const openList = async () => {
+    await page.locator('#speeds [data-part="folded"] .mg-speed-now').click();
+    await page.waitForSelector('#speeds .mg-speed-popup [aria-checked="true"]');
+    await page.evaluate(() => document.activeElement?.blur());
+  };
+  const restSpeeds = () => page.evaluate(async () => {
+    await Promise.all(document.querySelector('#speeds').getAnimations({ subtree: true }).map((one) => one.finished.catch(() => {})));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  const sizes = () => page.locator('#speeds :is(.mg-transport, .mg-speeds, .mg-speeds button, .mg-speed-now)').evaluateAll((all) =>
+    all.map((one) => `${one.getBoundingClientRect().width.toFixed(2)}x${one.getBoundingClientRect().height.toFixed(2)}`).join(' '));
+  await openList();
+  const LISTS = { open: '#speeds [data-part="open"] .mg-speeds', list: '#speeds .mg-speed-popup .mg-speeds' };
+  await tier('full');
+  for (const look of ['grid-iron', 'rose-pine', 'tokyo-midnight', 'system', 'neutral', 'calm', 'moon']) {
+    await dress({ theme: look, light: false });
+    await restSpeeds();
+    const darkSizes = await sizes();
+    await dress({ theme: look, light: true });
+    await restSpeeds();
+    said((await sizes()) === darkSizes, `${look}, light: the bar and each speed are as wide and as tall as in the dark`);
+    for (const [name, list] of Object.entries(LISTS)) {
+      const boxes = await page.locator(`${list} button`).evaluateAll((all) => all.map((one) => ({ ...one.getBoundingClientRect().toJSON(), chosen: one.getAttribute('aria-checked') === 'true' })));
+      let ink = Infinity;
+      let edge = Infinity;
+      for (const box of boxes) {
+        const inside = [];
+        for (let y = Math.ceil(box.y) + 2; y < box.y + box.height - 3; y++) for (let x = Math.ceil(box.x) + 4; x < box.x + box.width - 4; x++) inside.push([x, y]);
+        const middle = box.x + box.width / 2;
+        const [ground, above, top, ...words] = await colours([[box.x + 3, box.y + box.height / 2], [middle, Math.round(box.y) - 1], [middle, Math.round(box.y)], ...inside]);
+        ink = Math.min(ink, Math.max(...words.map((one) => against(one, ground))));
+        if (box.chosen) edge = Math.min(against(top, above), against(top, ground));
+      }
+      said(ink >= 4.5 && edge >= 3, `${look}, light, ${name}: every speed can be read (${ink.toFixed(1)} to 1) and the edge of the chosen one is seen (${edge.toFixed(1)})`);
+    }
+  }
+
+  // In the dark, as the lane was at c562bbb3: the row's ground, the chosen one's ground and shadow, another's, and the inks.
+  const speedsDrawn = () => page.evaluate((lists) => Object.values(lists).map((list) => {
+    const of = (selector) => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return [style.backgroundColor, style.boxShadow, style.color];
+    };
+    return [of(list)[0], of(`${list} [aria-checked="true"]`), of(`${list} [aria-checked="false"]`)];
+  }), LISTS);
+  const speedsWere = ({ accent, ink, faint, raised, mark = `${accent} 0px -2px 0px 0px inset` }) => {
+    const one = ['rgba(0, 0, 0, 0.25)', [`${raised}`, mark, ink], ['rgba(0, 0, 0, 0)', 'none', faint]];
+    return [one, one];
+  };
+  const ironSpeeds = speedsWere({ accent: 'rgb(220, 123, 50)', ink: 'rgb(233, 233, 233)', faint: 'rgb(111, 111, 111)', raised: 'rgb(27, 27, 27)' });
+  const moonSpeeds = { ...moon, faint: 'rgb(90, 100, 136)' };
+  const SPEEDS_WERE = {
+    'grid-iron full': ironSpeeds,
+    'grid-iron reduced': ironSpeeds,
+    'grid-iron flat': ironSpeeds,
+    'moon full': speedsWere({ ...moonSpeeds, mark: `${lit} 0.45) 0px 0px 0px 1px, ${lit} 0.35) 0px 0px 18px 0px` }),
+    'moon reduced': speedsWere(moonSpeeds),
+    'moon flat': speedsWere(moonSpeeds),
+  };
+  for (const look of ['grid-iron', 'moon']) {
+    for (const one of ['full', 'reduced', 'flat']) {
+      await dress({ theme: look, light: false, tier: one });
+      await restSpeeds();
+      const now = JSON.stringify(await speedsDrawn());
+      const same = now === JSON.stringify(SPEEDS_WERE[`${look} ${one}`]);
+      said(same, `${look} ${one}, dark: the speeds are drawn as they were${same ? '' : ` (${now})`}`);
+    }
+  }
+
+  // The keyboard on the chosen speed and on another, in the bar and in the list.
+  await dress({ theme: 'grid-iron', light: true });
+  await page.locator('#speeds [data-part="folded"] .mg-speed-now').click();
+  await page.waitForSelector('#speeds .mg-speed-popup', { state: 'detached' });
+  const focused = () => page.evaluate(() => {
+    const at = document.activeElement;
+    const style = getComputedStyle(at);
+    return { words: at.textContent, chosen: at.getAttribute('aria-checked') === 'true', shadow: style.boxShadow, ring: style.outlineStyle !== 'none' && !/, 0\)$|transparent/.test(style.outlineColor) };
+  });
+  const atRest = (list) => page.locator(`${list} [aria-checked="true"]`).evaluate((one) => getComputedStyle(one).boxShadow);
+  const hasEdge = (shadow) => /0px 0px 0px 1px inset/.test(shadow);
+  for (const one of ['full', 'flat']) {
+    await tier(one);
+    await restSpeeds();
+    const rested = await atRest(LISTS.open);
+    await page.locator(`${LISTS.open} [aria-checked="true"]`).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await restSpeeds();
+    const chosen = await focused();
+    await page.keyboard.press('Tab');
+    await restSpeeds();
+    const other = await focused();
+    await page.locator('#speeds [data-part="folded"] .mg-speed-now').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#speeds .mg-speed-popup [aria-checked="true"]:focus');
+    await restSpeeds();
+    const listed = await focused();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#speeds .mg-speed-popup', { state: 'detached' });
+    const seen = (at) => (one === 'full' ? at.shadow !== 'none' && (!at.chosen || at.shadow !== rested) : at.ring);
+    said(chosen.chosen && !other.chosen && listed.chosen && [chosen, other, listed].every(seen), `${one}, light: the keyboard is seen on the chosen speed, on another and in the list, by its ${one === 'full' ? 'glow' : 'ring'}`);
+    said(hasEdge(rested) && hasEdge(chosen.shadow) && hasEdge(listed.shadow), `${one}, light: the chosen speed keeps its edge with the keyboard`);
   }
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
