@@ -13,6 +13,7 @@ import type { AcquireAsk } from './acquire.ts';
 import { lineOf } from './rungs.ts';
 import type { Rung } from './rungs.ts';
 import type { Device } from './types.ts';
+import { keepWhole } from './wholecanvas.ts';
 
 /** What an app builds on a device: drawn in a frame, given the canvas's size in pixels; taken down with the device. */
 export interface Engine {
@@ -71,6 +72,8 @@ export function gpuSurface(view: GpuView, handle?: (made: GpuHandle | null) => v
         const got = await acquire(canvas, view.ask);
         if (gone) return got.dispose();
         device = got;
+        // Set or taken away each time: a lost device may come back on another rung.
+        keepWhole(canvas, got.rung === 'webgl2');
         engine = await view.build(got);
         if (gone) return;
         badge.dataset.rung = got.rung;

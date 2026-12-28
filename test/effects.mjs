@@ -16,6 +16,7 @@
 import { framesAsked, launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 import { EXPECTATIONS } from '../examples/effects/expect.ts';
 import { ownPage } from './ownpage.mjs';
+import { wholeUnderBar } from './underbar.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -68,6 +69,9 @@ for (const run of RUNS) {
     await page.waitForTimeout(500);
     const still = await framesAsked(page, 1200);
     said(still.asked === 0, `${run.title}: with the line paused and nothing changed, no frame is asked for (${still.asked} in 1.2 s)`);
+    // Under an app's own solid bar (moonglass-398), the rest of the surface at rest is whole. In the browser launched
+    // with no flag alone: the WebGPU flags hide what was left undrawn.
+    if (run.rung === 'webgl2' && !run.webgpu) await wholeUnderBar(page, said, run.title, page.locator('.mg-gpu-canvas'));
     const before = (await info(page)).draws;
     await page.keyboard.press('p');
     const running = await framesAsked(page, 1000);

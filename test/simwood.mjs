@@ -10,6 +10,7 @@
 import { baselines } from '../src/check/baseline.mjs';
 import { framesAsked, launch, reporter, unreachable } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { wholeUnderBar } from './underbar.mjs';
 
 const address = await ownPage();
 const browser = await launch();
@@ -135,6 +136,7 @@ try {
   const settled = await framesAsked(deep.page, 1500);
   const quiet = await framesAsked(deep.page, 600);
   said(deepBegun.kind === 'mounted' && deepBegun.canvas > 300 && /in three dimensions at step 10\./.test(deepBegun.label) && quiet.asked === 0, `with ?stage=3d the run is a three scene ${Math.round(deepBegun.canvas)} px wide, drawn as it steps, and asks for no frame once still (${settled.asked} while it settled, then ${quiet.asked})`);
+  await wholeUnderBar(deep.page, said, '3D wood', deep.page.locator(`${surface} canvas.mg-three-canvas`));
   said(deep.errors.length === 0, `the three page threw nothing (${deep.errors.join(' | ') || 'none'})`);
   await deep.page.close();
 } catch (error) {

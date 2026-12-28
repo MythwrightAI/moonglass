@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.419.0 (2026-12-28)
+
+- A solid bar an app lays over a 3D model, a simulation in three dimensions or a drawing made on the graphics card, a
+  message box at the foot of a phone say, no longer leaves a strip of that picture missing elsewhere on it. Apps have
+  nothing to change. One that draws its own canvas with `acquire` can ask for the same with `keepWhole`, from `src/gpu`.
+- This was seen, and is mended, with software drawing only, in a browser without a graphics card. Nobody has looked on
+  a phone or a machine with one.
+
 ## 0.417.0 (2026-12-28)
 
 - A solid bar right across the foot of the window no longer takes a strip of the moving picture behind a page away at

@@ -20,6 +20,7 @@ import type { AcquireAsk } from '../gpu/acquire.ts';
 import type { Rung } from '../gpu/rungs.ts';
 import { RUNGS } from '../gpu/rungs.ts';
 import type { Device } from '../gpu/types.ts';
+import { keepWhole } from '../gpu/wholecanvas.ts';
 import type { BackdropScene, SceneEngine, SceneSize, SceneStats } from './scene.ts';
 import type { HudState } from './hud.ts';
 import { mountHud } from './hud.ts';
@@ -248,11 +249,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
         reason = had.reason;
         rungSaid = had.rung;
         canvas.dataset.rung = had.rung;
-        // Where Chromium draws WebGL2 without a graphics card, it leaves undrawn what lies under anything opaque,
-        // mirrored top to bottom: a strip at the head for a bar at the foot (moonglass-396), a patch for a box that
-        // scrolls (moonglass-390) or a GPU picture (moonglass-268). A canvas that is not quite upright has nothing
-        // left out. This lean moves no pixel: a millionth of the width, under a hundredth of a pixel on any screen.
-        if (had.rung === 'webgl2') canvas.style.transform = 'matrix(1, 0.000001, 0, 1, 0, 0)';
+        keepWhole(canvas, had.rung === 'webgl2');
         fit();
         ask.report?.(had, had.reason);
         void had.lost.then(async (lost) => {

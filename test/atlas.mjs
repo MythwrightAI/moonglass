@@ -13,6 +13,7 @@ import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 import { readPng } from '../src/check/png.mjs';
 import { ownPage } from './ownpage.mjs';
+import { wholeUnderBar } from './underbar.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -202,6 +203,22 @@ try {
   await page.keyboard.press('Escape');
   await frame();
   said(!first.startsWith('Drag') && first.endsWith('station') && (await status()).startsWith('Drag'), `the arrows choose a thing by where it is seen (${first}); Esc lets go`);
+  // A dot still finds its thing: pressed just over the title that stands furthest from the other titles.
+  const dot = await page.evaluate((view) => {
+    const titles = [...document.querySelectorAll(`${view} .mg-three-label`)].map((one) => ({ said: one.textContent, box: one.getBoundingClientRect() }));
+    const apart = (one) => Math.min(...titles.filter((other) => other !== one).map((other) => Math.hypot(one.box.x - other.box.x, one.box.y - other.box.y)));
+    const one = titles.sort((a, b) => apart(b) - apart(a))[0];
+    return { said: one.said, x: one.box.x + one.box.width / 2, y: one.box.y - 4 };
+  }, view);
+  await page.mouse.click(dot.x, dot.y);
+  await frame();
+  const pointed = await status();
+  said(pointed.startsWith(dot.said), `a press on a dot in 3D finds its thing (${dot.said}: ${pointed})`);
+  await page.keyboard.press('Escape');
+  await frame();
+  // Whole under an app's solid bar (moonglass-398), once the toast said above has gone. It was before the lean too.
+  await page.waitForSelector('.mg-toasts .mg-toast-text', { state: 'detached', timeout: 20000 });
+  await wholeUnderBar(page, said, '3D graph', page.locator(`${view} .mg-three-canvas`));
   await page.locator(`${view} [role="radio"]`, { hasText: '2D' }).click();
   await page.waitForFunction((view) => !document.querySelector(`${view} .mg-graph-canvas`).hidden && !document.querySelector(`${view} .mg-three-canvas`), view, { timeout: 5000 }).catch(() => {});
   const back = await page.evaluate((view) => ({ flat: !document.querySelector(`${view} .mg-graph-canvas`).hidden, gone: !document.querySelector(`${view} .mg-three-canvas`) }), view);
