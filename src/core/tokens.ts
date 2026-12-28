@@ -84,6 +84,8 @@ export interface ChoiceToken extends Said {
 
 export type Token = NumberToken | TextToken | ListToken | ChoiceToken;
 
+export const OUTLINE_REFUSAL_MS = 5000;
+
 const TEXT_MOST = 200;
 const LIST_MOST = 100;
 
@@ -217,6 +219,7 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'board-card-inline', kind: 'px', says: "The room either side of a board card's face, at the look's usual density", init: 9, least: 0, most: 32, css: '--mg-board-card-inline' },
   { id: 'board-card-lines', kind: 'px', says: "The room between the lines of a board card's face", init: 4, least: 0, most: 24, css: '--mg-board-card-lines' },
   // An outline's head and lines measured (gap 43): its head's title and tools, a line's height, a lesser line's, the search's keys.
+  { id: 'outline-refusal-ms', kind: 'ms', says: 'How long an outline keeps a refusal once the pointer is off it and its tree, or 0 to keep it until the next press or key in the tree', init: OUTLINE_REFUSAL_MS, least: 0, most: 60000, css: '--mg-outline-refusal-ms' },
   { id: 'outline-title-size', kind: 'px', says: "A side panel's head's title's size, at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-outline-title-size' },
   { id: 'outline-title-weight', kind: 'number', says: "A side panel's head's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-outline-title-weight' },
   // A boxed panel's title (gap 89): where it is a place's crumbs, as a repository's tree is headed.

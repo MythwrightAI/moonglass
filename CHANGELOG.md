@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.423.0 (2026-12-28)
+
+- A menu inside a menu now opens when you rest the pointer on its line, also where the line was already lit because the
+  menu was opened by the keys.
+- The sentence over a tree of pages that says why a move or a change was refused no longer stays for ever. It goes at
+  your next press or key in the tree, or five seconds after the pointer is off it and the tree. It stays while you point
+  there, so that no line moves away under the pointer, and after a drag you see it.
+- An app may change the five seconds with `outline-refusal-ms` (0 keeps the sentence until the next press or key), or
+  leave the sentence out with `show={{ refusal: false }}` where its `onRefused` says it its own way. Apps have nothing
+  to do.
+
 ## 0.422.0 (2026-12-28)
 
 - What stands over a message box no longer moves as you delete in it: a conversation, a log or a page stays still for a

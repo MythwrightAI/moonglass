@@ -63,6 +63,28 @@ try {
   const back = await page.evaluate(() => ({ menus: document.querySelectorAll('.mg-menu').length, focused: document.activeElement?.textContent }));
   said(back.menus === 0 && /Orders/.test(back.focused ?? '') && keysKept === null, `Esc closes it and gives the keyboard back to the tab; a letter typed in it reached no key of the app (${back.focused?.trim()})`);
 
+  // The first line already has the keyboard when the pointer comes to rest on it.
+  await page.evaluate(() => {
+    const { menus } = window.moonglassDemo.app;
+    menus.add({ id: 'destinations', title: 'Orders', items: () => [
+      { id: 'move', label: 'Move to', items: [{ id: 'side', label: 'Side panel' }, { id: 'main', label: 'Main panel' }] },
+      { id: 'close', label: 'Close Orders' },
+    ] });
+    menus.show('destinations', { x: 300, y: 120 }, null, true);
+  });
+  await page.locator('.mg-menu[data-level="0"] [data-current] .mg-menu-label:text-is("Move to")').hover();
+  const child = page.locator('.mg-menu[data-level="1"]');
+  const hovered = await child.waitFor({ timeout: 1500 }).then(() => true, () => false);
+  said(hovered, 'resting on the first line lit by the keyboard opens its submenu');
+  if (hovered) {
+    await page.keyboard.press('ArrowDown');
+    said((await menu())[1]?.current === 'Side panel', '↓ enters the first line of the hovered submenu');
+    await page.keyboard.press('Escape');
+    await child.waitFor({ state: 'detached' });
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('.mg-menu').first().waitFor({ state: 'detached' });
+
   // Shift+F10 on the tab: below it, its first item chosen; Enter runs it.
   await tab.focus();
   await page.keyboard.press('Shift+F10');

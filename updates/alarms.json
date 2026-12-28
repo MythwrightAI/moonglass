@@ -218,6 +218,7 @@
     "src/preact/outline#OutlineProps.empty": "as before",
     "src/preact/outline#OutlineProps.foldMotion": "as before",
     "src/preact/outline#OutlineProps.onChosen": "as before",
+    "src/preact/outline#OutlineProps.refusal": "as before",
     "src/preact/outline#OutlineProps.several": "as before",
     "src/preact/outline#OutlineProps.underOf": "as before",
     "src/preact/pillbox#PillBoxProps.onTyped": "as before",

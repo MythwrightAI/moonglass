@@ -181,7 +181,11 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
     if (active >= 0 && now(active) !== active) setActive(now(active));
     if (sub && now(sub.index) !== sub.index) setSub(now(sub.index) < 0 ? null : { ...sub, index: now(sub.index) });
   });
-  useEffect(() => () => void (opening.current && clearTimeout(opening.current)), []);
+  const cancelOpening = () => {
+    if (opening.current !== null) clearTimeout(opening.current);
+    opening.current = null;
+  };
+  useEffect(() => cancelOpening, []);
   // Opened by the keys before what it holds had come: they are on its first line as it comes.
   const none = useRef(!items.length);
   useLayoutEffect(() => {
@@ -197,6 +201,7 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
   const choose = (index: number, byKeys: boolean) => {
     const item = items[index];
     if (!item || item.kind === 'separator' || item.kind === 'heading' || item.disabled) return;
+    cancelOpening();
     if (item.items) return setSub({ index, byKeys });
     close(true);
     if (item.run) item.run();
@@ -204,6 +209,7 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (sub) return;
+    cancelOpening();
     // Every key is the menu's while it has the keyboard: none reaches the app's keymaps.
     event.stopPropagation();
     // In the head's boxes the keys are the box's, but Esc, and Tab out of the last, which goes down into the lines.
@@ -273,7 +279,8 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
     const row = (event.target as Element).closest<HTMLElement>('[data-index]');
     if (!row) return;
     const index = Number(row.dataset.index);
-    if (index === active) return;
+    const item = items[index] as { items?: unknown };
+    if (index === active && (!item.items || sub?.index === index || opening.current !== null)) return;
     // On its way to the submenu open, crossing other items leaves it open.
     const open = sub ? list.current?.parentElement?.querySelector<HTMLElement>(`.mg-menu[data-level="${level + 1}"]`) : null;
     if (open && was) {
@@ -282,9 +289,11 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
     }
     if (!choosable(items[index])) return;
     setActive(index);
-    if (opening.current) clearTimeout(opening.current);
-    const item = items[index] as { items?: unknown };
-    if (item.items) opening.current = setTimeout(() => setSub({ index, byKeys: false }), OPEN_AFTER_MS);
+    cancelOpening();
+    if (item.items) opening.current = setTimeout(() => {
+      opening.current = null;
+      setSub({ index, byKeys: false });
+    }, OPEN_AFTER_MS);
     else if (sub) setSub(null);
   };
   const subItem = sub ? (items[sub.index] as { items?: readonly MenuItem[]; label?: string } | undefined) : undefined;

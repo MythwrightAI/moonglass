@@ -40,6 +40,7 @@ import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHoldin
 import type { Choice, ChoiceCalled, OutlineChoiceKeys } from '../core/outlinechoice.ts';
 import { altMoveSeveral, carriedFrom, carriedSaid, chooseAll, chooseClick, chooseStretch, chooseToggle, contextOfChoice, drawnAsSeveral, dropPlaceSeveral, followed, keptChoice, letsGo, lineBeside, NO_CHOICE, OUTLINE_CHOICE_BINDINGS, outlineChoiceAction, outlineChoiceKeys, pinnedChoice, shownChoice } from '../core/outlinechoice.ts';
 import { pictureOf, tileDrop, tileStep } from '../core/outlinetiles.ts';
+import { OUTLINE_REFUSAL_MS } from '../core/tokens.ts';
 import { everywhereWords, foundIn, linesOf, nothingSaid } from '../core/tree.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -137,8 +138,12 @@ export interface OutlineProps {
   expanded?: readonly string[];
   /** Told the branches open after each change, whoever keeps them. */
   onExpanded?: (ids: string[]) => void;
-  /** What is drawn above the tree: Expand all and Collapse all (`tools`), Pinned and Recents. Each shown by default. */
-  show?: { tools?: boolean; pinned?: boolean; recents?: boolean };
+  /**
+   * What is drawn above the tree: Expand all and Collapse all (`tools`), Pinned, Recents and the sentence a move or a
+   * change was refused with (`refusal`; false where `onRefused` shows a notice). Each shown by default. The sentence goes
+   * at the next press or key in the tree, or once the pointer has been off it and the tree for `outline-refusal-ms`.
+   */
+  show?: { tools?: boolean; pinned?: boolean; recents?: boolean; refusal?: boolean };
   /**
    * The current thing (`aria-current`, a dot on a folded branch holding it, and where the keyboard lands while nothing
    * else has had it); else the first whose state is `now`.
@@ -283,8 +288,32 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const [filter, setFilter] = useState('');
   const [kept, setKept] = useState<readonly string[]>([]);
   const [drag, setDrag] = useState<{ id: string; ids: readonly string[]; drop: { line: string; where: 'before' | 'inside' | 'after' } | null; x: number; y: number } | null>(null);
-  const [said, setSaid] = useState('');
   const box = useRef<HTMLUListElement>(null);
+  // The sentence a move or a change was refused with. It has a room over the tree, so the lines move up as it goes: its
+  // time runs only while the pointer is on neither it nor the tree. A finger lifted leaves them, as a mouse moved off does.
+  const [said, setSaid] = useState<{ why: string } | null>(null);
+  const [pointed, setPointed] = useState(false);
+  const pointedAt = useRef({ tree: false, said: false });
+  const point = (part: 'tree' | 'said', on: boolean) => {
+    pointedAt.current[part] = on;
+    setPointed(pointedAt.current.tree || pointedAt.current.said);
+  };
+  const clearRefusal = () => {
+    setSaid(null);
+    // A sentence taken away under the pointer is not heard to be left.
+    point('said', false);
+  };
+  const refused = (why: string) => {
+    if (show.refusal !== false) setSaid({ why });
+    onRefused?.(why);
+  };
+  useEffect(() => {
+    if (!said || pointed) return;
+    const ms = parseFloat(getComputedStyle(box.current!).getPropertyValue('--mg-outline-refusal-ms'));
+    if (ms === 0) return;
+    const timer = setTimeout(clearRefusal, Number.isFinite(ms) ? ms : OUTLINE_REFUSAL_MS);
+    return () => clearTimeout(timer);
+  }, [said, pointed]);
   const uid = useId();
   const moving = useRef(false);
   const recent = (given ?? kept).filter((id) => nodeOf(nodes, id));
@@ -381,12 +410,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const moveSeveral = async (ids: readonly string[], place: Place | null, keep: string) => {
     if (!place || !source.moveSeveral || (place.parent && nodeOf(nodes, place.parent)?.placeholder)) return;
     const answer = await ask(() => source.moveSeveral!(ids, place.parent, place.index));
-    if (!answer.ok) {
-      setSaid(answer.why!);
-      onRefused?.(answer.why!);
-      return;
-    }
-    setSaid('');
+    if (!answer.ok) return refused(answer.why!);
+    clearRefusal();
     if (place.parent) setOpen((was) => new Set([...was, place.parent!]));
     go(keep);
   };
@@ -394,12 +419,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     // A line in place of children is nothing to move, nor a place to move to.
     if (!place || !source.move || nodeOf(nodes, id)?.placeholder || (place.parent && nodeOf(nodes, place.parent)?.placeholder)) return;
     const answer = await ask(() => source.move!(id, place.parent, place.index));
-    if (!answer.ok) {
-      setSaid(answer.why!);
-      onRefused?.(answer.why!);
-      return;
-    }
-    setSaid('');
+    if (!answer.ok) return refused(answer.why!);
+    clearRefusal();
     if (place.parent) setOpen((was) => new Set([...was, place.parent!]));
     go(id);
   };
@@ -407,10 +428,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (!source.set) return;
     const now = node.values?.[column.id];
     const answer = await ask(() => source.set!(node.id, column.id, column.kind === 'toggle' ? !now : nextMark(column, now)));
-    if (!answer.ok) {
-      setSaid(answer.why!);
-      onRefused?.(answer.why!);
-    }
+    if (!answer.ok) refused(answer.why!);
   };
 
   // The choice's commands, by the keys here or the app's palette: whether each did anything, so a press that does nothing
@@ -600,8 +618,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     setDrag({ id: from.id, ids, drop, x: event.clientX, y: event.clientY });
   };
+  // Pointer capture sends the drop's click to the tree, even where the move has already been refused.
+  const dropped = useRef(false);
   const onPointerUp = (event: PointerEvent) => {
     const was = drag;
+    dropped.current = !!was;
     pressed.current = null;
     setDrag(null);
     if (!was) return;
@@ -718,9 +739,9 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       )}
       {show.pinned !== false && section('Pinned', pinned.filter((id) => nodeOf(nodes, id)), pinnedOthers)}
       {show.recents !== false && section('Recents', recent)}
-      {said && (
-        <p class="mg-outline-said" role="alert">
-          {said}
+      {show.refusal !== false && said && (
+        <p class="mg-outline-said" role="alert" onPointerEnter={() => point('said', true)} onPointerLeave={() => point('said', false)}>
+          {said.why}
         </p>
       )}
       <ul
@@ -730,6 +751,16 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
         aria-label={label}
         aria-multiselectable={choosing || undefined}
         ref={box}
+        onPointerEnter={() => point('tree', true)}
+        onPointerLeave={() => point('tree', false)}
+        onPointerDownCapture={() => (dropped.current = false)}
+        // A click and not the press down: the lines move up only once the press has found its line.
+        onClickCapture={(event) => {
+          if (!dropped.current || !event.detail) clearRefusal();
+          dropped.current = false;
+        }}
+        // A modifier alone is half of a press or a chord: cleared by it, the lines would move before the press landed.
+        onKeyDownCapture={(event) => /^(Shift|Control|Alt|Meta)$/.test(event.key) || clearRefusal()}
         onKeyDown={onKeyDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

@@ -415,6 +415,7 @@ function PagesView() {
   return (
     <Outline
       source={pages}
+      show={{ refusal: !asked.has('toastOnly') }}
       label="Pages"
       fold="chevron"
       pinned={pinned}

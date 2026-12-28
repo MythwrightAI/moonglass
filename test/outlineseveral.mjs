@@ -221,6 +221,24 @@ try {
   const refused = await page.evaluate(() => [...document.querySelectorAll('.mg-toast-text')].map((one) => one.textContent).find((one) => one.startsWith('The Archive')) ?? null);
   said(refused !== null && (await marks()).order.join(',') === shape, `a move of several the source refuses is said (${refused}), and nothing moves`);
 
+  // The sentence over the tree goes at the next key or press, with several lines chosen too.
+  const sentence = page.locator(`${panel} .mg-outline-said`);
+  await page.keyboard.press('Shift+ArrowUp');
+  said(!(await sentence.isVisible()), 'a key that chooses more lines clears the refusal');
+  await page.keyboard.press('Escape');
+  await line('what-is-a-gpu').click();
+  await line('first-shader').click({ modifiers: ['Control'] });
+  await page.mouse.move(fromAgain.x + 40, fromAgain.y + fromAgain.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(archive.x + 60, archive.y + archive.height / 2, { steps: 8 });
+  await page.waitForFunction((panel) => document.querySelector(`${panel} .mg-outline-line[data-line="archive"]`)?.dataset.drop === 'inside', panel, { timeout: 3000 }).catch(() => {});
+  await page.mouse.up();
+  await sentence.waitFor({ timeout: 3000 });
+  await line('threads').click({ modifiers: ['Control'] });
+  const after3 = (await marks()).chosen;
+  said(!(await sentence.isVisible()) && after3.split(' ').includes('threads'), `a Ctrl press clears it and chooses the line pressed (${after3})`);
+  await page.keyboard.press('Escape');
+
   // Enter opens the one with the keyboard, whatever is chosen.
   await line('first-shader').focus();
   await page.keyboard.press('Enter');

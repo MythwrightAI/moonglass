@@ -7,7 +7,7 @@
 //   node test/outline.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -80,6 +80,53 @@ try {
   await page.waitForTimeout(300);
   said(/^The Handbook stays first/.test((await toast()) ?? '') && (await lines())[0] === 'Handbook', `a move the source refuses is said (${await toast()})`);
 
+  // The sentence has a room of its own over the tree, so as it goes the lines move up: it stays while pointed at.
+  const refusal = page.locator('.mg-outline-said');
+  const shows = () => refusal.isVisible();
+  const gone = (ms) => refusal.waitFor({ state: 'hidden', timeout: ms }).then(() => true, () => false);
+  const tune = (ms) => page.evaluate((ms) => window.moonglassDemo.app.tokens.apply({ 'outline-refusal-ms': ms }), ms);
+  const refuse = async () => {
+    await page.keyboard.press('Alt+ArrowUp');
+    await refusal.waitFor({ timeout: 3000 });
+  };
+  await refusal.waitFor();
+  await tune(500);
+  await refuse();
+  said(!(await gone(900)), 'with the pointer at rest on a line, the refusal is still there after its time');
+  const withIt = (await line('Stations').boundingBox()).y;
+  await page.mouse.move(2, 2);
+  said(await gone(2000), 'the pointer taken away, the refusal goes after its time');
+  const without = (await line('Stations').boundingBox()).y;
+  said(withIt > without, `the sentence had a room over the tree: the lines move up as it goes (${Math.round(withIt)}, then ${Math.round(without)})`);
+  await refuse();
+  await refusal.hover({ timeout: 3000 }).catch(() => {});
+  said(!(await gone(900)), 'with the pointer on the sentence, it is still there after its time');
+  await page.mouse.move(2, 2);
+  said(await gone(2000), 'taken off the sentence, it goes');
+
+  // The default by its number: a reset would put the demo's other tokens back too, and change the picture below.
+  await tune(5000);
+  await refuse();
+  const early = await gone(3500);
+  said(!early && (await gone(3000)), 'with no time set, a refusal left alone goes after about five seconds');
+  await refuse();
+  await line('Stations').click();
+  said(!(await shows()), 'the next press in the tree clears the refusal');
+  await page.mouse.move(2, 2);
+  await refuse();
+  await page.keyboard.down('Control');
+  const held = await shows();
+  await page.keyboard.up('Control');
+  said(held, 'Ctrl, Shift or Alt alone, held for a press or a chord, is not that key');
+  await page.keyboard.press('ArrowDown');
+  said(!(await shows()), 'a navigation key clears the refusal');
+  await line('Stations').focus();
+
+  // Zero keeps it. It also keeps the sentence in the picture below however long the capture takes.
+  await tune(0);
+  await refuse();
+  said(!(await gone(900)), 'set to 0, the refusal is kept with the pointer away');
+
   // A page dragged into another, a line showing where it lands.
   const from = await line('Changes this week').boundingBox();
   const into = await line('Suppliers').boundingBox();
@@ -131,6 +178,54 @@ try {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const carried = await page.locator('.mg-outline-ghost').count();
   said(carried === 0, `a line let go of outside the tree is not carried (${carried || 'none'})`);
+
+  // The browser sends a click to the tree after it releases pointer capture. It belongs to the drop.
+  await page.goto(`${address}/?still&tier=full`);
+  await waitForBadge(page, '.line-badge');
+  await page.keyboard.press('Alt+s');
+  await line('Handbook').waitFor();
+  await viewOpened(page);
+  const refusedDrag = async () => {
+    const book = await line('Handbook').boundingBox();
+    const stations = await line('Stations').boundingBox();
+    await page.mouse.move(book.x + 40, book.y + book.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(stations.x + 60, stations.y + stations.height / 2, { steps: 8 });
+    await page.locator('.mg-outline-line[data-drop="inside"]:has-text("Stations")').waitFor({ timeout: 3000 });
+    await page.mouse.up();
+    await page.locator('.mg-toast-text:has-text("The Handbook stays first")').first().waitFor({ timeout: 3000 });
+  };
+  await tune(500);
+  await refusedDrag();
+  const stayed = !(await gone(900));
+  said(stayed && (await shows()) && (await refusal.innerText()).startsWith('The Handbook stays first') && (await lines())[0] === 'Handbook', 'a refused drag ends with the pointer on the tree: its sentence stays past its time');
+  await line('Stations').click();
+  said(!(await shows()), 'the next press clears the drag refusal');
+
+  await page.goto(`${address}/?still&tier=full&toastOnly`);
+  await waitForBadge(page, '.line-badge');
+  await page.keyboard.press('Alt+s');
+  await line('Stations').click();
+  await page.keyboard.press('Alt+ArrowUp');
+  await page.locator('.mg-toast-text:has-text("The Handbook stays first")').waitFor({ timeout: 3000 });
+  said(!(await shows()), 'an app can show just its own notice for a refusal');
+
+  // A finger lifted is a pointer gone: a tap leaves nothing that would hold the sentence.
+  const touch = await browser.newPage({ viewport: { width: 1440, height: 860 }, hasTouch: true });
+  touch.on('pageerror', (error) => errors.push(error.message));
+  await touch.goto(`${address}/?still&tier=full`);
+  await waitForBadge(touch, '.line-badge');
+  await touch.keyboard.press('Alt+s');
+  const tapped = touch.locator('.mg-outline-line:has(.mg-outline-name:text-is("Stations"))');
+  await tapped.waitFor();
+  await viewOpened(touch);
+  await touch.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'outline-refusal-ms': 500 }));
+  await tapped.tap();
+  await touch.keyboard.press('Alt+ArrowUp');
+  const lifted = touch.locator('.mg-outline-said');
+  await lifted.waitFor({ timeout: 3000 });
+  said(await lifted.waitFor({ state: 'hidden', timeout: 2000 }).then(() => true, () => false), 'on a touch screen, a finger lifted counts as gone and the refusal goes');
+  await touch.close();
 
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } finally {
