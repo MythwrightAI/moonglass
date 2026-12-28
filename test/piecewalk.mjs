@@ -110,7 +110,9 @@ export async function walkPieces(page, said, frames) {
       const stands = word.bottom - top <= roomBottom - roomTop ? top : word.top - 2 * high;
       // Two rows over the words of a wrapped line may cut the blank over its first letters, half the line's leading.
       const blank = whole ? 0 : (high - word.height) / 2;
-      seen = inBox && line.top >= roomTop - blank - 1.5 && word.bottom <= roomBottom + 1.5 && (bottom - top <= roomBottom - roomTop
+      // A line too tall for its own box with what is over it has its beginning out of sight: it is known by its words.
+      const cut = !whole && line.bottom - begins > box.clientHeight;
+      seen = inBox && (cut ? word.top >= roomTop - 1.5 : line.top >= roomTop - blank - 1.5) && word.bottom <= roomBottom + 1.5 && (bottom - top <= roomBottom - roomTop
         ? top >= roomTop - 1.5 && bottom <= roomBottom + 1.5
         : Math.abs(stands - roomTop) <= 1.5);
     }
@@ -431,8 +433,9 @@ export async function walkPieces(page, said, frames) {
     const tall = [...el.querySelectorAll('[data-kind]:not([data-kind="same"])')].map((line) => line.getBoundingClientRect().height);
     return { top: el.scrollTop, word: word.top - inner, third: el.clientHeight / 3, half: el.clientHeight / 2, tall };
   });
-  said(!came && two.tall.length === 2 && two.tall.every((h) => h > two.half) && Math.abs(two.word - two.third) <= 2,
-    `one long line put for another keeps its word a third of the way down, the box at ${two.top}px (${came || JSON.stringify(two)})`);
+  // 10025px is what the box stood at before moonglass-400.
+  said(!came && two.tall.length === 2 && two.tall.every((h) => h > two.half) && Math.abs(two.word - two.third) <= 2 && Math.abs(two.top - 10025) <= 2,
+    `one long line put for another keeps its word a third of the way down, the box at ${two.top}px, 10025px before (${came || JSON.stringify(two)})`);
 
   // Lines that scroll sideways: where the row of the words is not drawn the box stands at its left edge.
   await fresh({ groups: [[gains(120, run(30, 40), { runs: 6, long: 'scroll', tall: '420px' })]], alone: true, layout: 'one', width: 360 });
