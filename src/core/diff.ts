@@ -140,11 +140,17 @@ function piecesOf(older: readonly string[], newer: readonly string[], by: Step[]
   return { removed, added };
 }
 
+/** The number a text's first line has: the one said, or 1 where it is not a whole number of 1 or more. */
+export const firstNumber = (said: number): number => (Number.isInteger(said) && said >= 1 ? said : 1);
+
 /**
  * Two texts' lines as a review shows them: each line kept, taken out or put in, with its numbers; where lines were
- * taken out and others put in their place, paired in turn, the words that changed in each marked.
+ * taken out and others put in their place, paired in turn, the words that changed in each marked. Where the texts are a
+ * piece of a file, `olderFrom` and `newerFrom` say the line each begins at.
  */
-export function diffLines(older: string, newer: string): DiffLine[] {
+export function diffLines(older: string, newer: string, olderFrom = 1, newerFrom = 1): DiffLine[] {
+  const fromA = firstNumber(olderFrom);
+  const fromB = firstNumber(newerFrom);
   const a = linesIn(older);
   const b = linesIn(newer);
   const by = steps(a, b);
@@ -154,7 +160,7 @@ export function diffLines(older: string, newer: string): DiffLine[] {
   let k = 0;
   while (k < by.length) {
     if (by[k] === '=') {
-      out.push({ kind: 'same', older: i + 1, newer: j + 1, pieces: [{ kind: 'same', text: a[i]! }] });
+      out.push({ kind: 'same', older: fromA + i, newer: fromB + j, pieces: [{ kind: 'same', text: a[i]! }] });
       i += 1;
       j += 1;
       k += 1;
@@ -171,8 +177,8 @@ export function diffLines(older: string, newer: string): DiffLine[] {
     const paired = Math.min(gone.length, come.length);
     const removed: DiffLine[] = [];
     const added: DiffLine[] = [];
-    for (let p = 0; p < gone.length; p += 1) removed.push({ kind: 'removed', older: gone[p]! + 1, newer: null, pieces: [{ kind: 'removed', text: a[gone[p]!]! }] });
-    for (let p = 0; p < come.length; p += 1) added.push({ kind: 'added', older: null, newer: come[p]! + 1, pieces: [{ kind: 'added', text: b[come[p]!]! }] });
+    for (let p = 0; p < gone.length; p += 1) removed.push({ kind: 'removed', older: fromA + gone[p]!, newer: null, pieces: [{ kind: 'removed', text: a[gone[p]!]! }] });
+    for (let p = 0; p < come.length; p += 1) added.push({ kind: 'added', older: null, newer: fromB + come[p]!, pieces: [{ kind: 'added', text: b[come[p]!]! }] });
     for (let p = 0; p < paired; p += 1) {
       const was = wordsOf(a[gone[p]!]!);
       const now = wordsOf(b[come[p]!]!);

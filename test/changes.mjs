@@ -2,7 +2,8 @@
 // column with each line's numbers and mark, the words that changed marked, kept runs folded and a fold opened; n and p
 // from change to change; side by side; the code coloured by language beside its numbers, drawn a row at a time, a
 // search with Enter between what it finds; edited in place, Tab indenting the lines chosen and undo taking it back. Its
-// shot `changes-views` is held to a baseline.
+// shot `changes-views` is held to a baseline. A piece of a file numbered from the line each side begins at
+// (moonglass-391), on a page of its own, in both layouts.
 //
 //   node test/changes.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -518,6 +519,133 @@ try {
     await page.locator('.mg-tip').getByText(name, { exact: true }).waitFor({ timeout: 3000 });
   }
   said(true, 'both tips show the whole name');
+
+  // A piece of a file (moonglass-391): each side numbered from the line it begins at. The words hold no digit, so a
+  // digit copied would be a number's.
+  await page.evaluate(() => {
+    document.querySelector('#wrapped').style.removeProperty('--mg-size');
+    delete document.documentElement.dataset.light;
+    document.documentElement.dataset.tier = 'full';
+    getSelection().removeAllRanges();
+  });
+  const platforms = [...'abcdefghijkl'].map((letter) => `platform ${letter} is clear`);
+  const piece = {
+    older: ['the depot opens', 'speed = slow', ...platforms, 'the depot shuts'].join('\n'),
+    newer: ['the depot opens', 'speed = quick', 'lamp = lit', ...platforms, 'the depot shuts'].join('\n'),
+  };
+  const showPiece = (props) => page.evaluate((props) => {
+    window.chosen ??= [];
+    window.compareLines({
+      ...props, onLine: (place) => window.chosen.push(`${place.side} ${place.line}`),
+      notes: [{ side: 'newer', line: props.noted, says: '1 comment', under: 'A word on the lamp' }],
+    });
+  }, { ...piece, ...props });
+  // Each drawn row's two numbers, older first, in either layout.
+  const numbers = () => room.evaluate((el) => [...el.querySelectorAll('.mg-diff-line, .mg-diff-pair')].map((row) =>
+    row.matches('.mg-diff-pair')
+      ? [...row.children].map((side) => side.querySelector('.mg-diff-num')?.textContent ?? '').join('/')
+      : [...row.querySelectorAll('.mg-diff-num')].map((num) => num.textContent).join('/')));
+  const cut = () => room.evaluate((el) => [...el.querySelectorAll('.mg-diff-num')].filter((num) => {
+    const words = [...num.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+    if (!words) return false;
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    const style = getComputedStyle(num);
+    const room = num.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return range.getBoundingClientRect().width > room + 0.5 || num.scrollWidth > num.clientWidth;
+  }).map((num) => num.textContent));
+  const expected = (layout, older, newer) => {
+    const rest = Array.from({ length: 13 }, (_, k) => `${older + 2 + k}/${newer + 3 + k}`);
+    const changed = layout === 'one' ? [`${older + 1}/`, `/${newer + 1}`, `/${newer + 2}`] : [`${older + 1}/${newer + 1}`, `/${newer + 2}`];
+    return [`${older}/${newer}`, ...changed, ...rest].join();
+  };
+
+  for (const [older, newer, widths] of [[40, 43, [900]], [998, 998, [900, 360]]])
+    for (const layout of ['one', 'side']) for (const width of widths) {
+      const where = `from ${older} and ${newer}, ${layout}, ${width}px`;
+      await showPiece({ key: where, layout, width, olderFrom: older, newerFrom: newer, noted: newer + 2, tall: '600px' });
+      await frames();
+      const folded = await numbers();
+      const narrow = await cut();
+      await page.locator('#wrapped .mg-diff-fold').click();
+      await frames();
+      const all = await numbers();
+      said(folded.length < all.length && all.join() === expected(layout, older, newer),
+        `${where}: the first, removed, added and last lines and a fold opened are numbered as in the file (${all.slice(0, 4).join(' ')} … ${all.at(-1)})`);
+      const wide = [...narrow, ...await cut()];
+      said(wide.length === 0, `${where}: every number fits its cell (${wide.join(', ') || 'none cut'})`);
+    }
+
+  for (const layout of ['one', 'side']) {
+    await showPiece({ key: `say ${layout}`, layout, width: 900, olderFrom: 40, newerFrom: 43, noted: 45, around: 30, tall: '600px' });
+    await frames();
+    const thread = await room.evaluate((el) => {
+      const under = el.querySelector('.mg-diff-under');
+      const marked = [...el.querySelectorAll('.mg-diff-note')].map((mark) => mark.parentElement);
+      const row = marked[0]?.closest('.mg-diff-row');
+      return {
+        marked: marked.map((num) => num.textContent).join(), label: under?.getAttribute('aria-label'),
+        under: !!row && !!under && Math.abs(under.getBoundingClientRect().top - row.getBoundingClientRect().bottom) < 1.5,
+      };
+    });
+    said(thread.marked === '45' && thread.label === 'Line 45' && thread.under, `${layout}: the mark and the thread stand at the line numbered 45 (${thread.marked}, ${thread.label})`);
+    await page.evaluate(() => { window.chosen = []; });
+    // The older text has a line 45 too; the marked one is the newer’s.
+    await page.locator('#wrapped .mg-diff-num.is-pressed-for:has(.mg-diff-note)').click();
+    await room.focus();
+    await room.press('Home');
+    for (let k = 0; k < (layout === 'one' ? 3 : 2); k++) await room.press('ArrowDown');
+    await frames();
+    const spoken = await page.locator('#wrapped .mg-list-voice').textContent();
+    await room.press('Enter');
+    await page.locator('#wrapped .mg-diff-num.is-pressed-for', { hasText: /^41$/ }).click();
+    const told = (await page.evaluate(() => window.chosen)).join();
+    said(told === 'newer 45,newer 45,older 41' && spoken.startsWith('Line 45'), `${layout}: a press and Enter tell 45, a removed line its older number (${told}), and it is said "${spoken}"`);
+    const copied = await room.evaluate((el) => {
+      // The thread's words are the app's own, not a line of either text.
+      getSelection().selectAllChildren(el);
+      const text = getSelection().toString();
+      getSelection().removeAllRanges();
+      return text;
+    });
+    said(copied.includes('lamp = lit') && !/\d/.test(copied), `${layout}: lines copied hold their words alone, no numbers`);
+    // Drawn again with the same texts and numbers, as an app does at any change of its own.
+    const again = { key: `again ${layout}`, layout, width: 900, olderFrom: 40, newerFrom: 43, noted: 45, around: 30, tall: '120px' };
+    await showPiece(again);
+    await frames();
+    await room.evaluate((el) => { el.scrollTop = 130; });
+    await frames();
+    await room.focus();
+    await room.press('ArrowDown');
+    await frames();
+    const state = () => room.evaluate((el) => `${el.scrollTop} ${el.querySelector('.is-line .mg-diff-num:not(:empty)')?.textContent}`);
+    const was = await state();
+    await showPiece({ ...again, head: 'Again' });
+    await frames();
+    const now = await state();
+    said(now === was && !was.startsWith('0 ') && !was.endsWith('undefined'), `${layout}: drawn again, the chosen line and the scroll place stay (${was}, then ${now})`);
+  }
+
+  // The piece in both layouts, one over the other, for whoever looks at the work.
+  await showPiece({ key: 'seen one', layout: 'one', width: 900, olderFrom: 40, newerFrom: 43, noted: 45, tall: '600px' });
+  await frames();
+  await page.evaluate(() => {
+    const copy = document.querySelector('#wrapped').cloneNode(true);
+    copy.id = 'piece-one';
+    copy.style.cssText += ';position:static;margin-bottom:16px';
+    const both = document.body.appendChild(document.createElement('div'));
+    both.id = 'piece';
+    both.style.cssText = 'position:fixed;left:0;top:0;width:924px;box-sizing:border-box;padding:12px;background:var(--mg-bg);z-index:10000';
+    both.append(copy);
+  });
+  await showPiece({ key: 'seen side', layout: 'side', width: 900, olderFrom: 40, newerFrom: 43, noted: 45, tall: '600px' });
+  await frames();
+  await page.evaluate(() => document.querySelector('#piece').append(document.querySelector('#wrapped')));
+  await page.evaluate(() => { document.querySelector('#wrapped').style.position = 'static'; });
+  await page.mouse.move(1400, 845);
+  await frames();
+  await page.locator('#piece').screenshot({ path: 'test/out/diff-piece.png' });
+  await page.evaluate(() => document.querySelector('#piece').remove());
 
   // After Esc, Tab goes on past the code (moonglass-375), on a page of its own with something before and after the box.
   await page.setViewportSize({ width: 1440, height: 860 });
