@@ -1437,6 +1437,12 @@ const source: BoardSource = {
 - `clearAtOnce`: the field empties the moment it is sent, once only while busy; `onSend` answering `false` or a
   sentence puts the words and files back, the sentence said under the field as an alert. `Outbox` keeps what is on
   its way for the app's list (`add` refuses words already on their way, `sent`, `refuse` hands the words back).
+- Writing on while a message is on its way: the field is not locked, and what is typed and attached then is kept
+  (moonglass-389, the rules in `core/sentwhile.ts`, for a reply's box too). Once taken, only what was sent leaves; the
+  keyboard comes back only where the box has it still or nothing does. `onTaken(left)` is told then: an app that puts
+  its composer away once a message is kept does so where `left` is false. Send is free as soon as the answer comes;
+  only a change of words over something typed since waits for a word being put together (a phone's keyboard), and Send
+  pressed meanwhile makes it first (`preact/sentbox.ts`).
 - `recall`: ↑ in the empty field and ↓ back (`recallStep`). `Typing` says who is typing (`typingSaid`).
 
 `test/composer.test.ts`; `test/sending.mjs`. The demo's Notes (Alt+N).

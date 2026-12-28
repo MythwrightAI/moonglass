@@ -56,6 +56,9 @@ export async function checkHint(page, selector, said, name, hint) {
   };
 
   await say(SHORT);
+  // The box is pictured at rest: a tip of a control beside it, coming or going, casts its shadow on the box, and two
+  // pictures of it then differ with no "…" in either.
+  await page.waitForFunction(() => !document.querySelector('.mg-tip.is-shown'));
   // A box its panel cuts would hide the "…" and still pass for one that has it.
   const whole = await field.evaluate((area) => {
     const send = area.closest('.mg-composer').querySelector('.mg-composer-send');

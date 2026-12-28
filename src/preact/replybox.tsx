@@ -13,6 +13,8 @@ import type { EmojiItem } from '../core/emoji.ts';
 import { colonTyping, EMOJI_SET, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../core/emoji.ts';
 import { focusLater } from '../core/keyboard.ts';
 import type { FileWritten } from '../core/replies.ts';
+import { wordsTaken } from '../core/sentwhile.ts';
+import { heldNow, mayTakeBack, putHeld, useSettling } from './sentbox.ts';
 import { fileAnswer, fileFailed, putWords } from '../core/replies.ts';
 import { tooltip } from '../core/tooltip.ts';
 import type { BarEmoji } from './composerbar.tsx';
@@ -41,12 +43,14 @@ export interface ReplyBoxProps extends Pick<ComposerProps, 'offers' | 'triggers'
   emoji?: BarEmoji;
   /** Told each file given to the box; answers the words to write for it, a sentence refusing it, or nothing. */
   onFile?: (file: File) => FileWritten | Promise<FileWritten>;
+  /** Told once what was written is taken: whether something typed since is left, and whether the keyboard is still the box's. */
+  onTaken?: (left: boolean, mayTake: boolean) => void;
 }
 
 let lists = 0;
 
 /** A box a reply is written in, with emoji and files where the app offers them. */
-export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, onAway, focus, beside, quiet, offers, triggers = ['@'], emoji, onFile, spellcheck = false }: ReplyBoxProps) {
+export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, onAway, focus, beside, quiet, offers, triggers = ['@'], emoji, onFile, spellcheck = false, onTaken }: ReplyBoxProps) {
   const [words, setWords] = useState('');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -61,7 +65,10 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
   const area = useRef<HTMLTextAreaElement>(null);
   const smile = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  // What is written as it is now, for a file answered long after it was given.
+  const settling = useSettling();
+  // Whether a send is under way, known at once: `busy` is as the box was last drawn.
+  const sending = useRef(false);
+  // What is written as it is now, for a file or a send answered long after.
   const written = useRef(words);
   written.current = words;
   // Where the caret is to stand once what was just put in is drawn: before the next key, so nothing typed meanwhile is passed.
@@ -110,7 +117,17 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
     recent(one);
   };
 
-  // Each file in turn: the app's words written where the caret was, a refusal said under the box.
+  // Words the box did not have typed into it, written without giving it the keyboard.
+  const writeAway = (next: { text: string; start: number; end: number }) => {
+    putHeld(area.current, next);
+    settling.wrote();
+    written.current = next.text;
+    setWords(next.text);
+    setCaret(next.start);
+  };
+
+  // Each file in turn: the app's words written where the caret was, a refusal said under the box. A file may be answered
+  // long after it was given, so the keyboard is taken only where nobody has gone elsewhere.
   const give = async (files: readonly File[]) => {
     if (!onFile) return;
     for (const file of files) {
@@ -126,21 +143,41 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
       else if (answer) {
         setRefused(null);
         // After what the file before it wrote, where that is not drawn yet.
-        write(putWords(written.current, standing.current ?? caretNow(), answer.write));
+        const next = putWords(written.current, standing.current ?? caretNow(), answer.write);
+        if (mayTakeBack(held.current)) write(next);
+        else writeAway({ text: next.text, start: next.caret, end: next.caret });
       }
     }
-    focusLater(() => area.current);
+    if (mayTakeBack(held.current)) focusLater(() => area.current);
   };
 
   const send = async (event?: Event) => {
     event?.preventDefault();
-    if (!words.trim() || busy) return;
+    if (!settling.flush()) return;
+    // Read as they are now: the change just made may not be drawn yet.
+    const sent = written.current;
+    if (!sent.trim() || sending.current) return;
+    sending.current = true;
     setBusy(true);
-    const said = await onSend(words.trim());
+    let refusal: string | null = null;
+    try {
+      refusal = (await onSend(sent.trim())) || null;
+    } catch (error) {
+      refusal = error instanceof Error ? error.message : String(error);
+    }
+    // At once: Send is free and a refusal is said. The box was not locked meanwhile: what was typed since stays
+    // (moonglass-389).
+    sending.current = false;
     setBusy(false);
-    if (typeof said === 'string' && said) return setRefused(said);
-    setRefused(null);
-    setWords('');
+    setRefused(refusal);
+    if (refusal !== null) return;
+    const typed = written.current !== sent;
+    settling.settle(typed && wordsTaken(sent, heldNow(area.current, written.current)) !== null, true, () => {
+      const next = wordsTaken(sent, heldNow(area.current, written.current));
+      // Not by `write`, which gives the box the keyboard.
+      if (next) writeAway(next);
+      onTaken?.(written.current.trim() !== '', mayTakeBack(held.current));
+    });
   };
   const keys = (event: KeyboardEvent) => {
     event.stopPropagation();
@@ -208,12 +245,14 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
             // A name closed with its colon (`:thumbs_up:`) is its emoji at once.
             const whole = emoji && box.selectionStart === box.selectionEnd ? shortcodeWhole(items, box.value, box.selectionStart) : null;
             if (whole) return write({ text: box.value.slice(0, whole.from) + whole.emoji + box.value.slice(box.selectionStart), caret: whole.from + whole.emoji.length });
+            written.current = box.value;
             setWords(box.value);
             caretFrom(box);
             if (letGo !== null && !triggerAt(box.value, box.selectionStart, triggers) && !colonTyping(box.value, box.selectionStart)) setLetGo(null);
           }}
           onKeyUp={(event) => caretFrom(event.currentTarget)}
           onClick={(event) => caretFrom(event.currentTarget)}
+          {...settling.on}
           onPaste={(event) => {
             const files = [...(event.clipboardData?.files ?? [])];
             if (!onFile || !files.length) return;

@@ -23,6 +23,9 @@ import { focusOpened, pressedAgain, usePutAway } from './opener.ts';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
 import type { Offer } from '../core/compose.ts';
+import { filesRefused, filesTaken, wordsRefused, wordsTaken } from '../core/sentwhile.ts';
+import type { Held } from '../core/sentwhile.ts';
+import { heldNow, mayTakeBack, putHeld, useSettling } from './sentbox.ts';
 import { canSend, completeWith, dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, recallStep, sizeSaid, triggerAt, typingSaid } from '../core/compose.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Viewer } from './viewer.tsx';
@@ -112,6 +115,11 @@ export interface ComposerProps {
    */
   clearAtOnce?: boolean;
   /**
+   * Told once a message is taken and what was sent has left the box: whether something typed or attached since is in it.
+   * An app that puts its box away once a message is kept does so here, where nothing is left.
+   */
+  onTaken?: (left: boolean) => void;
+  /**
    * How it is laid out (gap 100): `inline` (the + and Send in the field's row, the tools over it) or `bar`, as
    * Mythwright's channels draw it: one bar over the words with attaching, the emoji, the tools, Widen, a second send and
    * Send, folding under "…" in Mythwright's order as it narrows, the words under it; `tools: true` is then Mythwright's
@@ -154,7 +162,7 @@ let offerLists = 0;
  * @also chat input, message box, reply, comment box, attach a photo, send
  * @not for a message that is sent; not an editor of a document that is kept.
  */
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, wideLabel, second, onFiles, noFiles, spellcheck = false }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, wideLabel, second, onFiles, noFiles, spellcheck = false, onTaken }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
   const emojiGiven: BarEmoji | null = emoji === true ? {} : emoji || null;
@@ -165,6 +173,19 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   const [offersId] = useState(() => `mg-composer-offers-${(offerLists += 1)}`);
   const [attached, setAttached] = useState<Attached[]>([]);
   const [viewing, setViewing] = useState<number | null>(null);
+  // The words and files as they are now, for an answer that comes long after they were sent.
+  const written = useRef(text);
+  const filed = useRef(attached);
+  const settling = useSettling();
+  // Whether a send is under way, known at once: `busy` is as the box was last drawn.
+  const sending = useRef(false);
+  const keep = (change: (was: Attached[]) => Attached[]) => {
+    const was = filed.current;
+    const now = (filed.current = change(was));
+    setAttached(now);
+    // The file looked at stays the one looked at, wherever it stands now.
+    setViewing((at) => (at === null || !was[at] ? at : now.indexOf(was[at]) < 0 ? null : now.indexOf(was[at])));
+  };
   const [over, setOver] = useState(false);
   const [menu, setMenu] = useState(false);
   // The + menu rises from the button at its bottom left, and leaves the same way.
@@ -277,17 +298,18 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   };
   const takeIn = (named: readonly File[]) => {
     if (!named.length) return;
-    setAttached((was) => [...was, ...named.map((file) => ({ id: next++, file, url: isPicture(file.type) ? URL.createObjectURL(file) : null }))]);
+    keep((was) => [...was, ...named.map((file) => ({ id: next++, file, url: isPicture(file.type) ? URL.createObjectURL(file) : null }))]);
     setNote(null);
   };
   const remove = (id: number) =>
-    setAttached((was) =>
+    keep((was) =>
       was.filter((one) => {
         if (one.id === id && one.url) URL.revokeObjectURL(one.url);
         return one.id !== id;
       }),
     );
   const write = (value: string) => {
+    written.current = value;
     setText(value);
     onText?.(value);
     setNote(null);
@@ -300,46 +322,65 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   // field the keyboard. While a send is under way it stays, and does nothing more.
   const idle = !ready && !busy;
   const pressSend = (secondly = false) => {
-    if (ready) void send(secondly);
+    // A change still waiting for a word being put together is `send`'s to make first, whatever the box looked like.
+    if (ready || settling.waits()) void send(secondly);
     else if (idle) field.current?.focus();
   };
   const send = async (secondly = false) => {
-    if (!ready) return;
+    if (!settling.flush()) return;
+    // Read as they are now: the change just made may not be drawn yet.
+    const words = written.current;
+    const were = filed.current;
+    if (!(mayBeEmpty || canSend(words, were)) || disabled || sending.current) return;
+    sending.current = true;
     setBusy(true);
-    const files = attached.map((one) => one.file);
-    const words = text;
-    const were = attached;
+    const files = were.map((one) => one.file);
     recalled.current = null;
     if (clearAtOnce) {
       // Cleared at once; the app draws what was sent, faint, until it has arrived (decision 0029).
-      setAttached([]);
+      keep(() => []);
       write('');
+      settling.wrote();
     }
     let answer: void | boolean | string = undefined;
     try {
       answer = await onSend(secondly ? { text: words.trim(), files, second: true } : { text: words.trim(), files });
     } catch (error) {
       answer = error instanceof Error ? error.message : String(error);
-    } finally {
-      setBusy(false);
     }
+    // At once: Send is free, the files go or come back and a refusal is said. The box was not locked meanwhile: what was
+    // typed and attached since stays (moonglass-389).
+    sending.current = false;
+    setBusy(false);
     const refused = answer === false || typeof answer === 'string';
     if (refused) {
-      // Refused: the words and files back in the field, and why under it.
-      if (clearAtOnce) {
-        setAttached(were);
-        write(words);
-      }
+      if (clearAtOnce) keep((now) => filesRefused(were, now));
       if (typeof answer === 'string') (setNote(answer), setRefused(true));
-      field.current?.focus();
-      return;
+    } else {
+      if (!clearAtOnce) {
+        keep((now) => filesTaken(were, now));
+        setNote(null);
+        setRefused(false);
+      }
+      were.forEach((one) => one.url && URL.revokeObjectURL(one.url));
     }
-    if (!clearAtOnce) {
-      attached.forEach((one) => one.url && URL.revokeObjectURL(one.url));
-      setAttached([]);
-      write('');
-    } else were.forEach((one) => one.url && URL.revokeObjectURL(one.url));
-    field.current?.focus();
+    if (mayTakeBack(room.current)) field.current?.focus();
+    // The words: refused, what was cleared comes back before what came since; taken, what was sent leaves.
+    const change = (now: Held) => (refused ? (clearAtOnce ? wordsRefused(words, now) : null) : clearAtOnce ? null : wordsTaken(words, now));
+    const typed = written.current !== (clearAtOnce ? '' : words);
+    settling.settle(typed && change(heldNow(field.current, written.current)) !== null, !refused, () => {
+      const next = change(heldNow(field.current, written.current));
+      if (next) {
+        // Not by `write`, which would take away the sentence a refusal has just said.
+        putHeld(field.current, next);
+        settling.wrote();
+        written.current = next.text;
+        setText(next.text);
+        onText?.(next.text);
+        setCaret(next.start);
+      }
+      if (!refused) onTaken?.(written.current.trim() !== '' || filed.current.length > 0);
+    });
   };
   const take = (offer: Offer) => {
     if (!asked) return;
@@ -614,6 +655,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       // A window left and come back to leaves the field the page's focused element: the keyboard has not left it.
       onBlur={(event) => document.activeElement !== event.currentTarget && hush(false)}
       onPaste={onPaste}
+      {...settling.on}
     />
   );
   const noteLine = note && (

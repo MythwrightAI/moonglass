@@ -164,6 +164,8 @@
     "src/preact/comments#DiscussionProps.spellcheck": "no-spelling-unless-asked",
     "src/preact/composer#ComposerProps.spellcheck": "no-spelling-unless-asked",
     "src/preact/composer#ComposerProps.wideLabel": "as before",
+    "src/preact/composer#ComposerProps.onTaken": "as before",
+    "src/preact/comments#CommentMarginProps.onStarted": "as before",
     "src/preact/composerbar#ClipMark gone": "clip-mark-moved",
     "src/preact/composerbar#ComposerBarProps.wideLabel": "as before",
     "src/preact/composertools#ComposerToolsProps.look": "as before",

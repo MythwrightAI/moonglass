@@ -269,7 +269,10 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
               onSend={async (sent) => {
                 const kept = open?.kind === 'new' ? await onCreate(isArea(open) ? { x: open.x, y: open.y, w: open.w!, h: open.h! } : { x: open.x, y: open.y }, sent) : chosen ? await onReply(chosen.id, sent) : true;
                 if (kept === false) return false;
-                if (open?.kind === 'new') setOpen(null);
+              }}
+              // A new pin kept, its box is put away, unless written in since or another is open by now (moonglass-389).
+              onTaken={(left) => {
+                if (!left && open?.kind === 'new' && asked.current === open) setOpen(null);
               }}
             />
           </div>

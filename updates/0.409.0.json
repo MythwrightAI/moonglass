@@ -1,0 +1,40 @@
+{
+  "version": "0.409.0",
+  "changes": [
+    {
+      "id": "sent-box-keeps-what-was-typed",
+      "kind": "choice",
+      "says": "A message box, or a reply's or comment's box, once what it sent is taken, keeps what was typed and attached since, where it used to be emptied; a refused message cleared at once comes back before the newer words, on a line of its own; and the box takes the keyboard back only where it still has it or nothing does. A reply, a new comment or a new pin's box that has been written in since is not put away. A file a reply's box hears of late is written in without taking the keyboard from another place. Where a word is still being put together (a phone's keyboard) and something was typed since, the words change once it is done or Send is pressed; Send is free meanwhile.",
+      "decide": "An app has nothing to change. One that counted on the box being empty, or having the keyboard, once its answer came now has to see to that itself. One that puts a Composer of its own away as a message is kept does so in `onTaken`, where `left` is false, so that nothing typed meanwhile goes with it; an app drawing CommentMargin with a send of its own may close its draft in `onStarted`.",
+      "kept": [
+        "kept/uses-composer.tsx",
+        "kept/uses-replies.tsx",
+        "kept/uses-comment-margin.tsx",
+        "kept/uses-commented-prose.tsx",
+        "kept/uses-commented-text.tsx",
+        "kept/uses-pins.tsx",
+        "kept/uses-discussion.tsx",
+        "kept/no-spelling-unless-asked.tsx",
+        "kept/a-reply-says-whose-clock.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Composer",
+            "<ReplyBox",
+            "<Replies",
+            "<CommentMargin",
+            "<CommentedProse",
+            "<CommentedText",
+            "<Discussion",
+            "<Pins"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}
