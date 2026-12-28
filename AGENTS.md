@@ -732,7 +732,10 @@ scrolled, moved through by key, dragged and printed, a chosen card taller than i
 prose drawn as before, the ninth and further standing where the eighth does, ten messages of thousands of marks each under
 2,000 px at 600 px wide with nothing sideways and the last in sight after End; it needs `./build` and no server,
 `--shots <folder>` writes the list with and without the rules).
-All two hundred and forty-eight use `src/check/browser.mjs`.
+`node test/composerstill.mjs` (what stands over a box being written in standing still, moonglass-401: letters and lines taken away
+and added under a message list, a log, a table that follows its end, a plain scroller and a whole page, at the foot and above it,
+places read after the frame).
+All two hundred and forty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

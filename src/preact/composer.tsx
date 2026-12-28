@@ -746,7 +746,9 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
 }
 
 // Added words only grow the field. After a reflow it can shrink too. Round up where the
-// browser's whole-pixel scrollHeight leaves a fractional line just short.
+// browser's whole-pixel scrollHeight leaves a fractional line just short. A field made `auto` to be measured keeps the
+// room it had, by a margin under it: without it, what stands over the box is taller for that instant and the browser
+// scrolls it (moonglass-401).
 function fit(area: HTMLTextAreaElement, sample: HTMLElement | null, grown: boolean, quiet: boolean) {
   if (!area.clientWidth) return;
   // A wrapped hint counts towards scrollHeight too. An empty field is still one row.
@@ -758,12 +760,20 @@ function fit(area: HTMLTextAreaElement, sample: HTMLElement | null, grown: boole
   }
   area.removeAttribute('data-tip');
   const top = area.scrollTop;
-  if (!grown) area.style.height = 'auto';
+  const margin = area.style.marginBottom;
+  if (!grown) {
+    // Both read before anything is changed, and nothing read between the two writes: a read there lays the page out.
+    const room = area.offsetHeight + parseFloat(getComputedStyle(area).marginBottom);
+    area.style.height = 'auto';
+    area.style.marginBottom = `${room}px`;
+  }
   if (!grown || area.scrollHeight > area.clientHeight) {
     area.style.height = `${area.scrollHeight}px`;
     const most = parseFloat(getComputedStyle(area).maxHeight);
     if (area.scrollHeight > area.clientHeight && !(area.offsetHeight >= most)) area.style.height = `${area.scrollHeight + 1}px`;
   }
+  // Off once the height is settled, and before `data-full`: a field that takes the room left (Widen) is squeezed by it.
+  if (!grown) area.style.marginBottom = margin;
   area.toggleAttribute('data-full', area.scrollHeight > area.clientHeight + 1);
   if (!grown) area.scrollTop = top;
 }

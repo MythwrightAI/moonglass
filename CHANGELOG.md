@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.422.0 (2026-12-28)
+
+- What stands over a message box no longer moves as you delete in it: a conversation, a log or a page stays still for a
+  letter, and moves once, by as much as the box changed, for a line. Before, a conversation read a little above its
+  end was thrown down at a Backspace.
+- An app that gave the box `field-sizing` to hide this may take it out. Apps have nothing else to do.
+
 ## 0.421.0 (2026-12-28)
 
 - Going to a change in a comparison that is too tall for its box or the page now shows it from its first line, also

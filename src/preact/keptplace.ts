@@ -33,10 +33,11 @@ const onInput = (event: Event) => {
 };
 
 /**
- * Whether a scroll just heard is the list's box and no person's, and the list kept at its foot. A box written in is measured by
- * making it one line and then as tall as its words: in between, the list over it is taller, and the browser draws its foot up
- * to it, so that it stands above its foot once the box is tall again. Where that leaves the list another height, what hears its
- * height puts it back (`keepPlace`); where it leaves it the same one, nothing does, and it is put back here.
+ * Whether a scroll just heard is the list's box and no person's, and the list kept at its foot. An app's own box written in may
+ * be measured by making it one line and then as tall as its words (the kit's composer keeps its room meanwhile,
+ * moonglass-401): in between, the list over it is taller, and the browser draws its foot up to it, so that it stands above its
+ * foot once the box is tall again. Where that leaves the list another height, what hears its height puts it back
+ * (`keepPlace`); where it leaves it the same one, nothing does, and it is put back here.
  */
 export function heldByItsBox(box: HTMLElement, last: { current: number | null }, whole: number, following: boolean): boolean {
   // To the pixel while somebody writes: a line of the box under it is less than what counts as near the foot, and would stay lost.
