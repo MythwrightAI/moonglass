@@ -28,6 +28,8 @@ const sheets = {
   outline: '.case .mg-outline { height: 360px }',
   // A box of the app's own scrolls, with its heading over it.
   app: '.case .room { height: 360px; overflow: auto } .case .mg-outline { height: auto }',
+  // The same with room of its own round what it holds.
+  padded: '.case .room { height: 360px; overflow: auto; padding: 24px 0 } .case .mg-outline { height: auto }',
   // The head stays at the top of the outline that scrolls under it.
   sticky: '.case .mg-outline { height: 360px } .case .mg-outline-head { position: sticky; top: 0; z-index: 1; background: var(--mg-panel, #222) }',
 };

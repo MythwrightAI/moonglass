@@ -3,6 +3,8 @@ import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 const SCROLLS = /auto|scroll/;
+/** The most of a strip over the sentence: less than the room every line above it leaves, so that at the top of the list it hides none. */
+const STRIP = 4;
 
 /** The box round an element that would hold what sticks in it, or the page. */
 function holderOf(element: Element): Element {
@@ -25,9 +27,12 @@ function stand(said: HTMLElement, tree: HTMLElement, byKeys: boolean): () => voi
   const head = panel.querySelector<HTMLElement>(':scope > .mg-outline-head');
   const headStyle = head && getComputedStyle(head);
   const under = headStyle?.position === 'sticky' ? (parseFloat(headStyle.top) || 0) + head!.offsetHeight : 0;
-  said.style.top = `${under}px`;
-  // It sticks inside the box's padding, where a strip of a line would show over it.
-  said.style.setProperty('--mg-outline-said-over', `${!under && moves(holder) ? parseFloat(getComputedStyle(holder).paddingTop) || 0 : 0}px`);
+  // It sticks inside the box's padding, where a strip of a line would show over it: a small one is covered, and in a box
+  // with more it sticks that much higher.
+  const padding = !under && moves(holder) ? parseFloat(getComputedStyle(holder).paddingTop) || 0 : 0;
+  const strip = Math.min(padding, STRIP);
+  said.style.top = `${under + strip - padding}px`;
+  said.style.setProperty('--mg-outline-said-over', `${strip}px`);
   // A tree that scrolls by itself has the sentence over it and never on it.
   const line = byKeys && !SCROLLS.test(getComputedStyle(tree).overflowY) && tree.contains(document.activeElement) ? document.activeElement!.closest('.mg-outline-line') : null;
   if (line) {
@@ -54,7 +59,7 @@ export function OutlineSaid({ said, carrying, tree, byKeys, onPress, onPointed }
   useLayoutEffect(() => stand(sentence.current!, tree.current!, byKeys.current!), [said]);
   return (
     // A press puts it away and reaches no line; the keyboard stays where it was.
-    <p ref={sentence} class="mg-outline-said" role="alert" data-carried={carrying || undefined}onMouseDown={(event) => event.preventDefault()} onClick={onPress} onPointerEnter={() => onPointed(true)} onPointerLeave={() => onPointed(false)}>
+    <p ref={sentence} class="mg-outline-said" role="alert" data-carried={carrying || undefined} onMouseDown={(event) => event.preventDefault()} onClick={onPress} onPointerEnter={() => onPointed(true)} onPointerLeave={() => onPointed(false)}>
       {said.why}
     </p>
   );

@@ -366,6 +366,26 @@ try {
     said(tallSentence.height >= 3 * tallSentence.line && under3.clear, `${sheet}: it is ${Math.round(tallSentence.height / tallSentence.line)} lines or more, and the line it is about is clear of it (${under3.said})`);
   }
 
+  // A box with room of its own at its top: nothing shows over the sentence there, and at the top of the list it hides nothing.
+  await show({ sheet: 'padded' });
+  await refusing(WHY);
+  await keyboardOn('l5');
+  await refuseByKeys();
+  const title = await page.evaluate(() => {
+    const box = document.querySelector('.mg-outline-head-title').getBoundingClientRect();
+    return [box.top + 1, box.bottom - 1].every((y) => Boolean(document.elementFromPoint(box.left + 4, y)?.closest('.mg-outline-head')));
+  });
+  said(title, `padded: at the top of the list the head over the sentence is whole in sight (${title ? 'whole' : 'covered'})`);
+  await show({ sheet: 'padded' });
+  await toMiddle();
+  await refusing(WHY);
+  const paddedFirst = (await inSight()).first;
+  await keyboardOn(paddedFirst);
+  await refuseByKeys();
+  stands('padded: refused by Alt and an arrow', await standing(), 'padded');
+  const underPadded = await clearOf(paddedFirst);
+  said(underPadded.clear, `padded: the line it is about is clear of it (${underPadded.said})`);
+
   // Sorts put in order while their popover scrolls under the pointer.
   await page.mouse.move(800, 600);
   await page.evaluate(() => window.sorts());
