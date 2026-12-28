@@ -18,10 +18,11 @@ export function useAcross(box: RefObject<HTMLDivElement | null>, widths: readonl
   const drawn = useRef({ widths, held, laid, asCards });
   drawn.current = { widths, held, laid, asCards };
   return (column, by = 'keys') => {
-    const el = box.current!;
+    const el = box.current;
     const { widths, held, laid, asCards } = drawn.current;
-    // Cards do not scroll across, and a column that stays is always in sight; the rest are seen beside those that do.
-    if (asCards || column < held) return;
+    // Cards do not scroll across, and a column that stays is always in sight; the rest are seen beside those that do. An
+    // answer may come once the table is gone.
+    if (!el || asCards || column < held) return;
     const to = scrollAcross(column - held, widths.slice(held), heldLefts(widths, held, laid.number)[held]!, el.scrollLeft, el.clientWidth, { right: heldRight(laid), fade: FADE, by });
     if (to !== null) el.scrollLeft = to;
   };

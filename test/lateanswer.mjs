@@ -203,6 +203,15 @@ try {
     must(await inTable(), `the keyboard is in ${await holds()}`);
   });
 
+  await check('Enter, then the table taken away before the answer: nothing goes wrong on the page (moonglass-394)', async (must) => {
+    await edit(0, 'one');
+    await press('Enter');
+    await page.evaluate(() => window.moonglassParts.preact.render(null, document.getElementById('late')));
+    must((await grid.count()) === 0, 'the table is still there');
+    await answer();
+    must(same(await told(), ['one']), `the app was told ${JSON.stringify(await told())}`);
+  });
+
   await check('a new row asked for during a save, then another box: the row is chosen and the box keeps the keyboard', async (must) => {
     await edit(0, 'one');
     await press('Enter');
