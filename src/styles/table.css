@@ -646,6 +646,10 @@ select.mg-cell-input {
   flex: 0 0 auto;
   width: 9em;
   max-width: 40%;
+  /* A long name ends in three dots before its value (moonglass-394); it is still read out whole. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--mg-faint);
   font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   font-weight: 650;

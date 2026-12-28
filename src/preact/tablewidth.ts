@@ -17,6 +17,8 @@ export interface Laid {
   pinned: boolean;
 }
 export const toolsWidth = (laid: Laid) => (laid.tools ? laid.tools * TOOL + TOOLS_ROOM : 0);
+/** How much of the table's right edge is held there over the columns: the + and, where pinned, the tools and menu. */
+export const heldRight = (laid: Laid) => (laid.add ? ADD : 0) + (laid.pinned ? toolsWidth(laid) + (laid.menu ? MENU : 0) : 0);
 export const columnsOf = (widths: readonly number[], laid: Laid) =>
   [laid.number ? `${laid.number}px` : '', ...widths.map((one) => `${one}px`), laid.fill ? 'minmax(0, 1fr)' : '', laid.add ? `${ADD}px` : '', laid.tools ? `${toolsWidth(laid)}px` : '', laid.menu ? `${MENU}px` : ''].filter(Boolean).join(' ');
 export const besidesOf = (laid: Laid) => laid.number + (laid.add ? ADD : 0) + toolsWidth(laid) + (laid.menu ? MENU : 0);

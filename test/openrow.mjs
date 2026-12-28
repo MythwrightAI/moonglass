@@ -3,7 +3,8 @@
 // calendar 24 px beside it, typed, refused in a sentence, put back by Esc, chosen by a press and by the keys; the column of
 // the + that adds a field at the table's right edge, 40 px wide with its line through every row, as the others are scrolled under
 // it, pressed there, and after the last column at the end. The
-// shots `row-open` and `row-open-light`.
+// shots `row-open` and `row-open-light`. The columns fade before the +, and each cell the keys reach is seen whole beside
+// it and the fade, while a double press scrolls no further than the cell it began on (moonglass-394).
 //
 //   node test/openrow.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -11,6 +12,7 @@ import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
 import { fadesBefore } from './edgefade.mjs';
 import { ownPage } from './ownpage.mjs';
+import { alongRow, seenWhole } from './seenwhole.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -36,7 +38,7 @@ try {
     window.openRows = [['Order 1001', 3, '2026-12-12'], ['Order 1002', 9, '2026-12-19'], ['Order 1003', 5, '2026-12-28']].map(([title, total, due]) => ({ title, total, due, stage: 'new' }));
     window.openTell = () => heard();
     window.openTold = [];
-    const source = { fields: [{ id: 'title', name: 'Title', width: 220 }, { id: 'stage', name: 'Stage', width: 140 }, { id: 'due', name: 'Due', width: 140 }, { id: 'total', name: 'Total', width: 140, kind: 'number' }], count: () => window.openRows.length, read: (from, to) => window.openRows.slice(from, to), stands: () => 'here', listen: (fn) => ((heard = fn), () => {}) };
+    const source = { fields: [{ id: 'title', name: 'Title', width: 220, editable: true }, { id: 'stage', name: 'Stage', width: 140 }, { id: 'due', name: 'Due', width: 140, editable: true }, { id: 'total', name: 'Total', width: 140, kind: 'number' }], count: () => window.openRows.length, read: (from, to) => window.openRows.slice(from, to), stands: () => 'here', listen: (fn) => ((heard = fn), () => {}), get change() { return window.openWrites ? (row, id, value) => ((window.openRows[row][id] = value), heard(), true) : undefined; } };
     const Beside = () => {
       const [open, setOpen] = hooks.useState(null);
       const [views, setViews] = hooks.useState([{ id: 'all', name: 'All', shared: false }]);
@@ -59,6 +61,7 @@ try {
       ] });
     };
     preact.render(jsx.jsx(Beside, {}), box);
+    window.openAfresh = () => (preact.render(null, box), preact.render(jsx.jsx(Beside, {}), box));
   });
   await page.waitForSelector(`${grid} .mg-row`);
   // A row's ground eases: read once it has.
@@ -178,6 +181,132 @@ try {
   await page.mouse.click(under.x, under.y);
   const chosen = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.mg-cell')?.classList.contains('mg-at'), [under.x, under.y]);
   said(under.cell && chosen === true, `a press 10 px left of the + is the cell's under the fade (${under.cell}, ${chosen})`);
+
+  // Cells seen whole beside the + (moonglass-394), in a table drawn afresh, the long words gone.
+  await page.evaluate(() => window.openAfresh());
+  await page.waitForSelector(`${grid} .mg-row`);
+  const wide = async (px) => {
+    await page.evaluate(([box, px]) => {
+      const one = document.querySelector(box);
+      one.style.width = `${px + 320}px`;
+      one.style.gridTemplateColumns = `${px}px 1fr`;
+    }, [box, px]);
+    await page.waitForFunction(([grid, px]) => Math.abs(document.querySelector(grid).getBoundingClientRect().width - px) < 2, [grid, px]);
+    await grounds();
+    await page.evaluate((grid) => (document.querySelector(grid).scrollLeft = 0), grid);
+    await grounds();
+  };
+  // The keyboard on the first column of the first row, the table at its start.
+  const start = async () => {
+    await page.focus(grid);
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) await page.keyboard.press(key);
+    await page.evaluate((grid) => (document.querySelector(grid).scrollLeft = 0), grid);
+    await grounds();
+  };
+  for (const px of [520, 400]) {
+    await wide(px);
+    await start();
+    const along = await alongRow(page, grid, 3);
+    said(along.ok, `${px} px: → along a row and ← back, each cell seen whole beside the + (${along.told})`);
+  }
+
+  // A double press on what is seen of a cut cell, clear of the fade and in it: that cell is written in, or that row opened.
+  const cell = (row, column) => `${grid} [data-cell-row="${row}"][data-cell-column="${column}"]`;
+  // A point `back` px left of the + on a cell's line.
+  const point = (row, column, back) =>
+    page.evaluate(([one, add, back]) => {
+      const box = document.querySelector(one).getBoundingClientRect();
+      return { x: document.querySelector(add).getBoundingClientRect().left - back, y: box.top + box.height / 2 };
+    }, [cell(row, column), `${grid} .mg-table-head .mg-cell-add`, back]);
+  const at = () => page.evaluate((grid) => {
+    const one = document.querySelector(`${grid} .mg-cell-edit`) ?? document.querySelector(`${grid} .mg-cell.mg-at`);
+    const row = one.closest('.mg-row');
+    // The row's number is in its title, a box while that is written in.
+    const title = row.querySelector('[data-cell-column="0"]') ?? row.querySelector('[role="gridcell"]');
+    return `${/\d{4}/.exec(title.querySelector('input')?.value ?? title.textContent)?.[0]}:${[...row.children].indexOf(one)}`;
+  }, grid);
+  const names = () => page.evaluate((grid) => [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row`)].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((one) => /\d{4}/.exec(one.textContent)[0]), grid);
+  // The table drawn again, its cells to be written in or not.
+  const afresh = async (writes) => {
+    await page.evaluate((writes) => ((window.openWrites = writes), window.openAfresh()), writes);
+    await page.waitForSelector(`${grid}${writes ? '.mg-table-edits' : ''} .mg-row`);
+  };
+  const opens = [];
+  const writes = [];
+  for (const back of [60, 8]) {
+    await afresh(false);
+    await wide(520);
+    await start();
+    const spot = await point(1, 2, back);
+    await page.mouse.dblclick(spot.x, spot.y);
+    const opened = await page.evaluate((grid) => /\d{4}/.exec(document.querySelector(`${grid} .mg-row[data-open]`)?.textContent ?? '')?.[0], grid);
+    const seen = await seenWhole(page, grid, { fade: 0 });
+    opens.push({ ok: opened === (await names())[1] && (await at()) === `${opened}:2` && seen.ok, told: `${back} px before the +: ${opened} opened, at ${await at()}, ${seen.told}` });
+
+    await afresh(true);
+    await wide(520);
+    await start();
+    const again = await point(1, 2, back);
+    await page.mouse.dblclick(again.x, again.y);
+    await page.waitForSelector(`${grid} .mg-cell-edit`, { timeout: 3000 }).catch(() => {});
+    const written = await seenWhole(page, grid, { fade: 0 });
+    writes.push({ ok: (await at()) === `${(await names())[1]}:2` && written.ok && (await page.locator(`${grid} .mg-cell-edit`).count()) === 1, told: `${back} px before the +: ${await at()}, ${written.told}` });
+    await page.keyboard.press('Escape');
+  }
+  said(opens.every((one) => one.ok), `a double press on a cut cell opens its row and no other (${opens.map((one) => one.told).join('; ')})`);
+  said(writes.every((one) => one.ok), `a double press on a cut cell writes in it and no other (${writes.map((one) => one.told).join('; ')})`);
+
+  // A press on a cut cell, in the fade, then ↓: the cell under it is seen whole.
+  await wide(520);
+  await start();
+  const cut = await point(0, 2, 8);
+  await page.mouse.click(cut.x, cut.y);
+  await page.keyboard.press('ArrowDown');
+  const down = await seenWhole(page, grid);
+  said(down.ok && down.column === 2, `a press on a cut cell, then ↓: seen whole (${down.told})`);
+
+  // Scrolled away by hand, then a letter or Enter: the cell and the caret are seen.
+  const away = [];
+  for (const [key, column] of [['z', 0], ['Enter', 0], ['z', 2], ['Enter', 2]]) {
+    await wide(400);
+    await start();
+    for (let n = 0; n < column; n += 1) await page.keyboard.press('ArrowRight');
+    await page.evaluate(([grid, to]) => (document.querySelector(grid).scrollLeft = to), [grid, column ? 0 : 1e6]);
+    await grounds();
+    await page.keyboard.press(key);
+    await page.waitForSelector(`${grid} .mg-cell-edit input`, { timeout: 3000 }).catch(() => {});
+    const seen = await seenWhole(page, grid, { fade: 0 });
+    const caret = await page.evaluate((grid) => document.activeElement === document.querySelector(`${grid} .mg-cell-edit input`), grid);
+    away.push({ ok: seen.ok && seen.column === column && caret, told: `${key} in column ${column}: ${seen.told}` });
+    await page.keyboard.press('Escape');
+  }
+  said(away.every((one) => one.ok), `scrolled away by hand, then a letter or Enter: the cell written in is seen (${away.map((one) => one.told).join('; ')})`);
+
+  // A cell wider than what is free: a press leaves it, the keys show its beginning.
+  await wide(230);
+  await start();
+  await page.evaluate((grid) => (document.querySelector(grid).scrollLeft = 60), grid);
+  await grounds();
+  // Left of the row's Open button, which stands at the cell's right.
+  const spot = await point(1, 0, 150);
+  await page.mouse.dblclick(spot.x, spot.y);
+  await page.waitForSelector(`${grid} .mg-cell-edit`, { timeout: 3000 }).catch(() => {});
+  const stayed = await page.evaluate((grid) => document.querySelector(grid).scrollLeft, grid);
+  const wider = await at();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowDown');
+  const shown = await seenWhole(page, grid);
+  said(stayed === 60 && wider === `${(await names())[1]}:0` && shown.ok && shown.scrolled === 0, `a cell wider than what is free is not moved by a double press (${stayed} px, ${wider}), and ↓ shows its beginning (${shown.scrolled} px)`);
+
+  // A table that fits never scrolls.
+  await wide(760);
+  await start();
+  const fits = [await page.evaluate((grid) => document.querySelector(grid).scrollWidth - document.querySelector(grid).clientWidth, grid)];
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft']) await page.keyboard.press(key);
+  fits.push(await page.evaluate((grid) => document.querySelector(grid).scrollLeft, grid));
+  await page.click(cell(2, 3));
+  fits.push(await page.evaluate((grid) => document.querySelector(grid).scrollLeft, grid));
+  said(fits.every((one) => one === 0), `a table that fits never scrolls, by the keys or by a press (${fits.join(', ')})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));

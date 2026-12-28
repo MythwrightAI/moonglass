@@ -11,6 +11,7 @@ import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 import { fadesBefore } from './edgefade.mjs';
 import { ownPage } from './ownpage.mjs';
+import { alongRow } from './seenwhole.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -144,6 +145,19 @@ try {
     said(fade.ok, `${scheme}: a long word is fainter towards the held tools and gone at them, and whole at the end (${fade.told})`);
   }
   await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
+
+  // Each cell the keys reach is seen whole beside the held tools (moonglass-394).
+  for (const px of [520, 400]) {
+    await page.evaluate(([grid, px]) => (document.querySelector(grid).style.width = `${px}px`), [grid, px]);
+    await frame();
+    await page.locator(grid).focus();
+    const last = await page.evaluate((grid) => document.querySelector(`${grid} .mg-row`).querySelectorAll('.mg-cell[data-cell-column]').length - 1, grid);
+    for (let n = 0; n <= last; n += 1) await page.keyboard.press('ArrowLeft');
+    await page.evaluate((grid) => (document.querySelector(grid).scrollLeft = 0), grid);
+    const along = await alongRow(page, grid, last);
+    said(along.ok, `${px} px: → along a row and ← back, each cell seen whole beside the held tools (${along.told})`);
+  }
+  await page.evaluate((grid) => (document.querySelector(grid).style.width = ''), grid);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

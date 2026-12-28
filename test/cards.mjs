@@ -9,6 +9,7 @@
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { readPng } from '../src/check/png.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -104,6 +105,27 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(700, 845);
   await pictures.look(page, 'table-cards', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // A long field name ends before its value (moonglass-394): no ink between the name's room and the value, the values
+  // still in one line, and the name read out whole.
+  const long = 'Station where the work is done today';
+  const named = await page.evaluate(([crew, long]) => {
+    const cells = [...document.querySelector(`${crew} .mg-row:not(.mg-band)`).querySelectorAll('[role="gridcell"][data-label]')].slice(1);
+    cells.at(-1).dataset.label = long;
+    const starts = cells.map((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getBoundingClientRect().left;
+    });
+    const box = cells.at(-1).getBoundingClientRect();
+    return { from: box.left + parseFloat(getComputedStyle(cells.at(-1), '::before').width), to: starts.at(-1), top: box.top, height: box.height, starts: starts.map(Math.round) };
+  }, [crew, long]);
+  const gap = readPng(await page.screenshot({ clip: { x: Math.ceil(named.from) + 1, y: named.top, width: Math.max(1, Math.floor(named.to - named.from) - 2), height: Math.floor(named.height) } }));
+  let marks = 0;
+  for (let y = 0; y < gap.height; y += 1) for (let x = 0; x < gap.width; x += 1) for (let c = 0; c < 3; c += 1) marks = Math.max(marks, Math.abs(gap.data[(y * gap.width + x) * 4 + c] - gap.data[y * gap.width * 4 + c]));
+  const tree = await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree');
+  const heard = tree.nodes.some((node) => new RegExp(long, 'i').test(node.name?.value ?? ''));
+  said(marks < 8 && named.to - named.from > 8 && new Set(named.starts).size === 1 && heard, `a long field name ends before its value (${(named.to - named.from).toFixed(0)} px between, ink ${marks}), the values in one line (${named.starts.join(', ')}), and it is read out whole (${heard})`);
 
   // Wide again, a table as before.
   await page.evaluate(() => (document.querySelector('.mg-view:not([hidden]) .demo-crew').style.width = ''));

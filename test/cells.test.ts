@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { afterSave, answered, ask, canEdit, dayInWords, drafted, firstEditable, firstWritten, linkedIds, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, TABLE_COMMANDS, tableAction, tableKeys, tableKeysSaid, typedStart } from '../src/core/cells.ts';
+import { heldRight } from '../src/preact/tablewidth.ts';
 import { waysOf } from '../src/core/viewpick.ts';
 import { ruleSaid } from '../src/core/views.ts';
 import type { Field } from '../src/core/windowed.ts';
@@ -122,6 +123,58 @@ test('a column out of sight is scrolled to beside the frozen column', () => {
   assert.equal(scrollAcross(0, widths, 64, 0, 300), null);
   assert.equal(scrollAcross(3, widths, 64, 0, 300), 400 - 236);
   assert.equal(scrollAcross(0, widths, 64, 150, 300), 0);
+});
+
+test('a column is scrolled clear of what is held at the right edge', () => {
+  const widths = [100, 100, 100, 100];
+  // 300 px less the frozen 64 and the 40 held: 196 px are free.
+  const held = { right: 40, fade: 0 };
+  assert.equal(scrollAcross(3, widths, 64, 0, 300, held), 400 - 196);
+  assert.equal(scrollAcross(1, widths, 64, 0, 300, held), 200 - 196);
+  assert.equal(scrollAcross(0, widths, 64, 0, 300, held), null);
+});
+
+test('a column reached by the keys stands clear of the fade too, and one pressed only of what is held', () => {
+  const widths = [100, 100, 100, 100];
+  assert.equal(scrollAcross(3, widths, 64, 0, 300, { right: 40, fade: 28 }), 400 + 28 - 196);
+  assert.equal(scrollAcross(3, widths, 64, 0, 300, { right: 40, fade: 28, by: 'press' }), 400 - 196);
+  assert.equal(scrollAcross(3, widths, 64, 204, 300, { right: 40, fade: 28, by: 'write' }), null);
+  // Nothing held: the fade is at the edge itself.
+  assert.equal(scrollAcross(3, widths, 64, 0, 300, { fade: 28 }), 400 + 28 - 236);
+  assert.equal(scrollAcross(1, widths, 64, 0, 300, { fade: 28 }), null);
+});
+
+test('a column wider than the room left is shown from its left edge, and a press does not move it', () => {
+  const widths = [100, 300, 100];
+  const held = { right: 40, fade: 28 };
+  assert.equal(scrollAcross(1, widths, 64, 0, 300, held), 100);
+  assert.equal(scrollAcross(1, widths, 64, 100, 300, held), null);
+  assert.equal(scrollAcross(1, widths, 64, 0, 300, { ...held, by: 'press' }), null);
+  assert.equal(scrollAcross(1, widths, 64, 250, 300, { ...held, by: 'press' }), null);
+  // One that fits the room but not the room and the fade is shown from its left edge too.
+  assert.equal(scrollAcross(1, [100, 180], 64, 0, 300, held), 100);
+  // Writing shows its beginning, but leaves it where 60 px or more of its beginning are in sight.
+  assert.equal(scrollAcross(1, widths, 64, 250, 300, { ...held, by: 'write' }), 100);
+  assert.equal(scrollAcross(1, widths, 64, 0, 300, { ...held, by: 'write' }), null);
+  assert.equal(scrollAcross(1, widths, 64, 0, 264, { ...held, by: 'write' }), null);
+  assert.equal(scrollAcross(1, widths, 64, 0, 263, { ...held, by: 'write' }), 100);
+});
+
+test('a table that fits never scrolls, and one with no room left is left as it is', () => {
+  const widths = [100, 100];
+  for (const by of ['keys', 'press', 'write'] as const) {
+    assert.equal(scrollAcross(0, widths, 64, 0, 600, { right: 40, fade: 28, by }), null);
+    assert.equal(scrollAcross(1, widths, 64, 0, 600, { right: 40, fade: 28, by }), null);
+    assert.equal(scrollAcross(1, widths, 64, 0, 100, { right: 40, fade: 28, by }), null);
+  }
+});
+
+test('what is held at the right is the + and the tools and menu where those are pinned', () => {
+  const laid = { number: 0, fill: true, add: true, tools: 2, menu: true, pinned: false };
+  assert.equal(heldRight(laid), 40);
+  assert.equal(heldRight({ ...laid, pinned: true }), 40 + 64 + 36);
+  assert.equal(heldRight({ ...laid, add: false, pinned: true, menu: false }), 64);
+  assert.equal(heldRight({ ...laid, add: false }), 0);
 });
 
 test("the table's commands are the app's while a table is drawn, act on the table that has the keyboard, and go with the last", () => {

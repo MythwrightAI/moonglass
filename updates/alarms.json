@@ -2,6 +2,9 @@
   "since": "8843f56",
   "options": {
     "src/preact/inspector#InspectorProps.thing": "details-say-which-thing",
+    "src/core/cells#scrollAcross.right": "as before",
+    "src/core/cells#scrollAcross.fade": "as before",
+    "src/core/cells#scrollAcross.by": "as before",
     "src/preact/diagram#DiagramViewProps.actions": "as before",
     "src/core/diagram#LaidNode.lines": "as before",
     "src/core/diagram#layDiagram.wrapAt": "as before",

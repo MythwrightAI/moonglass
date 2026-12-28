@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.415.0 (2026-12-27)
+
+- A cell of a wide table reached with the keys is now seen whole: the table scrolls until it stands clear of the + that
+  adds a field, of the buttons held at the right edge and of the fade before them. A cell wider than its place is shown
+  from its beginning. A press scrolls no further than it has to, so a double press still lands on the same cell.
+- On a narrow table drawn as cards, a long field name ends in three dots before its value. Apps have nothing to do.
+
 ## 0.414.0 (2026-12-27)
 
 - The sentence that says why a field refused something can be read while the field's list, calendar or picker is open:

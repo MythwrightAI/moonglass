@@ -224,7 +224,7 @@ pan, points chosen and copied as CSV, saved as a drawing and a picture, a log sc
 whole places, a group said "not measured", a dialog as wide as the app gives it; the shot `chart-trials`),
 `node test/workshops.mjs` (the Workshops: a grid's tools held at its right edge as it scrolls sideways, a row opened by
 Enter and a double press, a workshop's settings as lines along the keys, a part opened in the list's place and back;
-the shot `settings-lines`),
+the columns fading before the held tools, and each cell the keys reach seen whole beside them; the shot `settings-lines`),
 `node test/repo.mjs` (the Repository: a boxed panel headed by crumbs at its title's tokens, files' sizes and times in
 columns of words, the Objectives as a flat rail: one left edge, marks drawn and not read, the app's words on a folded
 heading's dot, the keyboard's line unfilled, a tag in the accent; the shot `outline-repo`),
@@ -668,7 +668,8 @@ pressed twice and ending as it began, by Enter again and by Esc too, saying `ari
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
 `node test/openrow.mjs` (a row open beside its table in grid iron, dark and light: on grey once opened, sorted and with a row come above it; its
 day typed, refused, put back and chosen in a calendar by a press and the keys; the column of the + at the right edge, its line through every row, as the
-others are scrolled under it and over none at the end; the shots `row-open` and `row-open-light`),
+others are scrolled under it and over none at the end, fading before it; each cell the keys reach seen whole beside it, a
+double press on a cut cell taking that cell and no other; the shots `row-open` and `row-open-light`),
 `node test/detailslines.mjs` (a text of many lines among a thing's details in grid iron, dark and light: none, one line and ten as tall as their
 words, its name level with the first, growing by the line and never short on the way, Enter a line, Ctrl+Enter and leaving it writing it, Esc, a
 refusal with the words kept, one only read; headings over the parts that ask for one, a line over each but the first; the shots `details-lines`,

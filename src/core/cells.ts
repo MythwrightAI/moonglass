@@ -305,16 +305,34 @@ export async function ask(asking: () => Answer | Promise<Answer>): Promise<Answe
 /** The row the New row adds: only what was written in it. */
 export const drafted = (draft: Row | null, field: Field, value: Cell): Row => ({ ...(draft ?? {}), [field.id]: value });
 
+/** What brought a column into sight: the keys going to it, a press on one of its cells, or writing beginning in one. */
+export type CameBy = 'keys' | 'press' | 'write';
+
+/** Where writing begins in a cell wider than what is free, this much of its beginning in sight leaves it where it is. */
+const BEGINNING = 60;
+
 /**
- * Where to scroll across so column `col` is in sight beside the frozen column (`frozen` pixels wide), or `null` where
- * it is already.
+ * Where to scroll across so column `col` is in sight beside the frozen columns (`frozen` pixels wide) and what is held
+ * at the right (`right`), or `null` where it is to stay. The keys bring it clear of the `fade` before those too, and a
+ * column wider than what is free from its left edge. A press scrolls no further than it has to, so that a second press
+ * finds the same cell, and leaves a column wider than what is free where it is, as writing does while its beginning is
+ * in sight.
  */
-export function scrollAcross(col: number, widths: readonly number[], frozen: number, scrollLeft: number, width: number): number | null {
+export function scrollAcross(col: number, widths: readonly number[], frozen: number, scrollLeft: number, width: number, { right = 0, fade = 0, by = 'keys' as CameBy } = {}): number | null {
   const left = widths.slice(0, col).reduce((a, b) => a + b, 0);
-  const right = left + (widths[col] ?? 0);
-  if (left < scrollLeft) return left;
-  if (right > scrollLeft + width - frozen) return Math.max(0, right - (width - frozen));
-  return null;
+  const wide = widths[col] ?? 0;
+  const room = width - frozen - right;
+  // Nothing is free: no place to scroll to would show any of it.
+  if (room <= 0) return null;
+  let to = scrollLeft;
+  if (by !== 'keys' && wide > room) {
+    if (by === 'write' && (left < scrollLeft || left + BEGINNING > scrollLeft + room)) to = left;
+  } else {
+    const clear = by === 'keys' ? fade : 0;
+    if (left < scrollLeft) to = left;
+    else if (left + wide + clear > scrollLeft + room) to = Math.max(0, Math.min(left, left + wide + clear - room));
+  }
+  return to === scrollLeft ? null : to;
 }
 
 /**

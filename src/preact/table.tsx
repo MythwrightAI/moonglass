@@ -21,11 +21,11 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { CellAt } from '../core/cells.ts';
+import type { CameBy, CellAt } from '../core/cells.ts';
 import { LinkedRows } from './linked.tsx';
-import { afterSave, ask, canEdit, drafted, firstEditable, firstWritten, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
+import { afterSave, ask, canEdit, drafted, firstEditable, firstWritten, moveCell, nextEditable, readCell, sameCell, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
-import { columnsHeld, heldLefts } from '../core/frozen.ts';
+import { columnsHeld } from '../core/frozen.ts';
 import { hold } from '../core/held.ts';
 import { atFoot } from '../core/messages.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -35,6 +35,7 @@ import type { Cell, Field, Room, Row } from '../core/windowed.ts';
 import { useBands } from './tablebands.tsx';
 import { columnWidths, firstWhole, layWidths, scrollIn, spaced, stripesOf, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit, initialText } from './celledit.tsx';
+import { useAcross } from './tableacross.ts';
 import { useCellKeys, useWantedRow } from './cellwaiting.ts';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
@@ -306,14 +307,7 @@ export function TableView(props: TableViewProps) {
     scrolled.current();
   }, [chosen, height]);
 
-  const across = (column: number) => {
-    const el = box.current!;
-    // One that stays is always in sight; the rest are seen beside those that do.
-    if (column < held) return;
-    const to = scrollAcross(column - held, widths.slice(held), heldLefts(widths, held, laid.number)[held]!, el.scrollLeft, el.clientWidth);
-    if (to !== null) el.scrollLeft = to;
-  };
-  useEffect(() => across(col), [col]);
+  const across = useAcross(box, widths, held, laid, asCards);
 
   const press = usePressedLine();
   const keyboardCell = () => {
@@ -322,12 +316,14 @@ export function TableView(props: TableViewProps) {
     if (!cell.isConnected) return { chosen: null, col };
     return { chosen: Number(cell.dataset.cellRow), col: Number(cell.dataset.cellColumn) };
   };
-  const choose = (index: number, column = col) => {
+  // `by` says how the cell was come to, for how far the table scrolls across to it; null scrolls nothing.
+  const choose = (index: number, column = col, by: CameBy | null = 'keys') => {
     press.clear();
     onNew.current = index === newRow;
     groups.clear();
     setChosen(index);
     setCol(column);
+    if (by) across(column, by);
     onChoose?.(absolute(index));
   };
 
@@ -368,20 +364,21 @@ export function TableView(props: TableViewProps) {
   };
 
   /** Begins editing a cell (the New row at its first column that may be changed), with what was typed, if anything. */
-  const begin = (row: number, column: number, typed?: string): boolean => {
+  const begin = (row: number, column: number, typed?: string, by: CameBy = 'write'): boolean => {
     let at = column;
     if (row === newRow && !mayEdit(row, at)) at = firstEditable(fields, adds) ?? -1;
     if (at < 0 || !mayEdit(row, at) || busy) return false;
     const field = fields[at]!;
     if (field.kind === 'checkbox') {
       if (typed !== undefined) return false;
+      across(at, by);
       void toggle(row, at);
       return true;
     }
     const value = valueAt(row, at);
     const text = typed === undefined ? initialText(field, value) : typedStart(field, typed, value);
     if (text === null) return false;
-    choose(row, at);
+    choose(row, at, by);
     setSaid('');
     setEditing({ row, col: at, text, fresh: typed !== undefined });
     return true;
@@ -419,7 +416,8 @@ export function TableView(props: TableViewProps) {
       if (how === 'stay') return;
       if (how === 'here') return void (take && focusTable());
       const to = afterSave({ row, col: was.col }, how, total, fields.length);
-      if (groups.move(to, row, how === 'left' ? 'table.prev' : 'table.next')) choose(to.row, to.col);
+      // Gone on to another box meanwhile, the table is not scrolled either.
+      if (groups.move(to, row, how === 'left' ? 'table.prev' : 'table.next')) choose(to.row, to.col, take ? 'keys' : null);
       if (take) focusTable();
     };
     if (was.row === newRow) {
@@ -430,6 +428,7 @@ export function TableView(props: TableViewProps) {
         const to = nextEditable(fields, was.col, how === 'right' ? 1 : -1, adds);
         if (to !== null) {
           setCol(to);
+          across(to);
           setEditing({ row: newRow, col: to, text: initialText(fields[to]!, next[fields[to]!.id]) });
           return;
         }
@@ -453,10 +452,11 @@ export function TableView(props: TableViewProps) {
         if (foot) {
           setFootAdding(false);
           onNew.current = false;
-          choose(count, firstEditable(fields, true) ?? 0);
+          choose(count, firstEditable(fields, true) ?? 0, take ? 'keys' : null);
         } else {
           onNew.current = true;
           setCol(firstEditable(fields, adds) ?? 0);
+          if (take) across(firstEditable(fields, adds) ?? 0);
         }
         if (take) focusTable();
       });
@@ -509,6 +509,7 @@ export function TableView(props: TableViewProps) {
     if (command === 'table.edit') return chosen !== null && (begin(chosen, col) || openRow(chosen));
     if (command === 'table.toggle') {
       if (chosen === null || fields[col]?.kind !== 'checkbox' || !mayEdit(chosen, col)) return false;
+      across(col, 'write');
       void toggle(chosen, col);
       return true;
     }
@@ -640,7 +641,7 @@ export function TableView(props: TableViewProps) {
     // Scrolled away from, though it was chosen already.
     const to = scrollIn(space, newRow, box.current!.scrollTop, height);
     if (to !== null) box.current!.scrollTop = to;
-    across(first ?? col);
+    if (first !== null) across(first);
   }, [wanted, busy, editing, known, adds, shows.shows]);
   // A row of two lines measured as drawn: its lines, the cell's room above and below them, and the rule under it.
   useLayoutEffect(() => {
@@ -855,10 +856,10 @@ export function TableView(props: TableViewProps) {
                   class={`mg-cell mg-frozen mg-number${picking && !isNew ? ' mg-pickable' : ''}`}
                   role="rowheader"
                   onClick={(event) => {
-                    if (isNew) return void begin(index, col);
+                    if (isNew) return void begin(index, col, undefined, 'press');
                     // The number is the row's box to tick: a click toggles it, with Shift picks the range.
                     if (onPick) onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', stretchable));
-                    choose(index);
+                    choose(index, col, null);
                   }}
                 >
                   {picking && !isNew && <span class="mg-pick" data-on={isPicked ? 'true' : 'false'} aria-hidden="true" />}
@@ -872,7 +873,7 @@ export function TableView(props: TableViewProps) {
                   onClick={(event) => {
                     if (isNew || !onPick) return;
                     onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', stretchable));
-                    choose(index);
+                    choose(index, col, null);
                   }}
                 >
                   {!isNew && <span class="mg-pick mg-pick-box" role="checkbox" aria-checked={isPicked} aria-label={`Choose ${(fields[0] && shownCell(fields[0], row?.[fields[0].id])) || `row ${index + 1}`}`} data-on={isPicked ? 'true' : 'false'} />}
@@ -920,12 +921,12 @@ export function TableView(props: TableViewProps) {
                     aria-selected={here}
                     aria-readonly={edits && !may ? true : undefined}
                     onClick={(event) => {
-                      if (isNew) return void begin(index, column);
+                      if (isNew) return void begin(index, column, undefined, 'press');
                       pickBy(event);
-                      choose(index, column);
+                      choose(index, column, 'press');
                       if (field.kind === 'checkbox' && (event.target as Element).closest(TICKS)) void toggle(index, column);
                     }}
-                    onDblClick={(event) => !isNew && !(event.target as Element).closest(TICKS) && (begin(index, column) || openRow(index))}
+                    onDblClick={(event) => !isNew && !(event.target as Element).closest(TICKS) && (begin(index, column, undefined, 'press') || openRow(index))}
                   >
                     {empty ? (
                       <span class="mg-new-says">{source.adding ?? 'New'}</span>
