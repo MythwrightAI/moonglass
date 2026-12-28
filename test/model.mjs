@@ -10,6 +10,7 @@
 import { baselines } from '../src/check/baseline.mjs';
 import { framesAsked, launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { wholeUnderBar } from './underbar.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -84,6 +85,8 @@ for (const tier of ['full', 'flat']) {
     said(at.small[0]?.said === 'Reading truck.glb' && at.small[0].held && at.small[0].line === 'glTF', `${tier}: a stage still reading says so, its buttons not to be pressed and its kind on its line`);
     said(at.small[1]?.said?.startsWith('tractor.glb cannot be drawn here') && at.small[1].held, `${tier}: a stage that cannot draw its model says why`);
     if (tier === 'full') await pictures.look(page, 'model-stage', { clip: await page.locator(`${main} .mg-model-bar`).boundingBox() });
+    // Under an app's own solid bar (moonglass-398), the rest of the model's picture is whole.
+    await wholeUnderBar(page, said, `${tier} model`, page.locator(`${main} .mg-model-room`), ['foot', 'head']);
 
     // By the keys: = draws it nearer, 0 sees it again as first seen; then it rests again.
     const first = await picture(page);

@@ -36,6 +36,7 @@ export { GLSL_VERTEX, shader, WGSL_VERTEX } from './shader.ts';
 export { CANVAS2D_CANNOT, scratchCanvas } from './canvas2d.ts';
 export type { WebGpuAsk } from './webgpu.ts';
 export { gpuSurface } from './surface.ts';
+export { keepWhole } from './wholecanvas.ts';
 export type { Engine, GpuHandle, GpuView } from './surface.ts';
 export type {
   Canvas2dDevice,

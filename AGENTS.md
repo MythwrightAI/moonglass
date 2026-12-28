@@ -54,7 +54,7 @@ keeping its exact length, a colour rule and invalid lengths refused),
 `node test/extensions.mjs` (an extension turned on, a file opened and saved
 through it, against a stand-in, with every request off the machine refused), `node test/adapter.mjs` (WebGPU adapter facts on SwiftShader and misses without the flags, no server needed), `node test/effects.mjs` (the GPU
 primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the effect chain's pixel table on each, a
-lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
+lost WebGL2 context rebuilt, the WebGL2 surface whole under a solid bar), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
 dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
 shots), `node test/flowers.mjs` (the flowers scene on every rung, its petals curved and fluttering (0176), the near ones kept off the content and the rest passing
@@ -544,7 +544,7 @@ dark and light, across and down, fitted and natural, the same picture after ten 
 `node test/model.mjs` (the Model in grid iron: a 3D model's stage as Mythwright's, a bar 6 by 10 px in over a line with
 Reset view, Fit and Floor and how large it is and its triangles at 12 px, the model drawn by the three module and asking
 for no frame at rest, = nearer and 0 as first seen by the keys, Floor by Space, a stage reading and one that cannot draw
-saying so, alike at flat; the shot `model-stage`),
+saying so, alike at flat, the model whole under a solid bar over its foot or head; the shot `model-stage`),
 `node test/pins.mjs` (the Pins: a pin's thread opened by a press and by Enter and closed by Esc, an Esc in the same instant
 as the press that opens a thread or places a draft closing it; a pin on an area its box, faint, its marker at its corner,
 lit as pointed at; in comment mode a drag drawing an area and its draft with the keyboard in its composer, a click still

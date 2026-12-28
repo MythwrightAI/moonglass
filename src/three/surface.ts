@@ -18,6 +18,7 @@ import type { MoonGlass, Surface } from '../core/app.ts';
 import { navigate } from '../nav/controller.ts';
 import { keptOf, underBody } from '../nav/room.ts';
 import type { FrameScheduler } from '../core/frames.ts';
+import { keepWhole } from '../gpu/wholecanvas.ts';
 import type { Path, Tier } from '../core/tiers.ts';
 import { CameraRig } from './camera.ts';
 import { backendOf, frameBookkeeping, stopOwnLoop, THREE_LOOKS, WARM_UP_FRAMES } from './loop.ts';
@@ -159,6 +160,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
         post.outputNode = colour.add(bloom(colour, view.bloom.strength, view.bloom.radius, view.bloom.threshold));
       }
       const path = backendOf(next);
+      keepWhole(next.domElement, path === 'webgl2');
       stats.path = path;
       stats.detail = forceWebGL ? `WebGL2 asked for ${askedBy}${asked === 'canvas2d' ? ' (three has no 2D canvas renderer)' : ''}` : path === 'webgl2' ? 'WebGPU not offered; three fell back to WebGL2' : 'WebGPU';
       badge.textContent = `${PATH_NAMES[path]} · ${tier}`;

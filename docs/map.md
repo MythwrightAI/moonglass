@@ -68,6 +68,11 @@ their system for reduced motion. The look degrades on purpose; the layout never 
     2D canvas), with `rung`, `name`, `missed` and `reason` (`WebGL2, since WebGPU: …`), forced by `?gpu=webgl2`;
     `lost` resolves with why, and when the canvas may be acquired again. `colorSpace` asks for sRGB, display-p3 or the
     screen's own.
+  - `keepWhole(canvas, byWebGl2)`: for an app that puts its own canvas in the page and draws it with a device had from
+    `acquire` or `acquireDevice`. Call it once the device is had, and again after a loss, with whether the rung is
+    `webgl2`: without it, a browser drawing WebGL2 without a graphics card may leave a strip of the picture undrawn
+    under a solid bar elsewhere on the page. It writes the canvas's `transform`, so an app that transforms its canvas
+    itself puts that on a wrapper. `gpuSurface`, the three module's surface and the backdrop call it already.
   - `acquireDevice(ask)`: one device for many canvases, each configured from it and let go as it leaves sight
     (decision 0142).
   - the shared surface, only what every rung does honestly: `texture(source)` (an image, a video frame, a canvas,
