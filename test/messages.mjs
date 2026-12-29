@@ -13,6 +13,7 @@ import { sentChecks } from './sent.mjs';
 import { unreadChecks } from './unread.mjs';
 import { olderMessageChecks } from './older.mjs';
 import { pictureChecks } from './pictures.mjs';
+import { followingChecks } from './following.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
@@ -26,6 +27,7 @@ try {
   await unreadChecks(browser, address, said);
   await sentChecks(browser, address, said);
   await olderMessageChecks(browser, address, said);
+  await followingChecks(browser, address, said);
   await pictureChecks(browser, address, said);
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];

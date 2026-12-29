@@ -131,14 +131,15 @@ export function LogView(props: LogViewProps) {
   };
 
   const tall = useRef<number | null>(null);
-  // How tall all it holds was as it was last laid out, the box's room round its lines too: where it put itself (moonglass-413).
-  const laidWhole = useRef(0);
   const read = () => {
     const el = box.current;
     // Out of sight it measures nothing: what is known stands until it is seen again.
     if (!el || !roomHeight(el)) return;
     const { keys: now, laid: was, isLine: own } = current.current;
-    follow(stillAtFoot(el.scrollTop, roomHeight(el), laidWhole.current, 4));
+    // Against what the lines are laid out to, with the box's room round them, not what the browser has grown to since
+    // (moonglass-413): its own height of all it holds is never less than the box, and nothing while out of sight.
+    const room = getComputedStyle(el);
+    follow(stillAtFoot(el.scrollTop, roomHeight(el), was.height + parseFloat(room.paddingTop) + parseFloat(room.paddingBottom), 4));
     const at = heldLine(was, el.scrollTop, own);
     anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
     setView((one) => (one.top === el.scrollTop && one.height === roomHeight(el) ? one : { top: el.scrollTop, height: roomHeight(el) }));
@@ -179,8 +180,7 @@ export function LogView(props: LogViewProps) {
     const el = box.current;
     if (!el) return;
     // The box's own room above and below its lines is in its scroll height: the foot is read from the box.
-    laidWhole.current = el.scrollHeight;
-    const foot = Math.max(0, laidWhole.current - roomHeight(el));
+    const foot = Math.max(0, el.scrollHeight - roomHeight(el));
     if (following.current) {
       if (Math.abs(el.scrollTop - foot) > 0.5) el.scrollTop = foot;
       seen.current = lines.at(-1)?.n ?? null;

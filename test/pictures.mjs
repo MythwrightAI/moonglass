@@ -152,7 +152,7 @@ export async function pictureChecks(browser, address, said) {
   /** The message `watch` standing where it stood, in every frame. */
   const still = (name, was, seen) => {
     const worst = Math.max(...seen.map((one) => (one.y === null ? Infinity : Math.abs(one.y - was))));
-    said(worst <= 1, `${name}: what is read stands still (${was}, moved ${Math.round(worst * 10) / 10} px at most)`);
+    said(worst <= 0.5, `${name}: what is read stands still (${was}, moved ${Math.round(worst * 10) / 10} px at most)`);
   };
   const withPictures = (id, ...pictures) => [id, 'ana', { pictures }];
 
