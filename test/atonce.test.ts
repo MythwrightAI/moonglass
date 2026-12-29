@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 interface Machine { processors: number; free: number; limit?: number; each?: number; asked?: string }
-const { atOnce, turns, testGroups, nodeRuns, COMPILE_BYTES } =await import(new URL('../scripts/atonce.mjs', import.meta.url).href) as {
+const { atOnce, turns, testGroups, nodeRuns, COMPILE_BYTES } = await import(new URL('../scripts/atonce.mjs', import.meta.url).href) as {
   atOnce(machine: Machine): number;
   turns(width: number): <T>(run: () => Promise<T>, stopped: (out: T) => boolean, again?: () => void) => Promise<T>;
   testGroups(root: string): { compiling: string[]; others: string[] };

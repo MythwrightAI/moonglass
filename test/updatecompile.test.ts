@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync,readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -108,7 +108,7 @@ test('a compiler the system stops is run again, and what it then finds is taken'
 test('a compiler stopped every time is run with fewer beside it until alone, and then it is said why', () => {
   const alone = standIn('kill -9 $$');
   assert.deepEqual([alone.runs, alone.again], [2, 1]);
-  assert.match(alone.said, /^The compiler could not finish: the system stopped it \(SIGKILL\), most likely for want of memory, also when it was run again with fewer beside it\. Close something/);
+  assert.match(alone.said, /^The compiler could not finish: the system stopped it \(SIGKILL\), most likely for want of memory, also when it was run again with fewer beside it\. Close something that takes much memory, or ask for fewer at once with MOONGLASS_COMPILERS=2/);
   assert.match(standIn('exit 137').said, /the system stopped it \(code 137\)/);
 });
 

@@ -44,7 +44,7 @@ const stopped = ({ code, signal }) => signal === 'SIGKILL' || code === 137;
 function unfinished({ code, signal, error, errors, out }, tsc) {
   const begins = 'The compiler could not finish:';
   if (error) return `${begins} it was not found or could not be started, at ${tsc} (${error.message}). Fill node_modules (npm ci), or set MOONGLASS_NODE_MODULES to one that has typescript.`;
-  if (stopped({ code, signal })) return `${begins} the system stopped it (${signal ?? `code ${code}`}), most likely for want of memory, also when it was run again with fewer beside it. Close something that takes much memory, or run fewer at once, and run this again.`;
+  if (stopped({ code, signal })) return `${begins} the system stopped it (${signal ?? `code ${code}`}), most likely for want of memory, also when it was run again with fewer beside it. Close something that takes much memory, or ask for fewer at once with MOONGLASS_COMPILERS=2, and run this again.`;
   const last = (errors.trim() || out.trim()).split('\n').slice(-5).map((line) => line.slice(0, 200)).join('\n');
   const how = signal ? `the signal ${signal} ended it.` : `it ended with code ${code} and listed no fault.`;
   return `${begins} ${how} ${last ? `Its last lines:\n${last}` : 'It wrote nothing.'}`;
