@@ -175,9 +175,12 @@ export async function typed(app, files, place, source) {
     const modules = existsSync(join(app, 'node_modules')) ? resolve(app, 'node_modules') : resolve(MODULES);
     symlinkSync(modules, join(folder, 'node_modules'));
     if (place === '../moonglass') symlinkSync(modules, join(folder, place, 'node_modules'));
-    const out = await new Promise((done) => {
-      // An incremental app may name a build-info file outside its own tree even with --noEmit.
-      const args = ['--noEmit', '--incremental', '--tsBuildInfoFile', join(parent, 'compile.tsbuildinfo'),
+    // An incremental app may name a build-info file outside its own tree even with --noEmit.
+    const built = join(parent, 'compile.tsbuildinfo');
+    const compile = () => new Promise((done) => {
+      // Each compile is a whole one: what a compiler left half written is not read.
+      rmSync(built, { force: true });
+      const args = ['--noEmit', '--incremental', '--tsBuildInfoFile', built,
         '--pretty', 'false', '--listFiles', '--singleThreaded', '--noErrorTruncation', '-p', '.'];
       const ran = spawn(join(MODULES, '.bin/tsc'), args, { cwd: folder });
       let text = '';
@@ -186,6 +189,8 @@ export async function typed(app, files, place, source) {
       ran.on('close', (code) => done(code === 0 || (code === 1 && /error TS\d+/.test(text)) ? text : null));
       ran.on('error', () => done(null));
     });
+    // One compile that does not finish loses a whole look, and a busy machine ends one now and then: it is run once more.
+    const out = await compile() ?? await compile();
     if (out === null) throw new Error('The compiler could not finish. Check the installation and run again.');
     const said = [];
     let met = false;
