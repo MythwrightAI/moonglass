@@ -1,7 +1,8 @@
 // Markdown read into plain values (decision 0062), for the kit's prose to draw: headings, paragraphs, quotes, lists
 // with task items, code fenced and indented, rules, tables, footnotes and reference links. Nothing here makes HTML:
-// HTML written in the text is kept as text, a link's address is kept only where a page may follow it, and an image
-// is only its address and words, which the app resolves or not. Pure, with its cases (`test/markdown.test.ts`).
+// HTML written in the text is kept as text, but for `<sub>` and `<sup>`, read into values as every mark is (decision
+// 0219); a link's address is kept only where a page may follow it, and an image is only its address and words, which the
+// app resolves or not. Pure, with its cases (`test/markdown.test.ts`).
 
 import type { Inline, References } from './inline.ts';
 import { DEEPEST, labelOf, parseInline, plainOf } from './inline.ts';
@@ -65,6 +66,9 @@ const QUOTE = /^ {0,3}> ?/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])(?:([ \t]+)(?![ \t])(.*)|$)/;
 const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
 const HTML = /^ {0,3}<(?:\/?[a-zA-Z][\w-]*(?:[\s/>]|$)|!--)/;
+/** A line beginning with a lowered or raised letter's mark, which is a paragraph's words and no block of HTML. */
+const SMALL = /^ {0,3}<\/?su[bp]>/;
+const beginsHtml = (line: string) => HTML.test(line) && !SMALL.test(line);
 const REF = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*(<[^>]*>|\S+)(?:[ \t]+("[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$/;
 const NOTE = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
 // The spaces after a cell are one run, shared out between two patterns only where a last `|` parts them.
@@ -142,7 +146,7 @@ function cells(line: string): string[] {
 
 /** Whether a line begins a block that ends a paragraph before it; where `full`, a quote's or a list's mark is words. */
 function interrupts(line: string, full = false): boolean {
-  if (fenceOf(line) || atxOf(line) ||RULE.test(line) || HTML.test(line)) return true;
+  if (fenceOf(line) || atxOf(line) ||RULE.test(line) || beginsHtml(line)) return true;
   if (full) return false;
   if (QUOTE.test(line)) return true;
   const item = ITEM.exec(line);
@@ -230,7 +234,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0, d
       at += 1;
       continue;
     }
-    if (HTML.test(line)) {
+    if (beginsHtml(line)) {
       const from = at;
       if (!noCloser && line.trimStart().startsWith('<!--')) {
         let end = at;

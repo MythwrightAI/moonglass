@@ -2075,6 +2075,8 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
   code fenced and indented, rules, pipe tables with their alignment, footnotes, links inline, by reference and bare.
 - Nothing written in the text becomes markup: it is read into plain values and drawn element by element. HTML stays
   text, and a link leads only to http, https, mailto, the same site or a place on the page (`safeHref`).
+- A letter lower or higher, as in vₙ and x²: `v<sub>n</sub>` and `x<sup>2</sup>`, written exactly so, the only tags read
+  (decision 0219). Plain words of them (`plainOf`, a heading's anchor) are the letters alone.
 - An image is fetched only where `resolveImage` gives an address the page may load; else its words stand in.
 - A link to a place in the page takes the keyboard to its anchor and leaves the address alone. Anchors begin with `id`.
 - Code: its language, Copy (a button by the keys, saying what it did), and the plain highlighter's marks in the look's

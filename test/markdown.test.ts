@@ -270,3 +270,111 @@ test('the kind written after a number takes digits, in every language written li
   }
   assert.deepEqual(numbers('x = 1u8', 'py'), ['1u'], 'another family reads numbers as it did');
 });
+
+// A letter lower or higher (moonglass-412): exactly <sub>, </sub>, <sup> and </sup>, and nothing else in angle brackets.
+const low = (...children: Inline[]): Inline => ({ kind: 'sub', children });
+const high = (...children: Inline[]): Inline => ({ kind: 'sup', children });
+const lowered = (said: string) => low(text(said));
+const raised = (said: string) => high(text(said));
+
+test('<sub> draws what is in it lower and <sup> higher, the letters alone as plain words', () => {
+  assert.deepEqual(parseInline('v<sub>n</sub> and x<sup>2</sup>.'), [text('v'), lowered('n'), text(' and x'), raised('2'), text('.')]);
+  assert.equal(plainOf(parseInline('a<sub>k</sub>x<sup>2</sup>')), 'akx2');
+});
+
+test('nothing else in angle brackets is read, and stays the words it is', () => {
+  for (const said of [
+    '<SUB>n</SUB>', '<Sup>2</Sup>', '<sub class="x">n</sub>', '<sub >n</sub>', '<sub>n</sub >', '< sub>n</sub>', '<sub/>', '<sub onclick="alert(1)">n</sub>',
+    '<b>n</b>', '<br>', '<script>alert(1)</script>',
+  ]) {
+    assert.deepEqual(parseInline(`a ${said} b`), [text(`a ${said} b`)], said);
+  }
+});
+
+test('an opener goes with the next closer of its kind, and one before another opener is words', () => {
+  assert.deepEqual(parseInline('a<sub>b<sub>c</sub>d</sub>'), [text('a<sub>b'), lowered('c'), text('d</sub>')]);
+  assert.deepEqual(parseInline('a<sup>b<sub>c</sub>d</sup>'), [text('a<sup>b'), lowered('c'), text('d</sup>')]);
+  assert.deepEqual(parseInline('<sub>a</sup>b</sub>'), [low(text('a</sup>b'))]);
+  assert.deepEqual(parseInline('<sub>a</sub>b</sub>'), [lowered('a'), text('b</sub>')]);
+});
+
+test('a closer in a code span or after a backslash is none, and \\<sub> is words', () => {
+  assert.deepEqual(parseInline('<sub>`</sub>`'), [text('<sub>'), { kind: 'code', text: '</sub>' }]);
+  assert.deepEqual(parseInline('<sub>a`</sub>`b</sub>'), [low(text('a'), { kind: 'code', text: '</sub>' }, text('b'))]);
+  assert.deepEqual(parseInline('<sub>a\\</sub>'), [text('<sub>a</sub>')]);
+  assert.deepEqual(parseInline('\\<sub>a</sub>'), [text('<sub>a</sub>')]);
+  assert.deepEqual(parseInline('`<sub>`a</sub>'), [{ kind: 'code', text: '<sub>' }, text('a</sub>')]);
+});
+
+test('words, emphasis, strong, struck, underlined, code and links may stand in it, and it in them', () => {
+  assert.deepEqual(parseInline('<sup>*a* **b** ~~c~~ ++d++ `e` [f](/g)</sup>'), [
+    high(
+      { kind: 'em', children: [text('a')] }, text(' '), { kind: 'strong', children: [text('b')] }, text(' '), { kind: 'del', children: [text('c')] }, text(' '),
+      { kind: 'ins', children: [text('d')] }, text(' '), { kind: 'code', text: 'e' }, text(' '), { kind: 'link', href: '/g', children: [text('f')] },
+    ),
+  ]);
+  assert.deepEqual(parseInline('**x<sup>2</sup>**'), [{ kind: 'strong', children: [text('x'), raised('2')] }]);
+  assert.deepEqual(parseInline('[v<sub>n</sub>](/v)'), [{ kind: 'link', href: '/v', children: [text('v'), lowered('n')] }]);
+  assert.deepEqual(parseInline('<sup>www.example.org</sup>'), [high({ kind: 'link', href: 'https://www.example.org', children: [text('www.example.org')] })]);
+});
+
+test('with an image, a footnote, a line break or nothing but spaces in it, all of it stays as written', () => {
+  const image: Inline = { kind: 'image', src: '/i.png', alt: 'i' };
+  assert.deepEqual(parseInline('<sub>a ![i](/i.png)</sub>'), [text('<sub>a '), image, text('</sub>')]);
+  assert.deepEqual(parseInline('<sub>**![i](/i.png)**</sub>'), [text('<sub>'), { kind: 'strong', children: [image] }, text('</sub>')]);
+  assert.deepEqual(parseInline('<sup>[^a]</sup>'), [text('<sup>'), { kind: 'footref', label: 'a' }, text('</sup>')]);
+  assert.deepEqual(parseInline('<sub>a  \nb</sub>'), [text('<sub>a'), { kind: 'break' }, text('b</sub>')]);
+  assert.deepEqual(parseInline('<sub>a\\\nb</sub>'), [text('<sub>a'), { kind: 'break' }, text('b</sub>')]);
+  assert.deepEqual(parseInline('<sub></sub> <sup>   </sup>'), [text('<sub></sub> <sup>   </sup>')]);
+});
+
+test('one left open, and a closer alone, are words', () => {
+  for (const said of ['a <sub> b', 'a </sub> b', 'a <sup>b</sub>']) assert.deepEqual(parseInline(said), [text(said)], said);
+});
+
+test('a letter lower or higher counts among the 100 marks in each other', () => {
+  const inside = (times: number) => {
+    let node = parseInline(`${'['.repeat(times)}<sub>a</sub>${'](/x)'.repeat(times)}`)[0]!;
+    while (node.kind === 'link') node = node.children[0]!;
+    return node.kind;
+  };
+  assert.equal(inside(99), 'sub');
+  assert.equal(inside(100), 'text');
+});
+
+test('a line beginning with one of the four is a paragraph, not a block of HTML, and ends none', () => {
+  for (const [mark, kind] of [['<sub>', low], ['<sup>', high]] as const) {
+    const close = mark.replace('<', '</');
+    assert.deepEqual(parseMarkdown(`${mark}2${close}H is heavier.`).blocks, [{ kind: 'paragraph', children: [kind(text('2')), text('H is heavier.')] }]);
+    assert.deepEqual(parseMarkdown(`Heavy water:\n${mark}2${close}H.`).blocks, [{ kind: 'paragraph', children: [text('Heavy water: '), kind(text('2')), text('H.')] }]);
+    assert.deepEqual(one(`${close} alone`), { kind: 'paragraph', children: [text(`${close} alone`)] });
+    assert.deepEqual(one(`   ${mark}`), { kind: 'paragraph', children: [text(mark)] });
+  }
+  for (const line of ['<sub class="x">n</sub>', '<SUB>n</SUB>', '<sub >n', '<sub', '<div><sub>n</sub></div>', '<subtle>']) assert.equal(one(line).kind, 'html', line);
+  assert.equal(parseMarkdown('words\n<sub class="x">n</sub>').blocks[1]!.kind, 'html');
+  // In HTML that has begun, such a line stays the box's, as before.
+  assert.deepEqual(parseMarkdown('<div>\n<sub>n</sub>').blocks, [{ kind: 'html', text: '<div>\n<sub>n</sub>' }]);
+});
+
+test('in a heading, a list, a quote, a table and a footnote they are read as in a paragraph', () => {
+  const said = [text('x'), raised('2')];
+  const heading = one('# x<sup>2</sup>') as Extract<Block, { kind: 'heading' }>;
+  assert.deepEqual([heading.id, heading.children], ['x2', said]);
+  assert.equal(contentsOf(parseMarkdown('# x<sup>2</sup>'))[0]!.text, 'x2');
+  const list = one('- <sup>2</sup>H') as Extract<Block, { kind: 'list' }>;
+  assert.deepEqual(list.items[0]!.children, [{ kind: 'paragraph', children: [raised('2'), text('H')] }]);
+  assert.deepEqual(one('> a\n<sup>2</sup>'), { kind: 'quote', children: [{ kind: 'paragraph', children: [text('a '), raised('2')] }] });
+  assert.deepEqual(one('| a |\n|---|\n<sup>2</sup> | b'), { kind: 'table', align: [null], head: [[text('a')]], rows: [[[raised('2')]]] });
+  assert.deepEqual(one('| v<sub>n</sub> |\n|---|'), { kind: 'table', align: [null], head: [[text('v'), lowered('n')]], rows: [] });
+  const noted = parseMarkdown('a[^1]\n\n[^1]: <sup>2</sup>H');
+  assert.deepEqual(noted.footnotes[0]!.children, [{ kind: 'paragraph', children: [raised('2'), text('H')] }]);
+});
+
+test('100,000 openers never closed, or with one closer at the end, are read in under a second', () => {
+  for (const source of [`${'<sub>'.repeat(100_000)}x`, `${'<sub>'.repeat(100_000)}x</sub>`, `${'<sup>`'.repeat(100_000)}x</sup>`]) {
+    const from = performance.now();
+    parseMarkdown(source);
+    const took = performance.now() - from;
+    assert.ok(took < 1000, `${source.slice(0, 12)}… took ${took.toFixed(0)} ms`);
+  }
+});

@@ -1,7 +1,9 @@
 // Markdown's inline parts (decision 0062): what a paragraph, a heading or a table's cell says, read into a tree of plain
 // values, never HTML. Code spans, emphasis and strong (`*` and `_`), struck text (`~~`), underlined (`++`, as
 // Mythwright's composer writes it), links inline, by reference and written bare, images, footnote references, hard
-// breaks and backslash escapes. HTML written in the text is kept as text. A link's address is kept only where it is one a page may follow (`safeHref`).
+// breaks and backslash escapes. A letter lower or higher is written `<sub>…</sub>` or `<sup>…</sup>` (decision 0219);
+// all other HTML written in the text is kept as text. A link's address is kept only where it is one a page may follow
+// (`safeHref`).
 
 /** A piece of a line. */
 export type Inline =
@@ -11,6 +13,8 @@ export type Inline =
   | { kind: 'strong'; children: Inline[] }
   | { kind: 'del'; children: Inline[] }
   | { kind: 'ins'; children: Inline[] }
+  | { kind: 'sub'; children: Inline[] }
+  | { kind: 'sup'; children: Inline[] }
   | { kind: 'link'; href: string; title?: string; children: Inline[] }
   | { kind: 'image'; src: string; alt: string; title?: string }
   | { kind: 'footref'; label: string }
@@ -185,6 +189,37 @@ function mailIn(rest: string): RegExpExecArray | null {
   return found && found[2]!.slice(1, -1).includes('.') ? found : null;
 }
 
+/** `<sub>` or `<sup>` at the start, written exactly so. */
+const SMALL = /^<(su[bp])>/;
+
+/**
+ * Where the closer of a `<sub>` or `<sup>` begins, looked for from the end of its opener; -1 where there is none, or
+ * where another of either opener comes first. A closer in a code span or after a backslash is none. It never looks past
+ * the next opener, so all the openers of a text together read it once.
+ */
+function smallCloser(text: string, from: number, kind: string): number {
+  for (let at = from; at < text.length; at += 1) {
+    const one = text[at]!;
+    if (one === '\\') {
+      if (ESCAPABLE.includes(text[at + 1]!)) at += 1;
+    } else if (one === '`') {
+      let stop = at + 1;
+      while (text[stop] === '`') stop += 1;
+      const run = text.slice(at, stop);
+      const end = text.indexOf(run, stop);
+      at = (end > 0 && text[end + run.length] !== '`' ? end + run.length : stop) - 1;
+    } else if (one === '<') {
+      if (text.startsWith(`</${kind}>`, at)) return at;
+      if (text.startsWith('<sub>', at) || text.startsWith('<sup>', at)) return -1;
+    }
+  }
+  return -1;
+}
+
+/** Whether there is what a lowered or raised letter may not hold: an image, a footnote's number or a line break. */
+const unfitSmall = (nodes: readonly Inline[]): boolean =>
+  nodes.some((one) => one.kind === 'image' || one.kind === 'footref' || one.kind === 'break' || ('children' in one && unfitSmall(one.children)));
+
 /** `parseInline`, for words that stand in `depth` links and emphasis. */
 function read(text: string, refs: References, depth: number): Inline[] {
   const looked = lookedIn(text);
@@ -257,6 +292,21 @@ function read(text: string, refs: References, depth: number): Inline[] {
         push({ kind: 'link', href, children: [{ kind: 'text', text: auto[1]! }] });
         at += auto[0].length;
         continue;
+      }
+      const small = depth < DEEPEST ? SMALL.exec(rest) : null;
+      if (small) {
+        const kind = small[1] as 'sub' | 'sup';
+        const from = at + small[0].length;
+        const close = smallCloser(text, from, kind);
+        const inner = close < 0 ? '' : text.slice(from, close);
+        if (inner.trim() !== '') {
+          const children = read(inner, refs, depth + 1);
+          if (!unfitSmall(children)) {
+            push({ kind, children });
+            at = close + kind.length + 3;
+            continue;
+          }
+        }
       }
     }
     if (one === '[' && text[at + 1] === '^') {

@@ -1,7 +1,8 @@
 // Rendered Markdown in the kit's type (decision 0062): headings, lists and task items, code with a plain highlighter
 // and Copy, tables, quotes, links, images and footnotes. It draws the plain values `parseMarkdown` reads, element by
-// element, so nothing written in the text becomes markup: HTML stays text, a link leads only where a page may follow
-// it, and an image is fetched only where the app resolves it (`resolveImage`); without it, its words stand in.
+// element, so nothing written in the text becomes markup: HTML stays text but for `<sub>` and `<sup>`, read as marks
+// (decision 0219), a link leads only where a page may follow it, and an image is fetched only where the app resolves it
+// (`resolveImage`); without it, its words stand in.
 
 import { Glyph } from './glyphs.tsx';
 import type { ComponentChildren, JSX } from 'preact';
@@ -195,6 +196,19 @@ function inline(nodes: readonly Inline[], drawing: Drawing): ComponentChildren[]
         return <del key={at}>{inline(one.children, drawing)}</del>;
       case 'ins':
         return <u key={at}>{inline(one.children, drawing)}</u>;
+      // The line round each moves it, by the size of the words there; the element in it is the smaller letter.
+      case 'sub':
+        return (
+          <span key={at} class="mg-prose-lowered">
+            <sub class="mg-prose-sub">{inline(one.children, drawing)}</sub>
+          </span>
+        );
+      case 'sup':
+        return (
+          <span key={at} class="mg-prose-raised">
+            <sup class="mg-prose-sup">{inline(one.children, drawing)}</sup>
+          </span>
+        );
       case 'break':
         return <br key={at} />;
       case 'footref': {

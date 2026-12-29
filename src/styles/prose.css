@@ -107,6 +107,32 @@
   font-size: max(var(--mg-least, 12px), 0.88em);
 }
 
+/* A letter lower or higher (decision 0219), the same in every look. The line round it, at the size of the words there,
+   moves it by a share of that size: up 0.35, down 0.18, which in a message's line (13 px on 1.45) touches none of the
+   words over or under. Only a lowered p or g straight over a raised tall letter of the next line meets it, by 1 px;
+   shares that part those too leave the lowering hardly seen. The letter is three quarters of that size. Neither has a
+   height in the line. */
+.mg-prose-lowered,
+.mg-prose-raised {
+  position: relative;
+  line-height: 0;
+}
+
+.mg-prose-lowered {
+  top: 0.18em;
+}
+
+.mg-prose-raised {
+  top: -0.35em;
+}
+
+.mg-prose-sub,
+.mg-prose-sup {
+  font-size: max(var(--mg-least, 12px), 0.75em);
+  line-height: 0;
+  vertical-align: baseline;
+}
+
 .mg-prose ul,
 .mg-prose ol {
   padding-left: calc(22px * var(--mg-density));

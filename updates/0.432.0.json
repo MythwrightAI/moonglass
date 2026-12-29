@@ -1,0 +1,57 @@
+{
+  "version": "0.432.0",
+  "changes": [
+    {
+      "id": "letters-lower-and-higher",
+      "kind": "looks",
+      "says": "Written text with <sub>…</sub> or <sup>…</sup> now draws what is in it lower or higher, and a line beginning with one is a paragraph, no longer a box of HTML. Before, the marks were shown as words. An app has nothing to do.",
+      "kept": [
+        "kept/uses-prose.tsx",
+        "kept/uses-markdown-editor.tsx",
+        "kept/uses-message-list.tsx",
+        "kept/uses-replies.tsx",
+        "kept/comment-lines.tsx",
+        "kept/markdown-narrow.tsx",
+        "kept/reply-is-offered-first.tsx",
+        "kept/a-reply-says-whose-clock.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Prose",
+            "<MarkdownEditor",
+            "<MessageList",
+            "<Replies"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "markdown-values-sub-and-sup",
+      "kind": "choice",
+      "says": "parseMarkdown and parseInline answer two kinds of inline value more, sub and sup, each with children as em has.",
+      "decide": "Where the app walks those values itself, see that it draws or reads the two kinds, or at least their children, so that no letter is lost.",
+      "kept": [
+        "kept/walks-markdown-values.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "parseMarkdown(",
+            "parseInline("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}
