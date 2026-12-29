@@ -1,0 +1,29 @@
+{
+  "version": "0.428.0",
+  "changes": [
+    {
+      "id": "panel-that-stays-is-kept",
+      "kind": "choice",
+      "says": "A panel that stays is kept as it is when a panel beside it opens, closes, is folded or is dragged: its views are not mounted again, so the keyboard, the caret, the scroll, their state and a page in a frame stay. The browser's undo is not kept in a panel that changes its level in the layout. In a browser without moveBefore a page in a frame is still loaded again.",
+      "decide": "Where the app made up for the panel being drawn anew (giving the keyboard, a scroll or a state back after a layout change, or counting on a view being mounted again then), that can go.",
+      "kept": [
+        "kept/uses-workbench.tsx",
+        "kept/uses-mount-template.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Workbench",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
+        }
+      }
+    }
+  ]
+}

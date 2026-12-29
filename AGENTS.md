@@ -736,7 +736,10 @@ prose drawn as before, the ninth and further standing where the eighth does, ten
 `node test/composerstill.mjs` (what stands over a box being written in standing still, moonglass-401: letters and lines taken away
 and added under a message list, a log, a table that follows its end, a plain scroller and a whole page, at the foot and above it,
 places read after the frame).
-All two hundred and forty-nine use `src/check/browser.mjs`.
+`node test/dockkept.mjs` (a panel that stays kept as a view beside it opens in a group of its own, is folded, dragged and closed:
+the keyboard, caret, marked words, scroll, a frame's page and a view's state as they were, no typed letter lost, with and without
+`moveBefore`; the dock's elements in each other in the demo, the starter and the templates).
+All two hundred and fifty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

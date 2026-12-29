@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.428.0 (2026-12-29)
+
+- You can now go on writing while a panel opens or closes beside the one you are in. No letter is lost, and the caret,
+  what you had marked and how far you had scrolled stay as they were; a page shown in a panel is not loaded again. Undo
+  of what you typed before is still lost in a panel that moves a level in the layout. In a browser that cannot move a page
+  without loading it, a page in a panel is loaded again as before. Apps have nothing to do, and can take out their own
+  ways round this.
+
 ## 0.427.0 (2026-12-28)
 
 - When you send a message, the conversation now goes to it, also if you had scrolled up to read something older, and

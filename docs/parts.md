@@ -1499,6 +1499,33 @@ const source: BoardSource = {
 
 `test/frame.mjs`; `test/heads.mjs`.
 
+## A panel that stays is kept
+
+A panel beside another opens, closes, is folded or is dragged, and the ones that stay are moved to their new place, not
+made anew (decision 0218): their views keep the keyboard, the caret, the marked words, every scroll and their state, and
+a page in a frame is not loaded again. An app does nothing for this. A view dragged to another group, the views of a
+folded group and a part put away in a narrow window are made anew.
+
+**Undo is not kept across a move**: in a panel that changes its level in the layout, what was typed before cannot be
+undone. In one that is only resized it can. In a browser without `moveBefore` the keyboard, the caret and the scroll are
+put back by hand, a box that saves as it is left hears a blur meanwhile, and **a page in a frame is loaded again**.
+
+What a move keeps, tried in Chromium 149 and in no other browser:
+
+| | `moveBefore` | `insertBefore` |
+|---|---|---|
+| Keyboard | kept | lost, put back |
+| Textarea: caret and marked stretch | kept | put back |
+| Contenteditable: caret and marked stretch | lost, put back | lost, put back |
+| Scroll of textarea, list and outer box | kept | lost, put back |
+| Scroll of contenteditable | lost, put back | lost, put back |
+| Undo of what was typed before the move | **lost** | **lost** |
+| iframe | not loaded again | **loaded again** |
+| WebGL canvas | kept | kept |
+| Running animation | goes on | starts again |
+
+`test/dockkept.mjs`, `test/dockways.test.ts`.
+
 ## A group with no tab strip, and rail items
 
 `group('main', views)` with `strip: false` (or `app.stripGroup('main', false)`) shows one view at a time in place, its

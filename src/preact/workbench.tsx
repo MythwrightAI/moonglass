@@ -8,8 +8,11 @@
 // (`data-room` and `--mg-room-*`), and the room it was first fitted into, kept while panels move (`data-room-kept`,
 // `--mg-kept-*`).
 
+import { createPortal } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { drawnGroups } from '../core/dockways.ts';
+import { keptElement, noneKept, Parking, Placing } from './dockkept.tsx';
 import type { MoonGlass } from '../core/app.ts';
 import type { DockNode, Group, Split } from '../core/dock.ts';
 import { groupOf, groups, resize, stripShown } from '../core/dock.ts';
@@ -58,9 +61,18 @@ export function Workbench({ app, icon, density = 'comfortable', main, viewport }
   const under = underGroup(app, main, viewport);
   const box = useRef<HTMLDivElement>(null);
   const narrow = useNarrow(app, box);
+  // Each group's element is its own, kept and moved where the tree comes to want it (decision 0218).
+  const kept = useRef(noneKept()).current;
+  const drawn = narrow.width > 0 ? drawnGroups(app.dock.root, narrow.away) : [];
   return (
     <div ref={box} class="mg-workbench" data-dock-width={narrow.width} data-density={density} data-viewport={under ? 'over' : undefined}>
-      {narrow.width > 0 && <NodeView app={app} node={app.dock.root} icon={icon} under={under} narrow={narrow} />}
+      <Parking kept={kept} drawn={drawn} box={box}>
+        {narrow.width > 0 && <NodeView app={app} node={app.dock.root} icon={icon} under={under} narrow={narrow} />}
+      </Parking>
+      <Placing kept={kept} drawn={drawn} box={box} />
+      {drawn.map((one) => (
+        <GroupView key={one.key} app={app} group={one.group} icon={icon} under={under === one.group.id} into={keptElement(kept, one)} />
+      ))}
       {/* The page's one tooltip, for everything that says data-tip (a second Tips anywhere draws nothing). */}
       <Tips />
       {/* The dialog registered with the app that is open (app.dialogs), with its sections. */}
@@ -147,8 +159,10 @@ function Away({ app, split, part, icon }: { app: MoonGlass; split: Split; part: 
   );
 }
 
-function NodeView({ app, node, icon, under, narrow }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow: Narrowed & { moved?: (root: DockNode, id: string) => void } }) {
-  if (node.kind === 'group') return <GroupView app={app} group={node} icon={icon} under={under === node.id} />;
+/** `apart`: drawn outside the dock's tree (a part put away, in its drawer), its groups drawn where they stand. */
+function NodeView({ app, node, icon, under, narrow, apart }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow: Narrowed & { moved?: (root: DockNode, id: string) => void }; apart?: boolean }) {
+  // In the dock's tree a group's place is left empty, for its own element to be put there.
+  if (node.kind === 'group') return apart ? <GroupView app={app} group={node} icon={icon} under={under === node.id} /> : null;
   // A part that holds the group under the panels lets it out: its body is laid over the whole dock.
   const holds = (one: DockNode) => (under !== null && groups(one).some((g) => g.id === under)) || undefined;
   const [sized1, sized2] = flexOf(node.sizing);
@@ -162,7 +176,7 @@ function NodeView({ app, node, icon, under, narrow }: { app: MoonGlass; node: Do
   const side = 'firstPx' in node.sizing ? 'first' : 'second';
   const flexed = (at: 'first' | 'second', usual: string) => (away ? (at === away ? `0 0 ${FOLDED}px` : '1 1 0') : given !== undefined && at === side ? `0 1 ${given}px` : usual);
   const put = (at: 'first' | 'second') => at === away || folded(node[at]);
-  const within = (at: 'first' | 'second') => (at === away ? <Away app={app} split={node} part={node[at]} icon={icon} /> : <NodeView app={app} node={node[at]} icon={icon} under={under} narrow={narrow} />);
+  const within = (at: 'first' | 'second') => (at === away ? <Away app={app} split={node} part={node[at]} icon={icon} /> : <NodeView app={app} node={node[at]} icon={icon} under={under} narrow={narrow} apart={apart} />);
   return (
     <div class={`mg-split mg-split-${node.dir}`} data-split={node.id} data-narrow={away ? 'away' : undefined} style={away ? { '--mg-away-strip': `${FOLDED}px` } : undefined}>
       <div class={`mg-part${put('first') ? ' mg-part-folded' : ''}`} style={{ flex: flexed('first', first) }} data-holds-under={holds(node.first)}>
@@ -184,7 +198,7 @@ function NodeView({ app, node, icon, under, narrow }: { app: MoonGlass; node: Do
           class="mg-part-over"
           onClose={() => app.showAway(null)}
         >
-          <NodeView app={app} node={node[away]} icon={icon} under={under} narrow={WIDE} />
+          <NodeView app={app} node={node[away]} icon={icon} under={under} narrow={WIDE} apart />
         </ViewDrawer>
       )}
     </div>
@@ -252,28 +266,32 @@ function useUnderlay(on: boolean, section: { current: HTMLElement | null }, body
   useLayoutEffect(() => place.current?.());
 }
 
-function GroupView({ app, group, icon, under }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; under: boolean }) {
-  const section = useRef<HTMLElement>(null);
+/** A group, drawn `into` its kept element where it has one, else as an element where it stands. */
+function GroupView({ app, group, icon, under, into }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; under: boolean; into?: HTMLElement }) {
+  const section = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement>(null);
   useUnderlay(under && !group.folded, section, body);
-  if (group.folded) {
-    return (
-      <section class="mg-group mg-group-folded" data-group={group.id} data-ground={group.ground} aria-label="A folded panel">
-        <div class="mg-fold-strip" role="toolbar" aria-orientation="vertical" aria-label="A folded panel: choose a view to unfold it">
-          {group.tabs.map((id) => {
-            const view = app.views.get(id);
-            return (
-              <button key={id} type="button" class="mg-fold-tab" aria-label={`Unfold to ${view?.title ?? id}`} {...tooltip(view?.title ?? id)} onClick={() => app.foldGroup(group.id, false, id)}>
-                {icon && view?.glyph ? icon(view.glyph) : (view?.title ?? id).slice(0, 1)}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-    );
-  }
-  return (
-    <section ref={section} class="mg-group" data-group={group.id} data-ground={group.ground} data-strip={stripShown(group) ? undefined : 'none'} data-under={under || undefined}>
+  const folded = group.folded === true;
+  const said = {
+    'data-group': group.id,
+    'data-ground': group.ground,
+    'data-strip': folded || stripShown(group) ? undefined : 'none',
+    'data-under': (!folded && under) || undefined,
+    'aria-label': folded ? 'A folded panel' : undefined,
+  };
+  const inside = folded ? (
+    <div class="mg-fold-strip" role="toolbar" aria-orientation="vertical" aria-label="A folded panel: choose a view to unfold it">
+      {group.tabs.map((id) => {
+        const view = app.views.get(id);
+        return (
+          <button key={id} type="button" class="mg-fold-tab" aria-label={`Unfold to ${view?.title ?? id}`} {...tooltip(view?.title ?? id)} onClick={() => app.foldGroup(group.id, false, id)}>
+            {icon && view?.glyph ? icon(view.glyph) : (view?.title ?? id).slice(0, 1)}
+          </button>
+        );
+      })}
+    </div>
+  ) : (
+    <>
       {stripShown(group) && <TabStrip app={app} group={group} icon={icon} />}
       <div class="mg-body" ref={body}>
         {group.tabs.map((id) => {
@@ -286,7 +304,21 @@ function GroupView({ app, group, icon, under }: { app: MoonGlass; group: Group; 
           );
         })}
       </div>
-    </section>
+    </>
   );
+  if (!into) {
+    return (
+      <section ref={section} class={folded ? 'mg-group mg-group-folded' : 'mg-group'} {...said}>
+        {inside}
+      </section>
+    );
+  }
+  section.current = into;
+  into.classList.toggle('mg-group-folded', folded);
+  for (const [name, value] of Object.entries(said)) {
+    if (value === undefined) into.removeAttribute(name);
+    else into.setAttribute(name, String(value));
+  }
+  return createPortal(inside, into);
 }
 
