@@ -192,6 +192,19 @@ export function messagesInSight(laid: LaidLines, top: number, height: number, ov
 }
 
 /**
+ * The line a list scrolled to `top` holds to (moonglass-410): the first whose top is in sight that is one of the app's
+ * own (`own`: a message, a line of a log), since a line that names a day or says something is loading moves up over the
+ * older ones as they come, or goes. Where none of the app's own stands there or under it, the first line in sight. The
+ * list's top may then be over the line held, and its offset less than nothing.
+ */
+export function heldLine(laid: LaidLines, top: number, own: (at: number) => boolean): number {
+  let first = lineAt(laid, top);
+  if (laid.tops[first]! < top && first + 1 < laid.tops.length) first += 1;
+  for (let at = first; at < laid.tops.length; at += 1) if (own(at)) return at;
+  return first;
+}
+
+/**
  * Where a list goes so that what the person was reading stays put as lines come or change above it: the line that was
  * at the top (`anchor`, its key, `offset` pixels above the top) at the same place again. Null where it is gone.
  */

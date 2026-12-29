@@ -10,8 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { LogLine, LogSource } from '../core/logs.ts';
 import { cameSaid, foundIn, foundSaid, foundStep, linesFound, logText, logTime, logTone } from '../core/logs.ts';
-import { atFoot, keptAt, laidOut, lineAt, messagesInSight } from '../core/messages.ts';
-import type { LaidLines } from '../core/messages.ts';
+import { atFoot, heldLine, keptAt, laidOut, messagesInSight } from '../core/messages.ts';
 import { isKnown, listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { IconButton } from './head.tsx';
@@ -48,11 +47,6 @@ const GUESS = 18;
 const NEAR_TOP = 240;
 
 type Shown = { kind: 'line'; key: string; line: LogLine } | { kind: 'let-go'; key: string; said: string } | { kind: 'earlier'; key: string };
-
-const firstWhole = (laid: LaidLines, top: number) => {
-  const at = lineAt(laid, top);
-  return laid.tops[at]! < top && at + 1 < laid.tops.length ? at + 1 : at;
-};
 
 /** A line's words with what the search found marked, the line found now marked as the one. */
 function Marked({ text, sought }: { text: string; sought: string }) {
@@ -102,8 +96,10 @@ export function LogView(props: LogViewProps) {
   const [view, setView] = useState({ top: 0, height: 400 });
   const following = useRef(true);
   const anchor = useRef<{ key: string; offset: number } | null>(null);
-  const current = useRef({ keys, laid });
-  current.current = { keys, laid };
+  // What stays put is a line of the log, never the one saying earlier ones are read or were let go of.
+  const isLine = (at: number) => shown[at]?.kind === 'line';
+  const current = useRef({ keys, laid, isLine });
+  current.current = { keys, laid, isLine };
   // The last line seen while following: those after it came while the person read above.
   const seen = useRef<number | null>(null);
   const [isFollowing, setFollowing] = useState(true);
@@ -139,9 +135,9 @@ export function LogView(props: LogViewProps) {
     const el = box.current;
     // Out of sight it measures nothing: what is known stands until it is seen again.
     if (!el || !roomHeight(el)) return;
-    const { keys: now, laid: was } = current.current;
+    const { keys: now, laid: was, isLine: own } = current.current;
     follow(atFoot(el.scrollTop, roomHeight(el), el.scrollHeight, 4));
-    const at = firstWhole(was, el.scrollTop);
+    const at = heldLine(was, el.scrollTop, own);
     anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
     setView((one) => (one.top === el.scrollTop && one.height === roomHeight(el) ? one : { top: el.scrollTop, height: roomHeight(el) }));
     if (el.scrollTop < NEAR_TOP && !following.current) askEarlier();
@@ -216,7 +212,7 @@ export function LogView(props: LogViewProps) {
     const top = laid.tops[place] ?? 0;
     follow(false);
     el.scrollTop = Math.max(0, top - roomHeight(el) / 2);
-    const now = firstWhole(laid, el.scrollTop);
+    const now = heldLine(laid, el.scrollTop, isLine);
     anchor.current = { key: keys[now]!, offset: el.scrollTop - laid.tops[now]! };
     setView({ top: el.scrollTop, height: roomHeight(el) });
   };

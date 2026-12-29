@@ -11,9 +11,9 @@ import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';
+import type { Entry, Message, MessageSource } from '../core/messages.ts';
 import type { HadMessages } from '../core/messages.ts';
-import { atFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
+import { atFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, messagesInSight, messageStep, messageTime, heldLine } from '../core/messages.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 import { Avatar } from './avatar.tsx';
@@ -122,12 +122,6 @@ const NEAR_TOP = 320;
 
 type Line = Entry | { kind: 'older'; key: string };
 
-/** The first line whose top is in sight: what stays put, so a line above it changing height moves nothing read. */
-const firstWhole = (laid: LaidLines, top: number) => {
-  const at = lineAt(laid, top);
-  return laid.tops[at]! < top && at + 1 < laid.tops.length ? at + 1 : at;
-};
-
 /**
  * A channel's messages: long, followed at its foot, days and new ones marked, older ones fetched, each with its
  * acts.
@@ -166,6 +160,8 @@ export function MessageList(props: MessageListProps) {
   const [fetching, setFetching] = useState(false);
   const lines: Line[] = fetching ? [{ kind: 'older', key: 'older' }, ...entries] : entries;
   const keys = lines.map((one) => one.key);
+  // What stays put is a message, so a line above it changing height or going moves nothing read.
+  const isMessage = (at: number) => lines[at]?.kind === 'message';
 
   // Each line's height as it measured; a guess until it has.
   const heights = useRef(new Map<string, number>());
@@ -180,8 +176,8 @@ export function MessageList(props: MessageListProps) {
   // At the foot, it follows what comes; else the line at the top stays where it is.
   const following = useRef(true);
   const anchor = useRef<{ key: string; offset: number } | null>(null);
-  const shown = useRef({ keys, laid });
-  shown.current = { keys, laid };
+  const shown = useRef({ keys, laid, isMessage });
+  shown.current = { keys, laid, isMessage };
 
   const [chosen, setChosen] = useState<string | null>(null);
   const moving = useRef(false);
@@ -217,9 +213,9 @@ export function MessageList(props: MessageListProps) {
     const el = box.current;
     // Out of sight it measures nothing: what is known stands until it is seen again.
     if (!el || !roomHeight(el)) return;
-    const { keys: now, laid: was } = shown.current;
+    const { keys: now, laid: was, isMessage: own } = shown.current;
     following.current = atFoot(el.scrollTop, roomHeight(el), el.scrollHeight);
-    let at = firstWhole(was, el.scrollTop);
+    let at = heldLine(was, el.scrollTop, own);
     // A provisional divider and day heading can move above the next page.
     if (opening.current?.more && opening.current.id) at = Math.max(at, now.indexOf(opening.current.id));
     anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
@@ -393,8 +389,8 @@ export function MessageList(props: MessageListProps) {
     if (centre) el.scrollTop = top - Math.max(0, (roomHeight(el) - (bottom - top)) / 2);
     else if (top < el.scrollTop) el.scrollTop = top;
     else if (bottom > el.scrollTop + roomHeight(el)) el.scrollTop = Math.min(top, bottom - roomHeight(el));
-    // The line now at the top is what stays put.
-    const now = firstWhole(laid, el.scrollTop);
+    // The message now at the top is what stays put.
+    const now = heldLine(laid, el.scrollTop, isMessage);
     anchor.current = { key: keys[now]!, offset: el.scrollTop - laid.tops[now]! };
     if (el.scrollTop + roomHeight(el) >= laid.height - 1) following.current = true;
     centring.current = centre ? id : null;

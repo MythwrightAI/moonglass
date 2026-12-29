@@ -11,6 +11,7 @@
 
 import { sentChecks } from './sent.mjs';
 import { unreadChecks } from './unread.mjs';
+import { olderMessageChecks } from './older.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
@@ -23,6 +24,7 @@ const browser = await launch();
 try {
   await unreadChecks(browser, address, said);
   await sentChecks(browser, address, said);
+  await olderMessageChecks(browser, address, said);
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -157,11 +159,17 @@ try {
   }, { list, id: read.id });
   said(kept.y !== null && Math.abs(kept.y - read.y) < 2 && kept.top > 1000, `older messages fetched near the top come above, what was being read (${read.id}) staying where it was (${kept.y === null ? 'gone' : (kept.y - read.y).toFixed(1)} px), ${before} drawn before`);
 
-  // Further up, a line for each day: the top asked for three times, older pages coming each time.
-  const days = new Set();
-  for (let round = 0; round < 3; round += 1) {
+  // Further up, a line for each day: the top asked for five times, an older page coming each time with what is read
+  // held, so that yesterday's first messages are had with older ones over them; then the list gone down through from
+  // below where it asks for more.
+  for (let round = 0; round < 5; round += 1) {
     await page.evaluate((list) => (document.querySelector(list).scrollTop = 0), list);
-    await page.waitForFunction((list) => document.querySelector(list).scrollTop > 0 && !document.querySelector(`${list} .mg-messages-older`), list, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction((list) => document.querySelector(list).scrollTop > 1000 && !document.querySelector(`${list} .mg-messages-older`), list, { timeout: 5000 }).catch(() => {});
+    await frames();
+  }
+  const days = new Set();
+  for (let at = 400, more = true; more; at += 300) {
+    more = await page.evaluate(({ list, at }) => { const el = document.querySelector(list); el.scrollTop = at; return at < el.scrollHeight - el.clientHeight; }, { list, at });
     await frames();
     for (const one of await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-messages-day`)].map((each) => each.textContent), list)) days.add(one);
   }

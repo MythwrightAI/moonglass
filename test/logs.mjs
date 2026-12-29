@@ -9,6 +9,7 @@
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { earlierLineChecks } from './older.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -17,6 +18,7 @@ const pictures = baselines('logs', said);
 const browser = await launch();
 
 try {
+  await earlierLineChecks(browser, address, said);
   const context = await browser.newContext({ viewport: { width: 1440, height: 860 } });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: address });
   const page = await context.newPage();
