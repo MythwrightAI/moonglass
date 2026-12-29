@@ -200,7 +200,7 @@ press, a list begun, a narrow row folding under "…" offered by the keys, a com
 `node test/cards.mjs` (a narrow table as cards: the Crew, the Inspections and the Orders below the app's width of their
 own room, a line a field said by its name, a menu at the corner, the heads out of sight, wide again as before, the keys
 and editing, 2,400 orders still windowed; the shot `table-cards`),
-`node test/messages.mjs` (the Channel: opened at the first unread message, counted and reached by key, only the lines in sight drawn, carried on, days and the
+`node test/messages.mjs` (the Channel: opened at the first unread message, counted and reached by key, at its end kept there as pictures load, only the lines in sight drawn, carried on, days and the
 new line, older messages fetched with what is read kept still, the keys from message to message, a thread by Enter and
 Esc, an action refused in a sentence, a message sent faint until it is, the app's initials and parts, a message
 revealed, a link card the app draws, one's own message brought into sight from further up, the place kept at the very top as older ones come; the shots `message-unread` and `message-list`), `node test/logs.mjs` (the Run log: opened at its foot, monospace with times and

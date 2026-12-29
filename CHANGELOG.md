@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.433.0 (2026-12-29)
+
+- A conversation read at its end stays at its end as pictures in it load, one or many, fast or slow. Before, the newest
+  words could be left out of sight. A log that follows its foot no longer stops following when a line grows just as new
+  lines come. Whoever has scrolled up stays where they are. Apps have nothing to do.
+
 ## 0.432.0 (2026-12-29)
 
 - A letter in written text can now stand lower or higher, as in vₙ and x²: write `v<sub>n</sub>` and `x<sup>2</sup>`.

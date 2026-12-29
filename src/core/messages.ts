@@ -220,6 +220,15 @@ export function atFoot(top: number, height: number, whole: number, slack = 24): 
 }
 
 /**
+ * Whether a list scrolled to `top` is still at its foot (moonglass-413), asked against `laid`, the height it was last
+ * laid out with, which is where it put itself. What a line has grown to since (a picture come) the list has not gone
+ * along with yet, and asked of that it would seem to be read above. Whoever scrolled up is above `laid` too.
+ */
+export function stillAtFoot(top: number, height: number, laid: number, slack?: number): boolean {
+  return atFoot(top, height, laid, slack);
+}
+
+/**
  * Where a list goes as its box comes to another height (moonglass-216): to its foot where it was following, `following` as
  * it was before the box changed, since asked of the smaller box it would be no; else to `kept`, what was read while it was
  * last in sight, or nowhere. A box of no height is out of sight, and changes nothing.

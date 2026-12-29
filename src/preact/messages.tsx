@@ -13,7 +13,7 @@ import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Entry, Message, MessageSource } from '../core/messages.ts';
 import type { HadMessages } from '../core/messages.ts';
-import { atFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, messagesInSight, messageStep, messageTime, heldLine } from '../core/messages.ts';
+import { stillAtFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, messagesInSight, messageStep, messageTime, heldLine } from '../core/messages.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 import { Avatar } from './avatar.tsx';
@@ -214,7 +214,7 @@ export function MessageList(props: MessageListProps) {
     // Out of sight it measures nothing: what is known stands until it is seen again.
     if (!el || !roomHeight(el)) return;
     const { keys: now, laid: was, isMessage: own } = shown.current;
-    following.current = atFoot(el.scrollTop, roomHeight(el), el.scrollHeight);
+    following.current = stillAtFoot(el.scrollTop, roomHeight(el), was.height);
     let at = heldLine(was, el.scrollTop, own);
     // A provisional divider and day heading can move above the next page.
     if (opening.current?.more && opening.current.id) at = Math.max(at, now.indexOf(opening.current.id));

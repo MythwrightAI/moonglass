@@ -10,7 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { LogLine, LogSource } from '../core/logs.ts';
 import { cameSaid, foundIn, foundSaid, foundStep, linesFound, logText, logTime, logTone } from '../core/logs.ts';
-import { atFoot, heldLine, keptAt, laidOut, messagesInSight } from '../core/messages.ts';
+import { heldLine, keptAt, laidOut, messagesInSight, stillAtFoot } from '../core/messages.ts';
 import { isKnown, listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { IconButton } from './head.tsx';
@@ -131,12 +131,14 @@ export function LogView(props: LogViewProps) {
   };
 
   const tall = useRef<number | null>(null);
+  // How tall all it holds was as it was last laid out, the box's room round its lines too: where it put itself (moonglass-413).
+  const laidWhole = useRef(0);
   const read = () => {
     const el = box.current;
     // Out of sight it measures nothing: what is known stands until it is seen again.
     if (!el || !roomHeight(el)) return;
     const { keys: now, laid: was, isLine: own } = current.current;
-    follow(atFoot(el.scrollTop, roomHeight(el), el.scrollHeight, 4));
+    follow(stillAtFoot(el.scrollTop, roomHeight(el), laidWhole.current, 4));
     const at = heldLine(was, el.scrollTop, own);
     anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
     setView((one) => (one.top === el.scrollTop && one.height === roomHeight(el) ? one : { top: el.scrollTop, height: roomHeight(el) }));
@@ -177,7 +179,8 @@ export function LogView(props: LogViewProps) {
     const el = box.current;
     if (!el) return;
     // The box's own room above and below its lines is in its scroll height: the foot is read from the box.
-    const foot = Math.max(0, el.scrollHeight - roomHeight(el));
+    laidWhole.current = el.scrollHeight;
+    const foot = Math.max(0, laidWhole.current - roomHeight(el));
     if (following.current) {
       if (Math.abs(el.scrollTop - foot) > 0.5) el.scrollTop = foot;
       seen.current = lines.at(-1)?.n ?? null;

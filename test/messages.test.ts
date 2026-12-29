@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HadMessages, Message } from '../src/core/messages.ts';
-import { atFoot, carriesOn, daySaid, entriesOf, heldLine, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo, ownCame } from '../src/core/messages.ts';
+import { atFoot, carriesOn, daySaid, entriesOf, heldLine, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo, ownCame, stillAtFoot } from '../src/core/messages.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const said = (id: string, author: string, when: number, extra: Partial<Message> = {}): Message => ({ id, author, name: author, at: when, text: id, ...extra });
@@ -102,6 +102,20 @@ test('what was read stays put as older lines come above it, and a list at its fo
   assert.equal(keptAt(['x'], after, anchor), null);
   assert.equal(atFoot(560, 400, 980), true);
   assert.equal(atFoot(400, 400, 980), false);
+});
+
+test('a list is still at its foot though a line has grown that it has not yet gone along with', () => {
+  // Laid out 980 px tall and scrolled to its foot, 580 in a box of 400; a picture 300 px tall has come in the last line.
+  assert.equal(atFoot(580, 400, 1280), false, 'asked of what the browser has grown to, it would seem to be read above');
+  assert.equal(stillAtFoot(580, 400, 980), true);
+});
+
+test('whoever scrolled up from a foot is not at it, and whoever went further down is', () => {
+  assert.equal(stillAtFoot(556, 400, 980), true, 'within 24 px');
+  assert.equal(stillAtFoot(555, 400, 980), false);
+  assert.equal(stillAtFoot(0, 400, 980), false);
+  assert.equal(stillAtFoot(880, 400, 980), true, 'into what has grown below');
+  assert.equal(stillAtFoot(575, 400, 980, 4), false, 'as near as a log says');
 });
 
 test('the arrows go from message to message, Home and End to the ends, and with none chosen to the newest', () => {
