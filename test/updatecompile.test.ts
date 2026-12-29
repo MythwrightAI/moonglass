@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync,readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -80,20 +80,55 @@ export const version: ComponentChildren extends never ? never : ${version} = ${v
   assert.deepEqual(readdirSync(scratch), []);
 });
 
-test('a compiler that does not finish is run once more, and only twice without finishing is said', () => {
-  // A stand-in for tsc that the system ends the first `ends` times it is run, and that finds nothing after.
-  const standIn = (ends: number) => {
-    const modules = mkdtempSync(join(root, 'stand-in-'));
-    mkdirSync(join(modules, '.bin'));
-    writeFileSync(join(modules, '.bin/tsc'), `#!/bin/sh\necho run >> "$0.runs"\n[ "$(wc -l < "$0.runs")" -gt ${ends} ] || kill -9 $$\n`, { mode: 0o755 });
-    const code = `const { typed } = await import(${JSON.stringify(new URL('../scripts/update.mjs', import.meta.url).href)});
-      try { console.log(JSON.stringify(await typed(${JSON.stringify(app)}, new Map([['tsconfig.json', '{}']]), '../moonglass', new Map([['src/version.ts', '']])))); }
-      catch (error) { console.log(error.message); }`;
-    const ran = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: { ...process.env, MOONGLASS_NODE_MODULES: modules } });
-    return { said: ran.stdout.trim(), runs: readFileSync(join(modules, '.bin/tsc.runs'), 'utf8').trim().split('\n').length };
-  };
-  assert.deepEqual(standIn(1), { said: '{"met":false,"said":[]}', runs: 2 });
-  assert.deepEqual(standIn(2), { said: 'The compiler could not finish. Check the installation and run again.', runs: 2 });
+// A stand-in for tsc: a script of the shell's that counts its runs, in a folder MOONGLASS_NODE_MODULES names; none
+// is written where `script` is null. One compile is asked of it, as many at once as said.
+function standIn(script: string | null, compilers = 1) {
+  const modules = mkdtempSync(join(root, 'stand-in-'));
+  mkdirSync(join(modules, '.bin'));
+  const tsc = join(modules, '.bin/tsc');
+  if (script !== null) writeFileSync(tsc, `#!/bin/sh\necho run >> "$0.runs"\nruns=$(wc -l < "$0.runs")\n${script}\n`, { mode: 0o755 });
+  const code = `const { typed } = await import(${JSON.stringify(new URL('../scripts/update.mjs', import.meta.url).href)});
+    try { console.log(JSON.stringify(await typed(${JSON.stringify(app)}, new Map([['tsconfig.json', '{}']]), '../moonglass', new Map([['src/version.ts', '']])))); }
+    catch (error) { console.log(error.message); }`;
+  // Its own count of what is run again, so that what is stopped here on purpose is not said by ./check.
+  const again = join(modules, 'again');
+  const ran = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: { ...process.env, MOONGLASS_NODE_MODULES: modules, MOONGLASS_COMPILERS: String(compilers), MOONGLASS_RERUNS: again } });
+  const lines = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').length : 0);
+  return { said: ran.stdout.trim(), runs: lines(`${tsc}.runs`), again: lines(again), tsc };
+}
+const nothingFound = '{"met":false,"said":[]}';
+
+test('a compiler the system stops is run again, and what it then finds is taken', () => {
+  for (const stop of ['kill -9 $$', 'exit 137']) {
+    const { said, runs, again } = standIn(`[ "$runs" -gt 1 ] || ${stop}`);
+    assert.deepEqual([said, runs, again], [nothingFound, 2, 1], stop);
+  }
+});
+
+test('a compiler stopped every time is run with fewer beside it until alone, and then it is said why', () => {
+  const alone = standIn('kill -9 $$');
+  assert.deepEqual([alone.runs, alone.again], [2, 1]);
+  assert.match(alone.said, /^The compiler could not finish: the system stopped it \(SIGKILL\), most likely for want of memory, also when it was run again with fewer beside it\. Close something/);
+  assert.match(standIn('exit 137').said, /the system stopped it \(code 137\)/);
+});
+
+test('a compiler that is not there is said with its path and the error’s own words, and is not tried again', () => {
+  const { said, again, tsc } = standIn(null);
+  assert.ok(said.startsWith(`The compiler could not finish: it was not found or could not be started, at ${tsc} (spawn ${tsc} ENOENT).`), said);
+  assert.equal(again, 0);
+});
+
+test('a compiler that ends by itself and lists no fault is said with its code and last lines, and run once', () => {
+  const { said, runs, again } = standIn('echo "panic: out of cheese" >&2\nexit 2');
+  assert.equal(said, 'The compiler could not finish: it ended with code 2 and listed no fault. Its last lines:\npanic: out of cheese');
+  assert.deepEqual([runs, again], [1, 0]);
+  assert.match(standIn('kill -TERM $$').said, /^The compiler could not finish: the signal SIGTERM ended it\. It wrote nothing\.$/);
+});
+
+test('a fault the compiler reports is run exactly once', () => {
+  const { said, runs, again } = standIn('echo "tsconfig.json(3,7): error TS2322: no"\nexit 1', 8);
+  assert.deepEqual(JSON.parse(said).said.map((one: { code: string }) => one.code), ['TS2322']);
+  assert.deepEqual([runs, again], [1, 0]);
 });
 
 test('unsafe pins and aliases are refused before compiling', async () => {

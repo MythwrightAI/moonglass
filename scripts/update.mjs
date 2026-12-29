@@ -23,9 +23,10 @@
 
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { atOnceHere, turns } from './atonce.mjs';
 import { MODULES, sourceOf } from './options.mjs';
 import { ownFolder, replaceFiles, replacement } from './updatefiles.mjs';
 import { syntaxOf } from './syntax.mjs';
@@ -35,7 +36,19 @@ const CODE = /\.[cm]?[jt]sx?$/;
 const OTHER = /\.(css|json|toml|html|md|markdown)$/;
 const LEFT_OUT = ['.git', 'node_modules', 'target', 'dist'];
 // Each compile on one thread, which takes some hundreds of megabytes.
-const AT_ONCE = Math.max(1, Math.min(8, availableParallelism() - 1));
+const AT_ONCE = atOnceHere();
+const compiling = turns(AT_ONCE);
+const stopped = ({ code, signal }) => signal === 'SIGKILL' || code === 137;
+
+/** Why a compile that says nothing to go on did not finish, in sentences for the person reading them. */
+function unfinished({ code, signal, error, errors, out }, tsc) {
+  const begins = 'The compiler could not finish:';
+  if (error) return `${begins} it was not found or could not be started, at ${tsc} (${error.message}). Fill node_modules (npm ci), or set MOONGLASS_NODE_MODULES to one that has typescript.`;
+  if (stopped({ code, signal })) return `${begins} the system stopped it (${signal ?? `code ${code}`}), most likely for want of memory, also when it was run again with fewer beside it. Close something that takes much memory, or run fewer at once, and run this again.`;
+  const last = (errors.trim() || out.trim()).split('\n').slice(-5).map((line) => line.slice(0, 200)).join('\n');
+  const how = signal ? `the signal ${signal} ended it.` : `it ended with code ${code} and listed no fault.`;
+  return `${begins} ${how} ${last ? `Its last lines:\n${last}` : 'It wrote nothing.'}`;
+}
 
 // Follow links for the report. Track only ancestors so two aliases of the
 // same directory are both visible without walking a cycle.
@@ -177,21 +190,27 @@ export async function typed(app, files, place, source) {
     if (place === '../moonglass') symlinkSync(modules, join(folder, place, 'node_modules'));
     // An incremental app may name a build-info file outside its own tree even with --noEmit.
     const built = join(parent, 'compile.tsbuildinfo');
+    const tsc = join(MODULES, '.bin/tsc');
     const compile = () => new Promise((done) => {
       // Each compile is a whole one: what a compiler left half written is not read.
       rmSync(built, { force: true });
       const args = ['--noEmit', '--incremental', '--tsBuildInfoFile', built,
         '--pretty', 'false', '--listFiles', '--singleThreaded', '--noErrorTruncation', '-p', '.'];
-      const ran = spawn(join(MODULES, '.bin/tsc'), args, { cwd: folder });
-      let text = '';
-      ran.stderr.resume();
-      ran.stdout.on('data', (more) => (text += more));
-      ran.on('close', (code) => done(code === 0 || (code === 1 && /error TS\d+/.test(text)) ? text : null));
-      ran.on('error', () => done(null));
+      const ran = spawn(tsc, args, { cwd: folder });
+      let out = '';
+      let errors = '';
+      ran.stderr.on('data', (more) => (errors = (errors + more).slice(-2000)));
+      ran.stdout.on('data', (more) => (out += more));
+      ran.on('close', (code, signal) => done({ code, signal, out, errors }));
+      ran.on('error', (error) => done({ error, out, errors }));
     });
-    // One compile that does not finish loses a whole look, and a busy machine ends one now and then: it is run once more.
-    const out = await compile() ?? await compile();
-    if (out === null) throw new Error('The compiler could not finish. Check the installation and run again.');
+    // Only what the system stopped is run again: a fault the compiler reports, or ends with, is said as it is.
+    const ended = await compiling(compile, stopped, () => {
+      // ./check counts these and says how many.
+      if (process.env.MOONGLASS_RERUNS) appendFileSync(process.env.MOONGLASS_RERUNS, 'again\n');
+    });
+    const { code, out } = ended;
+    if (ended.error || !(code === 0 || (code === 1 && /error TS\d+/.test(out)))) throw new Error(unfinished(ended, tsc));
     const said = [];
     let met = false;
     for (const line of out.split('\n')) {

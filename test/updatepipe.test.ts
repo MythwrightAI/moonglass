@@ -55,7 +55,7 @@ test('update ends after writing, a missing compiler or a missing record', { time
   // A note not committed yet is newer than HEAD, and is then rightly left to act on.
   const left = leftOf(await look(app, { by: 'HEAD' })).length;
   await run(['--write', '--from', 'HEAD'], left ? 1 : 0);
-  assert.match(await run(['--from', 'HEAD'], 2, { ...process.env, MOONGLASS_NODE_MODULES: join(app, 'missing') }), /compiler could not finish/);
+  assert.match(await run(['--from', 'HEAD'], 2, { ...process.env, MOONGLASS_NODE_MODULES: join(app, 'missing') }), /compiler could not finish: it was not found or could not be started/);
   rmSync(join(app, 'checked-with.toml'));
   assert.match(await run([], 2), /no checked-with.toml/);
 });

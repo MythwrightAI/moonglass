@@ -4,10 +4,11 @@
 //
 //   node scripts/oldapp.mjs    what fails, with what is said of it; it ends with 1 on one nobody named, and on a name that no longer fails
 
-import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { atOnceHere, nodeRuns, testGroups } from './atonce.mjs';
 import { MODULES, treeOf } from './options.mjs';
 import { holds, readUpdates } from './updates.mjs';
 
@@ -33,6 +34,19 @@ export function processFault(name, result, reported = 0) {
   return `${name} failed (${result.status}): ${why.slice(0, 400)}`;
 }
 
+/** One run of node's tests in a folder, as it ends: what spawnSync would say, without waiting for it. */
+function testsIn(cwd, { words, env }) {
+  return new Promise((done) => {
+    const ran = spawn('node', words, { cwd, env: { ...process.env, ...env, NODE_TEST_CONTEXT: undefined } });
+    let stdout = '';
+    let stderr = '';
+    ran.stdout.setEncoding('utf8').on('data', (more) => (stdout += more));
+    ran.stderr.setEncoding('utf8').on('data', (more) => (stderr += more));
+    ran.on('error', (error) => done({ error, status: null, stdout, stderr }));
+    ran.on('close', (status, signal) => done({ status, signal, stdout, stderr }));
+  });
+}
+
 if (process.argv[1] === import.meta.filename) {
   const { since, tests, unsteady } = JSON.parse(readFileSync(join(root, 'updates/alarms.json'), 'utf8'));
   if (!holds(since)) {
@@ -47,13 +61,15 @@ if (process.argv[1] === import.meta.filename) {
       writeFileSync(join(folder, path), bytes);
     }
     symlinkSync(MODULES, join(folder, 'node_modules'));
-    const ran = spawnSync('node', ['--test', '--test-reporter=tap', ...readdirSync(join(folder, 'test')).filter((one) => one.endsWith('.test.ts')).map((one) => join('test', one))], { cwd: folder, encoding: 'utf8', maxBuffer: 1e9, env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
-    const fails = [...(ran.stdout ?? '').matchAll(/^not ok \d+ - (.*)$/gm)].map((one) => one[1].replaceAll('\\#', '#'));
-    const count = Number(/^# tests (\d+)/m.exec(ran.stdout)?.[1] ?? 0);
+    // As ./check runs them: the files that compile sharing the count, beside all the others at once.
+    const runs = await Promise.all(nodeRuns(testGroups(folder), atOnceHere(), '--test-reporter=tap').map((run) => testsIn(folder, run)));
+    const failsOf = (ran) => [...ran.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map((one) => one[1].replaceAll('\\#', '#'));
+    const fails = runs.flatMap(failsOf);
+    const count = runs.reduce((sum, ran) => sum + Number(/^# tests (\d+)/m.exec(ran.stdout)?.[1] ?? 0), 0);
     const faults = faultsOfOld(fails, tests, readUpdates().flatMap((one) => one.changes.map((change) => change.id)), unsteady);
-    if (!count) faults.push(`No old test ran: ${(ran.stderr ?? '').slice(0, 300)}`);
+    if (!count) faults.push(`No old test ran: ${runs[0].stderr.slice(0, 300)}`);
     const typed = spawnSync(join(MODULES, '.bin/tsc'), ['--noEmit', '--pretty', 'false', '-p', '.'], { cwd: folder, encoding: 'utf8' });
-    for (const problem of [processFault('node --test', ran, fails.length), processFault('tsc', typed)])
+    for (const problem of [...runs.map((ran) => processFault('node --test', ran, failsOf(ran).length)), processFault('tsc', typed)])
       if (problem) faults.push(problem);
     for (const one of faults) console.log(one);
     if (!faults.length) console.log(`pass ${count - fails.length} of ${count} tests of ${since}, and ${fails.length} fail that are told of`);

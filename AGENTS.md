@@ -34,8 +34,9 @@ It runs:
   by, and is used once at the head of its file, in `docs/parts.md` or in the demo. `@panel` there says that it stands as a
   whole panel, `@also` gives everyday words for it, `@not` what it might be taken to do and does not, `@helper` that it is
   only a piece of other parts. Then `node scripts/parts.mjs` writes the list again; commit it;
-- **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself), three files at once, since
-  several run compilers and one a processor is more than a machine of many has memory for;
+- **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself), the files that compile two
+  at once beside the rest, with half the count each; as many compilers as the memory carries (`MOONGLASS_COMPILERS=2` asks for fewer), and one the
+  system stops is run again with fewer beside it, which the gate's line counts (`scripts/atonce.mjs`);
 - **notes**: every note in `updates/` run as `scripts/update.mjs` runs it, on lines kept from an app of 0.202.0: each finds its own
   lines and no other, and with all their lines put in at once nothing is left but what a person decides (0200);
 - **options**: each option new since the commit `updates/alarms.json` names, and each changed default detected as described in `updates/README.md`, is answered

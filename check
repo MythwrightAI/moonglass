@@ -10,12 +10,15 @@ in package.json and locked (MOONGLASS_NODE_MODULES names another). Each gate pri
 the last line says whether the whole gate passed. AGENTS.md says why each gate is here.
 """
 import csv
+import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -277,20 +280,43 @@ def modules() -> Path:
     return Path(os.environ.get("MOONGLASS_NODE_MODULES", ROOT / "node_modules"))
 
 
-def run(name: str, command: list[str], wants: str, of: str = "tests"):
+def tests() -> list[tuple[list[str], dict[str, str]]]:
+    """The tests in two runs of node, side by side, each with what its environment is given: the files that compile,
+    sharing the compilers the memory carries, and all the others at once (scripts/atonce.mjs, moonglass-411)."""
+    command = ["node", "scripts/atonce.mjs", "--tests"]
+    said = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if said.returncode != 0:
+        return [(command, {})]  # which fails in the gate, with what it says
+    return [(["node", *one["words"]], one["env"]) for one in json.loads(said.stdout)]
+
+
+def run(name: str, command: list[str], wants: str, of: str = "tests",
+        beside: tuple[tuple[list[str], dict[str, str]], ...] = (), env: dict[str, str] | None = None):
     def gate(_: list[str]) -> tuple[str, list[str]]:
         if not (modules() / wants).exists():
             return "", [f"{modules() / wants} is not there: fill node_modules (npm ci, or "
                         "node scripts/fill-node-modules.mjs <folder> copying from one that has them), or set "
                         "MOONGLASS_NODE_MODULES to a node_modules that has typescript and preact"]
         began = time.monotonic()
-        done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+        runs = [(command, env or {}), *beside]
+        commands = [one for one, _ in runs]
+        with tempfile.NamedTemporaryFile("r", prefix="moonglass-again-") as again:
+            with ThreadPoolExecutor(len(runs)) as pool:
+                ran = list(pool.map(lambda one: subprocess.run(
+                    one[0], cwd=ROOT, capture_output=True, text=True,
+                    env={**os.environ, **one[1], "MOONGLASS_RERUNS": again.name}), runs))
+            reruns = len(again.read().splitlines())
         took = f"{time.monotonic() - began:.1f} s"
-        if done.returncode == 0:
-            passed = re.search(r"^\S* ?pass (\d+)", done.stdout, re.M)
-            return took + (f", {passed.group(1)} {of}" if passed else ""), []
-        lines = (done.stdout + done.stderr).rstrip().splitlines()
-        return took, [f"`{' '.join(command)}` ended with {done.returncode}; its last lines:"] + lines[-60:]
+        passed = [found for done in ran if (found := re.search(r"^\S* ?pass (\d+)", done.stdout, re.M))]
+        count = f", {sum(int(one.group(1)) for one in passed)} {of}" if passed else ""
+        ran_again = (f"; {reruns} compile{'' if reruns == 1 else 's'} run again with fewer beside "
+                     f"{'it' if reruns == 1 else 'them'}" if reruns else "")
+        problems: list[str] = []
+        for one, done in zip(commands, ran):
+            if done.returncode != 0:
+                lines = (done.stdout + done.stderr).rstrip().splitlines()
+                problems += [f"`{' '.join(one)}` ended with {done.returncode}; its last lines:"] + lines[-60:]
+        return took + ("" if problems else count) + ran_again, problems
     gate.__name__ = name
     return gate
 
@@ -319,14 +345,12 @@ def main() -> int:
     desktop = "--no-desktop" not in sys.argv[1:]
     gates = [ledger, sizes, budget, version]
     if not fast:
-        tests = sorted(str(path.relative_to(ROOT)) for path in (ROOT / "test").glob("*.test.ts"))
+        (others, given), *compiling = tests()
         gates += [
             run("types", [str(modules() / ".bin" / "tsc"), "--noEmit", "-p", "."], ".bin/tsc"),
             run("outside", [str(modules() / ".bin" / "tsc"), "--noEmit", "-p", "test/outside"], ".bin/tsc"),
             run("parts", ["node", "scripts/parts.mjs", "--check"], ".bin/tsc"),
-            # Three files at once: several run compilers, each as many as eight together, and one file a processor runs
-            # a machine of many out of memory, the compilers killed and the timed tests slow.
-            run("tests", ["node", "--test", "--test-concurrency=3", *tests], "preact"),
+            run("tests", others, "preact", beside=tuple(compiling), env=given),
             run("notes", ["node", "scripts/update.mjs", "--kept"], ".bin/tsc", "kept lines"),
             run("options", ["node", "scripts/options.mjs", "--check"], ".bin/tsc", "answered"),
             run("old app", ["node", "scripts/oldapp.mjs"], ".bin/tsc"),
