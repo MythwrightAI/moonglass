@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.429.0 (2026-12-29)
+
+- A curve with points to drag can now tell the app where a point is while you drag it, so that what the curve changes, as
+  a photo's light, can follow at once. Letting go is still one change, and Esc leaves things as they were. Apps that do
+  not ask get what they got before.
+
 ## 0.427.0 (2026-12-28)
 
 - When you send a message, the conversation now goes to it, also if you had scrolled up to read something older, and

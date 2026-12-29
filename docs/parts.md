@@ -3201,6 +3201,14 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
 
 - The points are the app's. A point dragged is drawn where it is held at most once a frame, and `onChange` is told once, as it is
   let go, with what was done in words; Esc calls it off. Without `onChange` it is only looked at.
+- What follows a point while it is dragged is drawn from `onDragging`. Keep those points apart, never in `points`, so that Esc
+  leaves nothing behind:
+
+  ```tsx
+  const [live, setLive] = useState<CurvePoint[] | null>(null);
+  <CurveEditor label="Light" points={kept} x={along} y={up} onChange={keep} onDragging={setLive} />
+  <Photo curve={live ?? kept} />
+  ```
 - A point lands on its axes' `step`s, inside them, and never closer than a step to the point beside it. With `held` the first and the
   last keep to the ends of x. `least` and `most` say how few and how many points there may be.
 - `shape` is `straight`, `smooth` (through every point, never rising over or falling under the points beside it) or `steps`. Past
