@@ -3,8 +3,8 @@
 // group has one element of its own, its `section.mg-group`, drawn into by a portal. The tree of splits and parts leaves
 // its place empty, and the element is put there: the page holds the same elements in each other as ever.
 //
-// Before Preact takes anything out (`Parking`), an element that goes to another place is moved out of its way; after the
-// drawing (`Placing`) it is put where it belongs. `moveBefore` keeps the keyboard, a frame's page and what runs; the
+// Before Preact takes anything out (`Parking`), an element that goes to another place is moved out of its way; once the
+// tree is drawn, and before anything is drawn into the element (`Placing`), it is put where it belongs. `moveBefore` keeps the keyboard, a frame's page and what runs; the
 // marked words and the scroll of a box of one's own it does not keep, and where a browser has none of it, neither the
 // keyboard nor any scroll: all are put back by hand. The browser's undo is not kept by any move.
 
@@ -42,10 +42,27 @@ export function keptElement(kept: Kept, { key, group }: Drawn): HTMLElement {
 /** `moveBefore`, which TypeScript's own types do not know yet. */
 type Moving = HTMLElement & { moveBefore?: (node: Node, before: Node | null) => void };
 
-/** Puts `element` first in `into`: moved with what it holds where the browser can, which takes both being on the page. */
+type Scrolled = [Element, number, number][];
+
+function scrollsIn(elements: HTMLElement[]): Scrolled {
+  const scrolled: Scrolled = [];
+  for (const element of elements) for (const one of [element, ...element.querySelectorAll('*')]) if (one.scrollTop || one.scrollLeft) scrolled.push([one, one.scrollTop, one.scrollLeft]);
+  return scrolled;
+}
+
+function scrollBack(scrolled: Scrolled): void {
+  for (const [one, top, left] of scrolled) if (one.isConnected && (one.scrollTop !== top || one.scrollLeft !== left)) one.scrollTo({ top, left, behavior: 'instant' });
+}
+
+/**
+ * Puts `element` first in `into`: moved with what it holds where the browser can, which takes both being on the page.
+ * Elsewhere every scroll is lost by the move, and is put back at once: a view taken down next reads it as it goes.
+ */
 function put(into: Moving, element: HTMLElement): void {
-  if (into.moveBefore && into.isConnected && element.isConnected) into.moveBefore(element, into.firstChild);
-  else into.insertBefore(element, into.firstChild);
+  if (into.moveBefore && into.isConnected && element.isConnected) return into.moveBefore(element, into.firstChild);
+  const scrolled = scrollsIn([element]);
+  into.insertBefore(element, into.firstChild);
+  scrollBack(scrolled);
 }
 
 const isField = (at: Element | null): at is HTMLInputElement | HTMLTextAreaElement => at instanceof HTMLTextAreaElement || (at instanceof HTMLInputElement && at.selectionStart !== null);
@@ -59,20 +76,21 @@ function noted(elements: HTMLElement[]): () => void {
   // A field's own stretch is its own; the page's selection then stands beside it, and setting it would move the caret.
   const selection = field ? null : getSelection();
   const marked = selection?.anchorNode && selection.focusNode && (within(selection.anchorNode) || within(selection.focusNode)) ? ([selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset] as const) : null;
-  const scrolled: [Element, number, number][] = [];
-  for (const element of elements) for (const one of [element, ...element.querySelectorAll('*')]) if (one.scrollTop || one.scrollLeft) scrolled.push([one, one.scrollTop, one.scrollLeft]);
+  const scrolled = scrollsIn(elements);
   return () => {
     const nobody = () => !document.activeElement || document.activeElement === document.body;
     const back = () => keyboard?.isConnected && nobody() && keyboard.focus({ preventScroll: true });
+    // A field that kept the keyboard kept its caret, and setting it anew may break off a word being put together.
+    const lost = document.activeElement !== keyboard;
     back();
-    if (field && document.activeElement === keyboard) (keyboard as HTMLTextAreaElement).setSelectionRange(...field);
+    if (field && lost && document.activeElement === keyboard) (keyboard as HTMLTextAreaElement).setSelectionRange(...field);
     if (marked?.[0].isConnected && marked[2].isConnected) {
       const [from, fromAt, to, toAt] = marked;
       const most = (node: Node) => (node instanceof CharacterData ? node.length : node.childNodes.length);
       getSelection()?.setBaseAndExtent(from, Math.min(fromAt, most(from)), to, Math.min(toAt, most(to)));
       back();
     }
-    for (const [one, top, left] of scrolled) if (one.isConnected && (one.scrollTop !== top || one.scrollLeft !== left)) one.scrollTo({ top, left, behavior: 'instant' });
+    scrollBack(scrolled);
   };
 }
 
@@ -119,24 +137,30 @@ function placeAt(box: HTMLElement, way: string): HTMLElement {
 
 /**
  * Puts each group's element where the tree has left its place. It stands between the tree and what draws into the
- * elements, so that their own effects find them in place.
+ * elements, and places them as it is drawn itself, not in an effect: a group's element stands at its place before
+ * anything is drawn into it, so that a view's ref, called before any effect, finds it on the page, and a view that
+ * throws as it is drawn leaves no panel parked. Preact has the tree on the page by then, as it draws siblings in turn.
  */
 export function Placing({ kept, drawn, box }: Places) {
-  useLayoutEffect(() => {
-    const dock = box.current!;
-    const ways = new Map(drawn.map((one) => [one.key, one.way]));
-    for (const [key, one] of kept.groups) {
-      const way = ways.get(key);
-      if (way === undefined) {
-        one.element.remove();
-        kept.groups.delete(key);
-        continue;
-      }
+  const dock = box.current;
+  // None on the first drawing, which draws no group: the dock has no width before it is measured.
+  if (dock)
+    for (const { key, way } of drawn) {
+      const one = kept.groups.get(key)!;
       const into = placeAt(dock, way);
       if (one.element.parentNode !== into) put(into, one.element);
       one.way = way;
     }
-    for (const parked of dock.querySelectorAll(':scope > .mg-parked')) parked.remove();
+  useLayoutEffect(() => {
+    // A group that is gone waits in its parking place until now: its views are taken down after this is drawn, and
+    // read their scroll as they go.
+    const there = new Set(drawn.map((one) => one.key));
+    for (const [key, one] of kept.groups) {
+      if (there.has(key)) continue;
+      one.element.remove();
+      kept.groups.delete(key);
+    }
+    for (const parked of box.current!.querySelectorAll(':scope > .mg-parked')) parked.remove();
     kept.putBack?.();
     kept.putBack = null;
   });

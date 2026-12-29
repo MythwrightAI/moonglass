@@ -1503,7 +1503,8 @@ const source: BoardSource = {
 
 A panel beside another opens, closes, is folded or is dragged, and the ones that stay are moved to their new place, not
 made anew (decision 0218): their views keep the keyboard, the caret, the marked words, every scroll and their state, and
-a page in a frame is not loaded again. An app does nothing for this. A view dragged to another group, the views of a
+a page in a frame is not loaded again. A view's ref finds it on the page, also in a panel just opened. An app does
+nothing for this. A view dragged to another group, the views of a
 folded group and a part put away in a narrow window are made anew.
 
 **Undo is not kept across a move**: in a panel that changes its level in the layout, what was typed before cannot be

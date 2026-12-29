@@ -21,10 +21,10 @@ const SIDES = ['left', 'right', 'top', 'bottom'];
 const STYLE = `.case{position:fixed;inset:0;display:flex}.case #text,.case #marks,.case #list{display:block;box-sizing:border-box;width:100%;height:100px;overflow:auto}
   .case iframe{height:50px}.case .box{padding-bottom:900px}`;
 
-async function open({ width = 1280, tier = 'full', motion = 'eased', main, move = true } = {}) {
+async function open({ width = 1280, tier = 'full', motion = 'eased', main, third, move = true, caught = errors } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
   page.setDefaultTimeout(5000);
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error) => caught.push(error.message));
   if (!move) await page.addInitScript(() => delete Element.prototype.moveBefore);
   await page.goto('about:blank');
   if (!move) await page.evaluate(() => delete Element.prototype.moveBefore);
@@ -32,7 +32,7 @@ async function open({ width = 1280, tier = 'full', motion = 'eased', main, move 
   await page.addStyleTag({ path: 'dist/demo.css' });
   await page.addStyleTag({ content: STYLE });
   await page.addScriptTag({ content: fixture.outputFiles[0].text });
-  await page.evaluate((main) => window.start(main), main);
+  await page.evaluate(([main, third]) => window.start(main ?? undefined, third ?? undefined), [main, third]);
   await page.waitForFunction(() => window.loads === 1);
   return page;
 }
@@ -219,6 +219,92 @@ try {
     await settle(old);
   }
   await old.close();
+
+  // A view's ref is called with its box in the page: at the first drawing, and as it opens in a group of its own.
+  {
+    const first = await open({ third: 'refs' });
+    await settle(first);
+    const found = await first.evaluate(() => ({ seen: window.seen, keyboard: document.activeElement?.id }));
+    said(found.seen.length === 1 && found.seen[0].connected && found.seen[0].width > 0 && found.keyboard === 'refs', `at the page's first drawing a view's ref finds its box in the page and gives it the keyboard (${JSON.stringify(found)})`);
+    await first.close();
+    const later = await open();
+    for (const side of SIDES) {
+      await ready(later, 'text');
+      await later.evaluate((side) => ((window.seen.length = 0), window.act.beside('refs', side)), side);
+      await settle(later);
+      const found = await later.evaluate(() => ({ seen: window.seen, keyboard: document.activeElement?.id }));
+      said(found.seen.length === 1 && found.seen[0].connected && found.seen[0].width > 0 && found.keyboard === 'refs', `as a view opens in a group of its own at the ${side}, its ref finds the box in the page and gives it the keyboard (${JSON.stringify(found)})`);
+      await later.evaluate(() => window.act.shut('refs'));
+      await settle(later);
+    }
+    await later.close();
+  }
+
+  // A view's place is kept as its group closes, and is its own again as it opens.
+  for (const move of [true, false]) {
+    const page = await open({ move });
+    const at = () => page.evaluate(() => Math.round(document.querySelector('.case [data-view="long"]').scrollTop));
+    await page.evaluate(() => window.act.beside('long', 'right'));
+    await settle(page);
+    await page.evaluate(() => (document.querySelector('.case [data-view="long"]').scrollTop = 300));
+    await settle(page);
+    const before = await at();
+    await page.evaluate(() => window.act.shut('long'));
+    await settle(page);
+    await page.evaluate(() => window.act.beside('long', 'right'));
+    await settle(page);
+    const after = await at();
+    said(before === 300 && after === 300, `${move ? 'with' : 'without'} moveBefore, a view scrolled in a group of its own is where it was left once closed and opened again (${before} → ${after})`);
+    await page.close();
+  }
+
+  // A view that throws as it is first drawn leaves the panel beside it in its place.
+  {
+    const thrown = [];
+    const page = await open({ caught: thrown });
+    await ready(page, 'text');
+    const start = await page.evaluate(() => (window.kept.text.setSelectionRange(700, 700), window.kept.text.value));
+    await page.evaluate(() => window.act.beside('throws', 'left'));
+    await settle(page);
+    const where = () =>
+      page.evaluate(() => {
+        const box = window.kept.text.getBoundingClientRect();
+        return { left: Math.round(box.left), width: Math.round(box.width), keyboard: document.activeElement?.id };
+      });
+    const placed = await where();
+    await page.keyboard.type('xyz');
+    const value = await page.evaluate(() => window.kept.text.value);
+    said(placed.left >= 0 && placed.left < 1280 && placed.width > 0 && value === start.slice(0, 700) + 'xyz' + start.slice(700), `a view that throws as it is first drawn leaves the box's panel in its place and the letters typed after in it (${JSON.stringify(placed)})`);
+    await page.evaluate(() => window.act.shut('throws'));
+    await settle(page);
+    const next = { ...(await where()), ...(await page.evaluate(() => ({ groups: document.querySelectorAll('.case section.mg-group').length, parked: document.querySelectorAll('.case .mg-parked').length }))) };
+    await page.keyboard.type('q');
+    const then = await page.evaluate(() => window.kept.text.value);
+    // Preact's own tree is broken by a throw nobody catches, so only the box is held to here.
+    said(next.left >= 0 && next.width > 0 && then.includes('xyzq'), `and through the next change of the layout, closing it, the box stays in sight and takes letters on (${JSON.stringify(next)}; errors: ${thrown.join(' / ')})`);
+    await page.close();
+  }
+
+  // A word being put together while a view opens beside it stands once, when it is done.
+  {
+    const page = await open();
+    await ready(page, 'text');
+    const start = await page.evaluate(() => (window.kept.text.setSelectionRange(700, 700), window.kept.text.value));
+    await page.evaluate(() => {
+      window.ends = 0;
+      window.kept.text.addEventListener('compositionend', () => window.ends++);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 });
+    await page.evaluate(() => window.act.open('right'));
+    await settle(page);
+    const ended = await page.evaluate(() => window.ends);
+    await cdp.send('Input.imeSetComposition', { text: 'にほん', selectionStart: 3, selectionEnd: 3 });
+    await cdp.send('Input.insertText', { text: '日本' });
+    const value = await page.evaluate(() => window.kept.text.value);
+    said(value === start.slice(0, 700) + '日本' + start.slice(700), `a word being put together as a view opens beside it stands there once when done, and nothing is lost (${ended} ends of it at the opening; ${JSON.stringify(value.slice(695, 712))})`);
+    await page.close();
+  }
 
   // The dock's elements in each other, as the dock says, in the pages that ship.
   const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'];

@@ -20,10 +20,11 @@ happened as a panel closed.
 - Each group drawn in the dock's tree has one element of its own, its `section.mg-group`, kept as long as the group is
   there. A portal draws into it, and the tree leaves its place empty for it. The page holds the same elements in each
   other as before.
-- An element that goes to another place is moved out of the tree before it is drawn, and into its place after
-  (`src/preact/dockkept.tsx`), with `Element.moveBefore` where the browser has it.
+- An element that goes to another place is moved out of the tree before it is drawn, and into its place once the tree
+  is drawn (`src/preact/dockkept.tsx`), with `Element.moveBefore` where the browser has it.
+- A group's element stands at its place before anything is drawn into it, so that a view's ref finds it on the page.
 - What a move does not keep is put back by hand: the marked words and the scroll of a box of one's own, and without
-  `moveBefore` the keyboard, the caret and every scroll.
+  `moveBefore` the keyboard, the caret and every scroll, the scrolls at once after each move.
 - Undo is not kept across a move, and nothing is done about it.
 
 What a move keeps, tried in Chromium 149 (the headless shell the checks use) and in no other browser:

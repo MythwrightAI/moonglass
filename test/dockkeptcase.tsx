@@ -26,13 +26,27 @@ function Box() {
 
 const plain = (name: string) => () => <input aria-label={name} tabIndex={0} />;
 
-const layout = (): Dock => dock(split('s-a', 'row', { secondPx: 300 }, split('s-b', 'row', { firstPx: 320 }, group('one', ['box']), group('two', ['mid'])), group('three', ['other'])));
+// What the ref of a view's box found as it was called: whether the box stood in the page, and how wide it was.
+const seen: { connected: boolean; width: number }[] = [];
+const noted = (box: HTMLInputElement | null) => {
+  if (!box) return;
+  seen.push({ connected: box.isConnected, width: box.offsetWidth });
+  box.focus();
+};
+const Refs = () => <input id="refs" aria-label="refs" ref={noted} />;
+const Long = () => <div>{rows.map((row) => <p key={row}>{row}</p>)}</div>;
+function Throws(): never {
+  throw new Error('this view cannot be drawn');
+}
 
-/** A dock on the page, in an element of its own. `main` is the view laid under the panels. */
-function mount(main?: string) {
-  const app = new MoonGlass(layout());
+const layout = (third = 'other'): Dock => dock(split('s-a', 'row', { secondPx: 300 }, split('s-b', 'row', { firstPx: 320 }, group('one', ['box']), group('two', ['mid'])), group('three', [third])));
+
+/** A dock on the page, in an element of its own. `main` is the view laid under the panels, `third` the third group's. */
+function mount(main?: string, third?: string) {
+  const app = new MoonGlass(layout(third));
   app.views.add({ id: 'box', title: 'Box', body: { kind: 'custom', component: Box } });
   for (const id of ['mid', 'other', 'extra']) app.views.add({ id, title: id, body: { kind: 'custom', component: plain(id) } });
+  for (const [id, component] of [['refs', Refs], ['long', Long], ['throws', Throws]] as const) app.views.add({ id, title: id, body: { kind: 'custom', component } });
   const root = document.createElement('div');
   root.className = 'case';
   document.body.append(root);
@@ -50,7 +64,8 @@ const extra = () => {
 };
 
 Object.assign(window, {
-  start: (main?: string) => (made = mount(main)),
+  seen,
+  start: (main?: string, third?: string) => (made = mount(main, third)),
   second: () => mount(),
   stop: (one: ReturnType<typeof mount>) => {
     render(null, one.root);
@@ -58,8 +73,10 @@ Object.assign(window, {
   },
   made: () => made,
   act: {
-    open: (side: Side, beside = 'one') =>made.app.setDock((was) => openBeside(was, 'extra', beside, side)),
+    open: (side: Side, beside = 'one') => made.app.setDock((was) => openBeside(was, 'extra', beside, side)),
     close: () => made.app.setDock((was) => close(was, 'extra')),
+    beside: (view: string, side: Side) => made.app.setDock((was) => openBeside(was, view, 'one', side)),
+    shut: (view: string) => made.app.setDock((was) => close(was, view)),
     fold: (to: boolean) => made.app.setDock((was) => fold(was, extra(), to)),
     drag: (side: Side, to: string) => made.app.setDock((was) => move(was, 'extra', to, side)),
     edge: (px: number) => made.app.setDock((was) => resize(was, 's-b', { firstPx: px })),
