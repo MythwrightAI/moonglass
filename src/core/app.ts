@@ -73,6 +73,12 @@ export type ViewBody =
 export interface View extends Named {
   /** Keeps its tab open and its group unfolded. */
   stays?: boolean;
+  /**
+   * What becomes of the view while its panel is folded or put away (decision 0220): kept, hidden, as it was left, unless
+   * this says `down`, which takes it down and builds it anew as it is shown again. For a view that holds much and loses
+   * nothing by it, or that stops its work by being taken down.
+   */
+  putAway?: 'down';
   title: string;
   /** A widget's or an icon's name, for tabs and the rail. */
   glyph?: string;

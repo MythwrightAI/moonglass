@@ -17,6 +17,17 @@
   pointer-events: none;
 }
 
+/* The drawer's place for the panel's groups (decision 0220), which fills it as a group or a split would. */
+.mg-away-slot {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mg-away-slot > * {
+  flex: 1;
+}
+
 .mg-part-over.mg-viewdrawer-left {
   left: calc(var(--mg-away-strip) + var(--mg-dock-edge, 8px));
 }

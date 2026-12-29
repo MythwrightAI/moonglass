@@ -196,7 +196,8 @@ try {
   const state = (target = page) =>
     target.evaluate(() => {
       const dock = document.querySelector('.mg-workbench').getBoundingClientRect();
-      const of = (id) => { const box = document.querySelector(`[data-group="${id}"]`)?.getBoundingClientRect(); return box ? Math.round(box.width) : null; };
+      // A panel put away and kept at rest, hidden, is not on the screen (decision 0220).
+      const of = (id) => { const box = document.querySelector(`[data-group="${id}"]:not(.mg-resting > *)`)?.getBoundingClientRect(); return box ? Math.round(box.width) : null; };
       return { main: of('main'), left: of('side'), strips: document.querySelectorAll('[data-away]').length, over: document.querySelector('.mg-part-over:not([data-presence="leaving"])') !== null, out: [...document.querySelectorAll('[data-group]')].some((one) => one.getBoundingClientRect().right > dock.right + 1) };
     });
   const size = async (width) => {

@@ -6,10 +6,15 @@
 // with `moveBefore` taken away, but for the frame. On the served demo, starter and templates the dock's elements stand in
 // each other as the dock says. It needs `./build`; the last part needs `./serve`.
 //
-//   node test/dockkept.mjs [address]   the address defaults to http://127.0.0.1:7791
+// What is folded, or put away in a narrow window, stays drawn and hidden (moonglass-414, decision 0220): by each way of
+// hiding it and showing it again its words, caret, scrolls, page and count are as they were, and no key reaches it. With
+// `--measure` it says what hidden panels cost instead, and with `--pictures` writes a picture of what is kept, before and after.
+//
+//   node test/dockkept.mjs [address] [--measure | --pictures]  the address defaults to http://127.0.0.1:7791
 
 import { build } from 'esbuild';
-import { launch, reporter, viewOpened } from '../src/check/browser.mjs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { framesAsked, launch, reporter, viewOpened } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -129,6 +134,384 @@ async function typing(page, how) {
   const value = await page.evaluate(() => window.kept.text.value);
   const whole = value === start.slice(0, 700) + 'abcdefghij'.repeat(10) + start.slice(700);
   return { whole, typed: value.length - start.length };
+}
+
+const NARROW = { width: 390, height: 800 };
+const WIDE_PAGE = { width: 1280, height: 800 };
+// A panel's slide as it folds and unfolds, and a drawer's, are over before anything is read.
+const still = async (page) => {
+  await page.waitForTimeout(350);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('mg-folding'));
+  await viewOpened(page);
+};
+const present = (page, selector) => page.evaluate((selector) => Boolean(document.querySelector(selector)), selector);
+const mark = (page) => page.locator('.case [data-away] .mg-fold-tab[aria-label="Box"]').click();
+const call = (page, act, ...args) => page.evaluate(([act, args]) => window.act[act](...args), [act, args]);
+const app = (page, name, ...args) => page.evaluate(([name, args]) => void window.made().app[name](...args), [name, args]);
+
+// Each way the box's panel goes out of sight, and comes back.
+const AWAY = {
+  'folded and unfolded': { from: 1280, hide: (page) => app(page, 'foldGroup', 'one', true), show: (page) => app(page, 'foldGroup', 'one', false) },
+  'put away by its mark': { from: 390, hide: mark, show: mark },
+  'put away by Esc': { from: 390, hide: (page) => page.keyboard.press('Escape'), show: mark },
+  'put away by opening in the middle': { from: 390, hide: (page) => app(page, 'openView', 'mid'), show: (page) => app(page, 'openView', 'box') },
+  'the window narrowed and widened': { from: 1280, hide: (page) => page.setViewportSize(NARROW), show: (page) => page.setViewportSize(WIDE_PAGE) },
+  'the window narrowed, shown over the middle, widened': { from: 1280, hide: (page) => page.setViewportSize(NARROW), show: (page) => app(page, 'openView', 'box') },
+  'folded, then narrowed and widened': {
+    from: 1280,
+    hide: async (page) => {
+      await app(page, 'foldGroup', 'one', true);
+      await still(page);
+      await page.setViewportSize(NARROW);
+      await still(page);
+      await page.setViewportSize(WIDE_PAGE);
+    },
+    show: (page) => app(page, 'foldGroup', 'one', false),
+  },
+};
+
+const held = (page) =>
+  page.evaluate(() => {
+    const { view, text, marks, list, frame } = window.kept;
+    const found = document.querySelector('.case #text');
+    return {
+      same: found === text && [view, text, marks, list, frame].every((one) => one.isConnected),
+      words: found ? found.value.slice(690, 730) : 'gone',
+      caret: found ? `${found.selectionStart}-${found.selectionEnd}` : 'gone',
+      scroll: found ? ['text', 'marks', 'list'].map((id) => Math.round(document.querySelector(`.case #${id}`).scrollTop)).join(' ') : 'gone',
+      view: found ? Math.round(found.closest('.mg-view').scrollTop) : 'gone',
+      loads: window.loads,
+      count: document.querySelector('.case #count')?.textContent ?? 'gone',
+    };
+  });
+
+/** Whether nothing of the box can be seen or reached: no box, no keyboard by Tab, F6, `focusView` or a letter. */
+async function outOfReach(page) {
+  const wrong = [];
+  const at = () =>
+    page.evaluate(() => {
+      const on = document.activeElement;
+      return Boolean(on && on !== document.body && on.closest('.case [data-view="box"]'));
+    });
+  if (await page.evaluate(() => (window.kept.text.isConnected ? window.kept.text.getClientRects().length > 0 : false))) wrong.push('it is in sight');
+  if (await at()) wrong.push('it has the keyboard');
+  const was = await page.evaluate(() => window.kept.text.value);
+  for (let n = 0; n < 16; n++) {
+    await page.keyboard.press('Tab');
+    if (await at()) { wrong.push('Tab reaches it'); break; }
+  }
+  for (let n = 0; n < 6; n++) {
+    await app(page, 'focusPane', 1);
+    if (await at()) { wrong.push('F6 reaches it'); break; }
+  }
+  await page.evaluate(() => (document.activeElement?.blur(), window.made().app.focusView('box')));
+  await still(page);
+  if (await at()) wrong.push('focusView reaches it');
+  await page.keyboard.press('q');
+  if ((await page.evaluate(() => window.kept.text.value)) !== was) wrong.push('a letter lands in it');
+  return wrong;
+}
+
+/** Writes in the box, takes it out of sight by `way` and brings it back; what of it changed. */
+async function roundTrip(name, way, { move = true, tier = 'full', motion = 'eased', main } = {}) {
+  const page = await open({ move, tier, motion, main });
+  try {
+    if (way.from === 390) {
+      await page.setViewportSize(NARROW);
+      await page.waitForSelector('.case [data-away]');
+      await app(page, 'openView', 'box');
+      await page.waitForSelector('.case .mg-part-over[data-presence="shown"] #text');
+      await still(page);
+      await page.evaluate(() => (window.loads = 1));
+    }
+    await ready(page, 'text');
+    await page.evaluate(() => window.kept.text.setSelectionRange(700, 700));
+    await page.keyboard.type('half a sentence');
+    await page.evaluate(() => (window.kept.text.scrollTop = 300));
+    await settle(page);
+    const before = await held(page);
+    await way.hide(page);
+    await still(page);
+    const out = await outOfReach(page);
+    said(!out.length, `${name}: what is hidden takes no keyboard and shows nothing${out.length ? ` (${out.join(', ')})` : ''}`);
+    await way.show(page);
+    await page.waitForFunction(() => document.querySelector('.case #text')?.getClientRects().length > 0, null, { timeout: 3000 }).catch(() => {});
+    await still(page);
+    const after = await held(page);
+    // Without moveBefore a frame that changes its place in the page is loaded again.
+    const keys = Object.keys(before).filter((key) => move || key !== 'loads');
+    const wrong = keys.filter((key) => after[key] !== before[key]).map((key) => `${key} ${before[key]} → ${after[key]}`);
+    said(!wrong.length, `${name}: the words, the caret, the scrolls, the page in the frame and the count are as they were${wrong.length ? ` (${wrong.join('; ')})` : ''}`);
+    if (!wrong.some((one) => one.startsWith('words') || one.startsWith('same'))) {
+      await page.evaluate(() => (window.kept.text.focus({ preventScroll: true }), window.kept.text.setSelectionRange(715, 715)));
+      await page.keyboard.type(' more');
+      const value = await page.evaluate(() => window.kept.text.value.slice(700, 720));
+      said(value === 'half a sentence more', `${name}: it is written on (${JSON.stringify(value)})`);
+      for (let n = 0; n < 6; n++) await page.keyboard.press('Control+z');
+      const undone = await page.evaluate(() => !window.kept.text.value.includes('half'));
+      console.log(`      undo of what was written before, ${name}: ${undone ? 'goes on' : 'is lost'}`);
+    }
+  } catch (error) {
+    said(false, `${name}: ${error.message.split('\n')[0]}`);
+  }
+  await page.close();
+}
+
+async function hidden() {
+  for (const [name, way] of Object.entries(AWAY)) await roundTrip(name, way);
+  for (const [how, options] of [['with motion off', { motion: 'calm' }], ['flat', { tier: 'flat' }], ['without moveBefore', { move: false }], ['with the main viewport under the panels', { main: 'mid' }]]) {
+    for (const name of ['folded and unfolded', 'put away by its mark', 'the window narrowed and widened']) await roundTrip(`${how}, ${name}`, AWAY[name], options);
+  }
+
+  // Nothing is built before it is seen; from then on it is kept until it is closed or taken down by the app.
+  for (const [how, size, folded] of [['folded from the start', WIDE_PAGE, true], ['put away from the start', NARROW, false]]) {
+    const page = await browser.newPage({ viewport: size });
+    page.setDefaultTimeout(5000);
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setContent('<!doctype html><html data-theme="grid-iron" data-tier="full"><body></body></html>');
+    await page.addStyleTag({ path: 'dist/demo.css' });
+    await page.addStyleTag({ content: STYLE });
+    await page.addScriptTag({ content: fixture.outputFiles[0].text });
+    await page.evaluate((folded) => window.start(undefined, undefined, undefined, folded), folded);
+    await still(page);
+    const [show, hide] = folded ? [() => app(page, 'foldGroup', 'one', false), () => app(page, 'foldGroup', 'one', true)] : [() => mark(page), () => mark(page)];
+    const first = await present(page, '.case #text');
+    await show();
+    await still(page);
+    const shown = await present(page, '.case #text');
+    await hide();
+    await still(page);
+    const after = await present(page, '.case #text');
+    said(!first && shown && after, `${how}: a view is built as it is first shown, and kept from then on (${first}, ${shown}, ${after})`);
+    await app(page, 'closeTab', 'box');
+    await still(page);
+    said(!(await present(page, '.case #text')), `${how}: closed while hidden, it is taken down at once`);
+    await page.close();
+  }
+
+  for (const [name, way] of [['folded', AWAY['folded and unfolded']], ['put away', AWAY['the window narrowed and widened']]]) {
+    const page = await open();
+    for (const view of ['drops', 'surf', 'talk']) await call(page, 'tab', view);
+    for (const view of ['drops', 'talk', 'surf', 'box']) {
+      await app(page, 'openView', view);
+      await still(page);
+    }
+    await app(page, 'openView', 'surf');
+    await still(page);
+    await way.hide(page);
+    await still(page);
+    const drawn = await page.evaluate(() => window.surf.drawn);
+    for (let n = 0; n < 5; n++) await page.evaluate(() => window.made().app.frames.invalidate());
+    await page.waitForTimeout(3200);
+    const found = await page.evaluate(() => ({ ...window.surf, read: window.read.length, drops: Boolean(document.querySelector('.case [data-view="drops"]')), surface: Boolean(document.querySelector('.case [data-view="surf"] .mg-surface')) }));
+    said(found.surface && !found.shown && found.drawn === drawn && found.gone === 0, `${name}: a surface is kept, told it is hidden and draws nothing (${JSON.stringify(found)})`);
+    said(!found.drops, `${name}: a view the app has taken down (\`putAway: 'down'\`) is taken down`);
+    said(found.read === 0, `${name}: no message is counted as read in it`);
+    await way.show(page);
+    await app(page, 'openView', 'talk');
+    await page.waitForFunction(() => window.read.length === 3, null, { timeout: 8000 }).catch(() => {});
+    said((await page.evaluate(() => window.read.length)) === 3, `${name}: and shown again its messages are read`);
+    await page.evaluate(() => window.made().app.views);
+    await way.hide(page);
+    await still(page);
+    await page.evaluate(() => window.made().app.setDock((was) => ({ ...was, root: JSON.parse(JSON.stringify(was.root).replace('"surf",', '').replace(',"surf"', '')) })));
+    await still(page);
+    said(await page.evaluate(() => window.surf.gone === 1 && !document.querySelector('.case [data-view="surf"]')), `${name}: a view that leaves the dock while hidden is taken down at once`);
+    await page.close();
+  }
+
+  // A layout kept by the version before (folded said in it), and Reset the layout.
+  {
+    const page = await open();
+    await ready(page, 'text');
+    await page.evaluate(() => window.made().app.setDock((was) => ({ ...JSON.parse(JSON.stringify(was)), root: JSON.parse(JSON.stringify(was.root).replace('"id":"one",', '"id":"one","folded":true,')) })));
+    await still(page);
+    const folded = await present(page, '.case [data-group="one"] .mg-fold-strip');
+    await call(page, 'reset');
+    await still(page);
+    const state = await held(page);
+    said(folded && state.same && state.count === '1', `a kept layout that says folded folds it, and Reset the layout unfolds it with what it held (${JSON.stringify(state)})`);
+    await page.close();
+  }
+
+  // Two docks on a page, each with a panel of the same id put away.
+  {
+    const page = await open();
+    await page.evaluate(() => ((window.other = window.second()), void (window.other.root.style.top = '50%')));
+    await still(page);
+    await page.setViewportSize(NARROW);
+    await still(page);
+    await page.evaluate(() => window.other.app.openView('box'));
+    await still(page);
+    await page.evaluate(() => window.made().app.openView('box'));
+    await still(page);
+    await page.evaluate(() => window.other.app.showAway(null));
+    await still(page);
+    const found = await page.evaluate(() => [...document.querySelectorAll('.mg-workbench')].map((dock) => [dock.querySelectorAll('[data-view="box"]').length, Boolean(dock.querySelector('.mg-part-over #text'))]));
+    said(JSON.stringify(found) === '[[1,true],[1,false]]', `two docks on a page keep their own panels (${JSON.stringify(found)})`);
+    await page.close();
+  }
+
+  // The starter and the templates, every panel folded and unfolded, wide and narrow.
+  const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'];
+  for (const path of ['starter/', ...templates.map((id) => `templates/?t=${id}&keep=0`)]) {
+    for (const size of [{ width: 1280, height: 800 }, NARROW]) {
+      const page = await browser.newPage({ viewport: size });
+      const thrown = [];
+      page.on('pageerror', (error) => (thrown.push(error.message), errors.push(error.message)));
+      await page.goto(`${address}/${path}${path.includes('?') ? '&' : '?'}still&tier=flat`);
+      await page.waitForSelector('.mg-workbench .mg-group', { state: 'attached' });
+      await viewOpened(page);
+      // Every view in a panel that may be folded is marked, folded by the panel's command and unfolded by its mark.
+      const lost = [];
+      let folds = 0;
+      const ids = await page.evaluate(() => [...document.querySelectorAll('.mg-workbench section.mg-group[data-group]:not([data-away])')].map((one) => one.dataset.group));
+      for (const id of ids) {
+        const views = await page.evaluate((id) => {
+          const all = [...document.querySelectorAll(`.mg-workbench [data-group="${id}"] > .mg-body > .mg-view`)];
+          for (const one of all) one.dataset.marked = id;
+          return all.length;
+        }, id);
+        // A group that stays is not folded, and is passed by.
+        await page.evaluate((id) => window.moonglassDemo.app.foldGroup(id, true), id);
+        await viewOpened(page);
+        if (!(await present(page, `.mg-workbench [data-group="${id}"] > .mg-fold-strip`))) continue;
+        folds++;
+        await page.locator(`.mg-workbench [data-group="${id}"] .mg-fold-tab`).first().click();
+        await viewOpened(page);
+        const kept = await page.evaluate((id) => document.querySelectorAll(`[data-marked="${id}"]`).length, id);
+        if (kept !== views) lost.push(`${id} ${views} → ${kept}`);
+      }
+      if (size.width === 390) {
+        const marks = page.locator('.mg-workbench [data-away] .mg-fold-tab');
+        for (let n = 0; n < (await marks.count()); n++) {
+          await marks.nth(n).click();
+          await page.waitForSelector('.mg-part-over[data-presence="shown"]');
+          await viewOpened(page);
+          await page.evaluate(() => document.querySelectorAll('.mg-part-over .mg-view').forEach((one) => (one.dataset.over = '1')));
+          const views = await page.evaluate(() => document.querySelectorAll('.mg-part-over .mg-view').length);
+          await marks.nth(n).click();
+          await page.waitForSelector('.mg-part-over', { state: 'detached' });
+          const kept = await page.evaluate(() => document.querySelectorAll('.mg-workbench [data-over]').length);
+          if (kept < views) lost.push(`a panel put away ${views} → ${kept}`);
+          await page.evaluate(() => document.querySelectorAll('[data-over]').forEach((one) => delete one.dataset.over));
+        }
+      }
+      said(!lost.length && !thrown.length, `${path} at ${size.width} px: ${folds} panels folded and unfolded and those put away shown and put away keep their views${lost.length ? ` (${lost.join('; ')})` : ''}${thrown.length ? ` (${thrown[0]})` : ''}`);
+      await page.close();
+    }
+  }
+}
+
+/** What the page's renderer holds: its JS heap and elements after a collection, and its process's memory. */
+async function memory(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.send('Performance.enable');
+  const metrics = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((one) => [one.name, one.value]));
+  const all = await browser.newBrowserCDPSession();
+  const pids = (await all.send('SystemInfo.getProcessInfo')).processInfo.filter((one) => one.type === 'renderer').map((one) => one.id);
+  let kb = 0;
+  for (const pid of pids) kb += Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))?.[1] ?? 0);
+  await cdp.detach();
+  await all.detach();
+  return { heap: (metrics.JSHeapUsedSize / 1e6).toFixed(1), nodes: metrics.Nodes, documents: metrics.Documents, rss: Math.round(kb / 1024), task: metrics.TaskDuration };
+}
+
+/** The memory and the rest of hidden panels, kept and taken down (as before): for the card, not a check. */
+async function measure() {
+  for (const down of [true, false]) {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+    await page.setContent('<!doctype html><html data-theme="grid-iron" data-tier="full"><body></body></html>');
+    await page.addStyleTag({ path: 'dist/demo.css' });
+    await page.addStyleTag({ content: STYLE });
+    await page.addScriptTag({ content: fixture.outputFiles[0].text });
+    await page.evaluate((down) => (window.tenApp = window.ten(down)), down);
+    await page.waitForFunction(() => window.loads === 10);
+    for (let n = 0; n < 10; n++) await page.evaluate((n) => window.tenApp.foldGroup(`p${n}`, true), n);
+    await still(page);
+    await page.waitForTimeout(1500);
+    const before = await memory(page);
+    const { asked } = await framesAsked(page, 5000);
+    const after = await memory(page);
+    console.log(`ten panels folded, ${down ? 'taken down (putAway: down)' : 'kept hidden'}: heap ${before.heap} MB, ${before.nodes} nodes, ${before.documents} documents, renderer ${before.rss} MB; at rest over 5 s ${asked} frames asked, ${((after.task - before.task) * 1000).toFixed(0)} ms of tasks`);
+    await page.close();
+  }
+  for (const down of [true, false]) {
+    const rounds = [];
+    for (let round = 0; round < 3; round++) {
+      const page = await browser.newPage({ viewport: NARROW });
+      await page.goto(`${address}/?still&tier=full`);
+      await page.waitForSelector('[data-away]');
+      await viewOpened(page);
+      if (down) await page.evaluate(() => window.moonglassDemo.app.views.list().forEach((view) => (view.putAway = 'down')));
+      const count = await page.locator('[data-away] .mg-fold-tab').count();
+      const openAll = async () => {
+        const times = [];
+        for (let n = 0; n < count; n++) {
+          times.push(await page.evaluate(async (n) => {
+            const start = performance.now();
+            document.querySelectorAll('[data-away] .mg-fold-tab')[n].click();
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return performance.now() - start;
+          }, n));
+          await page.waitForTimeout(500);
+        }
+        await page.evaluate(() => window.moonglassDemo.app.showAway(null));
+        await page.waitForTimeout(700);
+        return times.reduce((sum, one) => sum + one, 0) / times.length;
+      };
+      const first = await openAll();
+      const again = await openAll();
+      rounds.push({ count, first, again, ...(await memory(page)) });
+      await page.close();
+    }
+    const middle = (key) => rounds.map((one) => Number(one[key])).sort((a, b) => a - b)[1];
+    console.log(`the demo at 390 px, ${down ? 'as before (taken down)' : 'kept'}: ${rounds[0].count} views opened; opening one first ${middle('first').toFixed(0)} ms, again ${middle('again').toFixed(0)} ms; put away: heap ${middle('heap')} MB, ${middle('nodes')} nodes, renderer ${middle('rss')} MB (median of 3)`);
+  }
+}
+
+/** A message half written in a panel, something opened in the middle and the panel shown again, before and after: a picture. */
+async function pictures() {
+  const shots = [];
+  for (const down of [true, false]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
+    await page.goto(`${address}/?still&tier=full`);
+    await page.waitForSelector('[data-away]');
+    await viewOpened(page);
+    const app = (name, id) => page.evaluate(([name, id]) => void window.moonglassDemo.app[name](id), [name, id]);
+    // Taken down as it is put away is what every panel did before.
+    if (down) await page.evaluate(() => (window.moonglassDemo.app.views.get('notes').putAway = 'down'));
+    await app('openView', 'notes');
+    await still(page);
+    await page.locator('.mg-part-over [data-view="notes"] textarea').first().click();
+    await page.keyboard.type('Half a message, before I look up the dealer');
+    await app('openView', 'dealers');
+    await still(page);
+    await app('openView', 'notes');
+    await still(page);
+    shots.push((await page.screenshot()).toString('base64'));
+    await page.close();
+  }
+  const page = await browser.newPage({ viewport: { width: 820, height: 820 } });
+  const one = (title, shot) => `<figure style="margin:0"><figcaption style="font:600 16px sans-serif;padding:8px 0">${title}</figcaption><img width="390" src="data:image/png;base64,${shot}"></figure>`;
+  await page.setContent(`<body style="margin:8px;display:flex;gap:24px;background:#fff;color:#000">${one('Before: the words are gone', shots[0])}${one('After: the words are there', shots[1])}</body>`);
+  mkdirSync('test/out', { recursive: true });
+  await page.screenshot({ path: 'test/out/dockkept-390.png' });
+  await page.close();
+}
+
+if (process.argv.includes('--pictures')) {
+  await pictures();
+  await browser.close();
+  process.exit(0);
+}
+
+if (process.argv.includes('--measure')) {
+  await measure();
+  await browser.close();
+  process.exit(0);
 }
 
 try {
@@ -305,6 +688,9 @@ try {
     said(value === start.slice(0, 700) + '日本' + start.slice(700), `a word being put together as a view opens beside it stands there once when done, and nothing is lost (${ended} ends of it at the opening; ${JSON.stringify(value.slice(695, 712))})`);
     await page.close();
   }
+
+  // What is folded or put away is hidden, not taken down (moonglass-414).
+  await hidden();
 
   // The dock's elements in each other, as the dock says, in the pages that ship.
   const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'];

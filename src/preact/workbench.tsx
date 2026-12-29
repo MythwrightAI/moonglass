@@ -1,6 +1,7 @@
 // The dock drawn in HTML: splits, tab groups and the views in them, each drawn by the renderer of its kind. A view
 // whose tab is not showing stays drawn but hidden, as Mythwright keeps tabs, so a viewport is not built again on
-// every switch; its surface is told it is hidden and draws nothing.
+// every switch; its surface is told it is hidden and draws nothing. So are the views of a group that is folded, or put
+// away for want of room (decision 0220): built as first shown, and kept until closed.
 //
 // The dock's main viewport (decision 0164): where the app names it (`main`, a view's id) and its panels lie `over` it
 // (the `viewport` token, or the dock's own option), its body is laid over the whole dock under the other panels, so
@@ -11,8 +12,9 @@
 import { createPortal } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { drawnGroups } from '../core/dockways.ts';
-import { keptElement, noneKept, Parking, Placing } from './dockkept.tsx';
+import { builtViews, drawnGroups } from '../core/dockways.ts';
+import { keptGroup, noneKept, Parking, Placing, restFrom, rests } from './dockkept.tsx';
+import type { KeptGroup } from './dockkept.tsx';
 import type { MoonGlass } from '../core/app.ts';
 import type { DockNode, Group, Split } from '../core/dock.ts';
 import { groupOf, groups, resize, stripShown } from '../core/dock.ts';
@@ -63,15 +65,21 @@ export function Workbench({ app, icon, density = 'comfortable', main, viewport }
   const narrow = useNarrow(app, box);
   // Each group's element is its own, kept and moved where the tree comes to want it (decision 0218).
   const kept = useRef(noneKept()).current;
-  const drawn = narrow.width > 0 ? drawnGroups(app.dock.root, narrow.away) : [];
+  // A group put away that nobody has been shown yet is not drawn at all.
+  const drawn = narrow.width > 0 ? drawnGroups(app.dock.root, narrow.away).filter((one) => one.away === undefined || one.away === app.shownAway || kept.groups.has(one.key)) : [];
+  // A drawer's slot comes and goes in its own time: the groups are placed and drawn again then.
+  const [, placeAgain] = useReducer((n: number) => n + 1, 0);
+  const slots = useRef<Slots>({ came: () => placeAgain(0), goes: (slot) => { restFrom(kept, box.current!, slot); placeAgain(0); } }).current;
   return (
     <div ref={box} class="mg-workbench" data-dock-width={narrow.width} data-density={density} data-viewport={under ? 'over' : undefined}>
       <Parking kept={kept} drawn={drawn} box={box}>
-        {narrow.width > 0 && <NodeView app={app} node={app.dock.root} icon={icon} under={under} narrow={narrow} />}
+        {narrow.width > 0 && <NodeView app={app} node={app.dock.root} icon={icon} under={under} narrow={narrow} slots={slots} />}
       </Parking>
+      {/* Where what is put away stands while no drawer shows it. */}
+      <div class="mg-resting" hidden inert />
       <Placing kept={kept} drawn={drawn} box={box} />
       {drawn.map((one) => (
-        <GroupView key={one.key} app={app} group={one.group} icon={icon} under={under === one.group.id} into={keptElement(kept, one)} />
+        <GroupView key={one.key} app={app} group={one.group} icon={icon} under={under === one.group.id} kept={keptGroup(kept, one)} />
       ))}
       {/* The page's one tooltip, for everything that says data-tip (a second Tips anywhere draws nothing). */}
       <Tips />
@@ -159,10 +167,30 @@ function Away({ app, split, part, icon }: { app: MoonGlass; split: Split; part: 
   );
 }
 
-/** `apart`: drawn outside the dock's tree (a part put away, in its drawer), its groups drawn where they stand. */
-function NodeView({ app, node, icon, under, narrow, apart }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow: Narrowed & { moved?: (root: DockNode, id: string) => void }; apart?: boolean }) {
-  // In the dock's tree a group's place is left empty, for its own element to be put there.
-  if (node.kind === 'group') return apart ? <GroupView app={app} group={node} icon={icon} under={under === node.id} /> : null;
+/** What a drawer's slot says as it comes into the page and before it goes. */
+interface Slots {
+  came: () => void;
+  goes: (slot: HTMLElement) => void;
+}
+
+/** Where the groups of a part put away stand while its drawer shows them over the middle. */
+function AwaySlot({ split, slots, children }: { split: string; slots: Slots; children: ComponentChildren }) {
+  const slot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const at = slot.current!;
+    slots.came();
+    return () => slots.goes(at);
+  }, []);
+  return (
+    <div ref={slot} class="mg-away-slot" data-away-slot={split}>
+      {children}
+    </div>
+  );
+}
+
+function NodeView({ app, node, icon, under, narrow, slots }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow:Narrowed & { moved?: (root: DockNode, id: string) => void }; slots: Slots }) {
+  // A group's place is left empty, for its own element to be put there.
+  if (node.kind === 'group') return null;
   // A part that holds the group under the panels lets it out: its body is laid over the whole dock.
   const holds = (one: DockNode) => (under !== null && groups(one).some((g) => g.id === under)) || undefined;
   const [sized1, sized2] = flexOf(node.sizing);
@@ -176,7 +204,7 @@ function NodeView({ app, node, icon, under, narrow, apart }: { app: MoonGlass; n
   const side = 'firstPx' in node.sizing ? 'first' : 'second';
   const flexed = (at: 'first' | 'second', usual: string) => (away ? (at === away ? `0 0 ${FOLDED}px` : '1 1 0') : given !== undefined && at === side ? `0 1 ${given}px` : usual);
   const put = (at: 'first' | 'second') => at === away || folded(node[at]);
-  const within = (at: 'first' | 'second') => (at === away ? <Away app={app} split={node} part={node[at]} icon={icon} /> : <NodeView app={app} node={node[at]} icon={icon} under={under} narrow={narrow} apart={apart} />);
+  const within = (at: 'first' | 'second') => (at === away ? <Away app={app} split={node} part={node[at]} icon={icon} /> : <NodeView app={app} node={node[at]} icon={icon} under={under} narrow={narrow} slots={slots} />);
   return (
     <div class={`mg-split mg-split-${node.dir}`} data-split={node.id} data-narrow={away ? 'away' : undefined} style={away ? { '--mg-away-strip': `${FOLDED}px` } : undefined}>
       <div class={`mg-part${put('first') ? ' mg-part-folded' : ''}`} style={{ flex: flexed('first', first) }} data-holds-under={holds(node.first)}>
@@ -198,7 +226,9 @@ function NodeView({ app, node, icon, under, narrow, apart }: { app: MoonGlass; n
           class="mg-part-over"
           onClose={() => app.showAway(null)}
         >
-          <NodeView app={app} node={node[away]} icon={icon} under={under} narrow={WIDE} apart />
+          <AwaySlot split={node.id} slots={slots}>
+            <NodeView app={app} node={node[away]} icon={icon} under={under} narrow={WIDE} slots={slots} />
+          </AwaySlot>
         </ViewDrawer>
       )}
     </div>
@@ -266,54 +296,61 @@ function useUnderlay(on: boolean, section: { current: HTMLElement | null }, body
   useLayoutEffect(() => place.current?.());
 }
 
-/** A group, drawn `into` its kept element where it has one, else as an element where it stands. */
-function GroupView({ app, group, icon, under, into }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; under: boolean; into?: HTMLElement }) {
-  const section = useRef<HTMLElement | null>(null);
+/** A group, drawn into its kept element. Folded, or at rest, its views stay drawn, hidden. */
+function GroupView({ app, group, icon, under, kept }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; under: boolean; kept: KeptGroup }) {
+  const into = kept.element;
+  const section = useRef<HTMLElement | null>(into);
+  section.current = into;
   const body = useRef<HTMLDivElement>(null);
-  useUnderlay(under && !group.folded, section, body);
   const folded = group.folded === true;
+  const seen = !folded && !rests(into);
+  kept.built = builtViews(group.tabs, kept.built, seen, (id) => app.views.get(id)?.putAway === 'down');
+  useUnderlay(under && seen, section, body);
   const said = {
     'data-group': group.id,
     'data-ground': group.ground,
     'data-strip': folded || stripShown(group) ? undefined : 'none',
-    'data-under': (!folded && under) || undefined,
+    'data-under': (seen && under) || undefined,
     'aria-label': folded ? 'A folded panel' : undefined,
   };
-  const inside = folded ? (
-    <div class="mg-fold-strip" role="toolbar" aria-orientation="vertical" aria-label="A folded panel: choose a view to unfold it">
-      {group.tabs.map((id) => {
-        const view = app.views.get(id);
-        return (
-          <button key={id} type="button" class="mg-fold-tab" aria-label={`Unfold to ${view?.title ?? id}`} {...tooltip(view?.title ?? id)} onClick={() => app.foldGroup(group.id, false, id)}>
-            {icon && view?.glyph ? icon(view.glyph) : (view?.title ?? id).slice(0, 1)}
-          </button>
-        );
-      })}
-    </div>
-  ) : (
+  // What stays hidden is not drawn again at each change of the dock: the elements drawn as it was hidden are handed on,
+  // which Preact passes over, and each view still draws what it hears of itself.
+  const which = group.tabs.filter((id) => kept.built.has(id)).map((id) => `${id} ${app.views.get(id) ? 'here' : 'gone'}`).join('\u0000');
+  if (seen || !kept.drawn || kept.drawn.seen || kept.drawn.which !== which) {
+    const views = group.tabs.filter((id) => kept.built.has(id)).map((id) => {
+      const view = app.views.get(id);
+      const showing = seen && id === group.active;
+      return (
+        <ViewFrame key={id} app={app} tab={id} shown={showing}>
+          {view && <ViewBody app={app} view={view} shown={showing} />}
+        </ViewFrame>
+      );
+    });
+    kept.drawn = { seen, which, views };
+  }
+  // Each of the three keeps its place, so that the body stays the same element as the group is folded and unfolded.
+  const inside = (
     <>
-      {stripShown(group) && <TabStrip app={app} group={group} icon={icon} />}
-      <div class="mg-body" ref={body}>
-        {group.tabs.map((id) => {
-          const view = app.views.get(id);
-          const showing = id === group.active;
-          return (
-            <ViewFrame key={id} app={app} tab={id} shown={showing}>
-              {view && <ViewBody app={app} view={view} shown={showing} />}
-            </ViewFrame>
-          );
-        })}
-      </div>
+      {folded && (
+        <div class="mg-fold-strip" role="toolbar" aria-orientation="vertical" aria-label="A folded panel: choose a view to unfold it">
+          {group.tabs.map((id) => {
+            const view = app.views.get(id);
+            return (
+              <button key={id} type="button" class="mg-fold-tab" aria-label={`Unfold to ${view?.title ?? id}`} {...tooltip(view?.title ?? id)} onClick={() => app.foldGroup(group.id, false, id)}>
+                {icon && view?.glyph ? icon(view.glyph) : (view?.title ?? id).slice(0, 1)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {seen && stripShown(group) && <TabStrip app={app} group={group} icon={icon} />}
+      {(seen || kept.built.size > 0) && (
+        <div class="mg-body" ref={body} hidden={!seen}>
+          {kept.drawn.views}
+        </div>
+      )}
     </>
   );
-  if (!into) {
-    return (
-      <section ref={section} class={folded ? 'mg-group mg-group-folded' : 'mg-group'} {...said}>
-        {inside}
-      </section>
-    );
-  }
-  section.current = into;
   into.classList.toggle('mg-group-folded', folded);
   for (const [name, value] of Object.entries(said)) {
     if (value === undefined) into.removeAttribute(name);

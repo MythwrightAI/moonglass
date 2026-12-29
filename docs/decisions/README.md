@@ -259,3 +259,4 @@ that exists, and this index to every entry with its status and date.
 | [0217](0217-typed-letters-stay.md) | Letters typed stay when somebody else writes the field, where the app says which thing it is | accepted | 2026-12-27 |
 | [0218](0218-a-panel-that-stays-is-moved.md) | A panel that stays is kept and moved, not made anew | accepted | 2026-12-29 |
 | [0219](0219-a-letter-lower-or-higher.md) | A letter lower or higher, written `<sub>` and `<sup>` | accepted | 2026-12-29 |
+| [0220](0220-a-hidden-panel-is-kept.md) | A panel folded or put away is hidden, not taken down | proposed | 2026-12-29 |

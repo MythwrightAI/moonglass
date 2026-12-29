@@ -28,7 +28,8 @@ async function open(id, width) {
 
 async function read(page) {
   return page.evaluate(() => ({
-    groups: [...document.querySelectorAll('.mg-workbench [data-group]')].map(el => [el.dataset.group, el.clientWidth]),
+    // A panel put away and kept at rest, hidden, is not on the screen (decision 0220).
+    groups: [...document.querySelectorAll('.mg-workbench [data-group]:not(.mg-resting > *)')].map(el => [el.dataset.group, el.clientWidth]),
     rooms: [...document.querySelectorAll('[data-room]')].map(el => [el.dataset.room, el.dataset.roomKept]),
     image: document.querySelector('.ic-host')?.dataset.view,
     video: document.querySelector('.vp-frame canvas')?.dataset.picture,

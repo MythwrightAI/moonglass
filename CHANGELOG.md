@@ -4,11 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.434.0 (2026-12-29)
+
+- What you wrote in a panel is still there after it was folded or put away, also in a narrow window or on a phone: the
+  words, the place you had scrolled to and what you had opened are as you left them. An app that stopped something as
+  its panel was put away has to know, and can have a panel taken down as before with `putAway: 'down'`.
+
 ## 0.433.0 (2026-12-29)
 
 - A conversation read at its end stays at its end as pictures in it load, one or many, fast or slow. Before, the newest
   words could be left out of sight. A log that follows its foot no longer stops following when a line grows just as new
   lines come. Whoever has scrolled up stays where they are. Apps have nothing to do.
+
 
 ## 0.432.0 (2026-12-29)
 

@@ -1,0 +1,31 @@
+{
+  "version": "0.434.0",
+  "changes": [
+    {
+      "id": "panel-hidden-is-kept",
+      "kind": "choice",
+      "says": "A view in a panel that is folded, or put away in a narrow window, is no longer taken down: it stays drawn and hidden, as a tab that is not shown does, so what was written, scrolled and opened in it is there as the panel is shown again. A surface is told it is hidden. A view's own effects, timers, listeners and frame drawing go on while it is hidden, and so does a popover or dialog it has on the page's body. A panel not yet seen is still built only as it is first shown. Putting a panel away in a narrow window still ends the browser's undo in it.",
+      "decide": "Where a view counted on being taken down as its panel was folded or put away (stopping its work, saving as it went, reading anew as it came back), stop that work when it is hidden, or give the view `putAway: 'down'` in `app.views.add` to have it taken down as before.",
+      "kept": [
+        "kept/uses-workbench.tsx",
+        "kept/uses-mount-template.ts",
+        "kept/layout-group-settings.ts",
+        "kept/tier-in-view.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Workbench",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
+        }
+      }
+    }
+  ]
+}

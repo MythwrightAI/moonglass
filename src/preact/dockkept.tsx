@@ -8,6 +8,11 @@
 // marked words and the scroll of a box of one's own it does not keep, and where a browser has none of it, neither the
 // keyboard nor any scroll: all are put back by hand. The browser's undo is not kept by any move.
 
+//
+// A group folded, or put away for want of room, is hidden and not taken down (decision 0220): folded, its body stays in
+// it beside the strip; put away, its element stands in the dock's place of rest (`.mg-resting`, hidden and inert) until
+// the drawer that shows it over the middle has a slot for it. A scroll that being hidden loses is noted and put back.
+
 import { Component } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
@@ -17,6 +22,12 @@ import type { Drawn } from '../core/dockways.ts';
 export interface KeptGroup {
   element: HTMLElement;
   way?: string;
+  /** The views drawn in it, which stay drawn while it is hidden. */
+  built: Set<string>;
+  /** Its views as they were last drawn, and whether it was in sight then. */
+  drawn?: { seen: boolean; which: string; views: ComponentChildren };
+  /** The scrolls it had as it was last about to be hidden or moved, put back once it is in sight. */
+  scrolls?: Scrolled;
 }
 
 /** A dock's elements, by group, and what is to be put back once they stand again. */
@@ -27,17 +38,50 @@ export interface Kept {
 
 export const noneKept = (): Kept => ({ groups: new Map(), putBack: null });
 
-/** The element of a group drawn, made the first time. */
-export function keptElement(kept: Kept, { key, group }: Drawn): HTMLElement {
+/** A group drawn, its element made the first time. */
+export function keptGroup(kept: Kept, { key, group }: Drawn): KeptGroup {
   let one = kept.groups.get(key);
   if (!one) {
     const element = document.createElement('section');
     element.className = 'mg-group';
     element.dataset.group = group.id;
-    kept.groups.set(key, (one = { element }));
+    kept.groups.set(key, (one = { element, built: new Set() }));
   }
-  return one.element;
+  return one;
 }
+
+/** Whether a group's element stands in the dock's place of rest. */
+export const rests = (element: Element) => element.parentElement?.classList.contains('mg-resting') === true;
+
+/** The body of a group's element, where it can be seen. */
+const bodyInSight = (element: HTMLElement) => Boolean(element.querySelector(':scope > .mg-body')?.getClientRects().length);
+
+const noteScrolls = (one: KeptGroup) => {
+  if (bodyInSight(one.element)) one.scrolls = scrollsIn([one.element]);
+};
+
+/** The keyboard does not stay in what has been hidden. */
+function letGo(element: HTMLElement): void {
+  const at = document.activeElement;
+  if (at instanceof HTMLElement && element.contains(at) && (rests(element) || at.closest('.mg-body[hidden]'))) at.blur();
+}
+
+/** The dock's own place for what is at rest, or the slot a drawer of this dock holds for a split's part, if it has one. */
+const restIn = (box: HTMLElement) => box.querySelector<HTMLElement>(':scope > .mg-resting')!;
+const slotIn = (box: HTMLElement, split: string) =>
+  [...box.querySelectorAll<HTMLElement>(`[data-away-slot="${CSS.escape(split)}"]`)].find((one) => one.closest('.mg-workbench') === box);
+
+/** A drawer is going, with its slot: what stands there goes to rest first. */
+export function restFrom(kept: Kept, box: HTMLElement, slot: HTMLElement): void {
+  for (const one of kept.groups.values()) {
+    if (!slot.contains(one.element)) continue;
+    noteScrolls(one);
+    put(restIn(box), one.element);
+    letGo(one.element);
+  }
+}
+
+const wayOf = (one: Drawn) => (one.away === undefined ? one.way : `@${one.away}/${one.way}`);
 
 /** `moveBefore`, which TypeScript's own types do not know yet. */
 type Moving = HTMLElement & { moveBefore?: (node: Node, before: Node | null) => void };
@@ -107,8 +151,15 @@ interface Places {
 export class Parking extends Component<Places & { children?: ComponentChildren }> {
   getSnapshotBeforeUpdate() {
     const { kept, drawn, box } = this.props;
-    const ways = new Map(drawn.map((one) => [one.key, one.way]));
-    const moving = [...kept.groups].filter(([key, one]) => one.way !== undefined && ways.get(key) !== one.way).map(([, one]) => one.element);
+    const next = new Map(drawn.map((one) => [one.key, one]));
+    const changes = (key: string, one: KeptGroup) => {
+      const to = next.get(key);
+      return one.way !== undefined && (!to || wayOf(to) !== one.way);
+    };
+    // Before anything is hidden or moved, while its scrolls can still be read.
+    if (box.current) for (const [key, one] of kept.groups) if (next.get(key)?.group.folded || changes(key, one)) noteScrolls(one);
+    // What is at rest stands outside the tree already.
+    const moving = [...kept.groups].filter(([key, one]) => changes(key, one) && !rests(one.element)).map(([, one]) => one.element);
     if (!box.current || !moving.length) return null;
     kept.putBack = noted(moving);
     // Parked at the size it has, so nothing in it is laid out anew, nor a scroll cut short, while it waits.
@@ -145,11 +196,13 @@ export function Placing({ kept, drawn, box }: Places) {
   const dock = box.current;
   // None on the first drawing, which draws no group: the dock has no width before it is measured.
   if (dock)
-    for (const { key, way } of drawn) {
-      const one = kept.groups.get(key)!;
-      const into = placeAt(dock, way);
+    for (const each of drawn) {
+      const one = kept.groups.get(each.key)!;
+      // A part put away stands in its drawer's slot while there is one, else at rest.
+      const slot = each.away === undefined ? dock : slotIn(dock, each.away);
+      const into = slot ? placeAt(slot, each.way) : restIn(dock);
       if (one.element.parentNode !== into) put(into, one.element);
-      one.way = way;
+      one.way = wayOf(each);
     }
   useLayoutEffect(() => {
     // A group that is gone waits in its parking place until now: its views are taken down after this is drawn, and
@@ -163,6 +216,19 @@ export function Placing({ kept, drawn, box }: Places) {
     for (const parked of box.current!.querySelectorAll(':scope > .mg-parked')) parked.remove();
     kept.putBack?.();
     kept.putBack = null;
+    for (const one of kept.groups.values()) {
+      letGo(one.element);
+      const scrolls = one.scrolls;
+      if (!scrolls || !bodyInSight(one.element)) continue;
+      one.scrolls = undefined;
+      scrollBack(scrolls);
+      // What is drawn a frame later (a windowed list's rows) is scrolled to as well.
+      requestAnimationFrame(() => scrollBack(scrolls));
+      // A panel unfolding slides open (decision 0044): at the strip's width the text is laid out otherwise, so the
+      // places are put back once it has its own.
+      const sliding = one.element.closest('.mg-part')?.getAnimations() ?? [];
+      if (sliding.length) void Promise.allSettled(sliding.map((each) => each.finished)).then(() => scrollBack(scrolls));
+    }
   });
   return null;
 }

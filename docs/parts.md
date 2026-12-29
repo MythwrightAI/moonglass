@@ -445,6 +445,8 @@ useUnsaved(draft !== saved, () => save(draft));                              // 
   from one (`?from=`, `openedFrom`), its body scrolling under it.
 - A place is shown again as it was left while its tab is open or among the 20 left last (`KEPT_BEHIND`): the view's
   scroll, its body's, anything marked `data-kept`, what `useKept` keeps, and (for made places) the shared selection.
+  A panel folded or put away is not taken down (decision 0220); `useKept` is still what a closed tab, a place gone from
+  and a reload need.
 - Unsaved: going on in place, or closing a tab (`app.closeTab`, which the tab strip, its menu and `tabs.close` use),
   asks Stay, Discard them, or Save and go (shown only where it is drawn with a save; a refusal said under the
   question). Back, Forward, another tab and another workspace ask nothing; the page asks before it unloads.
@@ -1504,8 +1506,16 @@ const source: BoardSource = {
 A panel beside another opens, closes, is folded or is dragged, and the ones that stay are moved to their new place, not
 made anew (decision 0218): their views keep the keyboard, the caret, the marked words, every scroll and their state, and
 a page in a frame is not loaded again. A view's ref finds it on the page, also in a panel just opened. An app does
-nothing for this. A view dragged to another group, the views of a
-folded group and a part put away in a narrow window are made anew.
+nothing for this. A view dragged to another group is made anew.
+
+A panel folded, or put away in a narrow window, is **hidden and not taken down** (decision 0220), as a tab that is not
+shown is: its views take no keyboard, a surface is told it is hidden, and shown again it is as it was left. A view is
+built only as it is first shown, and taken down once it is closed. **A view's own effects, timers and frame drawing go
+on while it is hidden.** A view that should be taken down instead says so:
+
+```ts
+app.views.add({ id: 'preview', title: 'Preview', putAway: 'down', body });
+```
 
 **Undo is not kept across a move**: in a panel that changes its level in the layout, what was typed before cannot be
 undone. In one that is only resized it can. In a browser without `moveBefore` the keyboard, the caret and the scroll are
