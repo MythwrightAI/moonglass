@@ -80,6 +80,22 @@ export const version: ComponentChildren extends never ? never : ${version} = ${v
   assert.deepEqual(readdirSync(scratch), []);
 });
 
+test('a compiler that does not finish is run once more, and only twice without finishing is said', () => {
+  // A stand-in for tsc that the system ends the first `ends` times it is run, and that finds nothing after.
+  const standIn = (ends: number) => {
+    const modules = mkdtempSync(join(root, 'stand-in-'));
+    mkdirSync(join(modules, '.bin'));
+    writeFileSync(join(modules, '.bin/tsc'), `#!/bin/sh\necho run >> "$0.runs"\n[ "$(wc -l < "$0.runs")" -gt ${ends} ] || kill -9 $$\n`, { mode: 0o755 });
+    const code = `const { typed } = await import(${JSON.stringify(new URL('../scripts/update.mjs', import.meta.url).href)});
+      try { console.log(JSON.stringify(await typed(${JSON.stringify(app)}, new Map([['tsconfig.json', '{}']]), '../moonglass', new Map([['src/version.ts', '']])))); }
+      catch (error) { console.log(error.message); }`;
+    const ran = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: { ...process.env, MOONGLASS_NODE_MODULES: modules } });
+    return { said: ran.stdout.trim(), runs: readFileSync(join(modules, '.bin/tsc.runs'), 'utf8').trim().split('\n').length };
+  };
+  assert.deepEqual(standIn(1), { said: '{"met":false,"said":[]}', runs: 2 });
+  assert.deepEqual(standIn(2), { said: 'The compiler could not finish. Check the installation and run again.', runs: 2 });
+});
+
 test('unsafe pins and aliases are refused before compiling', async () => {
   for (const at of ['', '.', '..', '/absolute', 'C:/kit', '../other', '../../moonglass', 'pin/../../outside', 'node_modules/kit', '..\\kit']) {
     const lines = new Map([['checked-with.toml', `commit = "HEAD"\nat = "${at}"`]]);

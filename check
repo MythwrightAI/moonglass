@@ -324,7 +324,9 @@ def main() -> int:
             run("types", [str(modules() / ".bin" / "tsc"), "--noEmit", "-p", "."], ".bin/tsc"),
             run("outside", [str(modules() / ".bin" / "tsc"), "--noEmit", "-p", "test/outside"], ".bin/tsc"),
             run("parts", ["node", "scripts/parts.mjs", "--check"], ".bin/tsc"),
-            run("tests", ["node", "--test", *tests], "preact"),
+            # Three files at once: several run compilers, each as many as eight together, and one file a processor runs
+            # a machine of many out of memory, the compilers killed and the timed tests slow.
+            run("tests", ["node", "--test", "--test-concurrency=3", *tests], "preact"),
             run("notes", ["node", "scripts/update.mjs", "--kept"], ".bin/tsc", "kept lines"),
             run("options", ["node", "scripts/options.mjs", "--check"], ".bin/tsc", "answered"),
             run("old app", ["node", "scripts/oldapp.mjs"], ".bin/tsc"),

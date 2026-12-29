@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.431.0 (2026-12-29)
+
+- Reading a conversation at its very top, you now stay at the message you were reading as older ones are loaded, also
+  where they are of the same day. A run's log keeps your place in the same way. Apps have nothing to do.
+
 ## 0.430.0 (2026-12-29)
 
 - In a narrow window or on a phone, what you open in the middle is now there to see. A panel shown over the middle goes

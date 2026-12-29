@@ -34,7 +34,8 @@ It runs:
   by, and is used once at the head of its file, in `docs/parts.md` or in the demo. `@panel` there says that it stands as a
   whole panel, `@also` gives everyday words for it, `@not` what it might be taken to do and does not, `@helper` that it is
   only a piece of other parts. Then `node scripts/parts.mjs` writes the list again; commit it;
-- **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself);
+- **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself), three files at once, since
+  several run compilers and one a processor is more than a machine of many has memory for;
 - **notes**: every note in `updates/` run as `scripts/update.mjs` runs it, on lines kept from an app of 0.202.0: each finds its own
   lines and no other, and with all their lines put in at once nothing is left but what a person decides (0200);
 - **options**: each option new since the commit `updates/alarms.json` names, and each changed default detected as described in `updates/README.md`, is answered
@@ -200,7 +201,7 @@ and editing, 2,400 orders still windowed; the shot `table-cards`),
 `node test/messages.mjs` (the Channel: opened at the first unread message, counted and reached by key, only the lines in sight drawn, carried on, days and the
 new line, older messages fetched with what is read kept still, the keys from message to message, a thread by Enter and
 Esc, an action refused in a sentence, a message sent faint until it is, the app's initials and parts, a message
-revealed, a link card the app draws, one's own message brought into sight from further up; the shots `message-unread` and `message-list`), `node test/logs.mjs` (the Run log: opened at its foot, monospace with times and
+revealed, a link card the app draws, one's own message brought into sight from further up, the place kept at the very top as older ones come; the shots `message-unread` and `message-list`), `node test/logs.mjs` (the Run log: opened at its foot, monospace with times and
 levels quiet, lines written followed and, read above, kept still and counted, earlier lines down to the start let go
 of, a search by Ctrl+F with Enter and Shift+Enter, Copy, one row a line; the shot `log-view`), `node test/runs.mjs`
 (the Run: the row of boxes lit by state with its keys, the graph in the order the run ran, a node and the list each

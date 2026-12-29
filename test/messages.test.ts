@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HadMessages, Message } from '../src/core/messages.ts';
-import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo, ownCame } from '../src/core/messages.ts';
+import { atFoot, carriesOn, daySaid, entriesOf, heldLine, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo, ownCame } from '../src/core/messages.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const said = (id: string, author: string, when: number, extra: Partial<Message> = {}): Message => ({ id, author, name: author, at: when, text: id, ...extra });
@@ -22,6 +22,26 @@ test('messages merge by id as they come, one come replacing one had, in the orde
     mergeMessages([], [said('y', 'a', 5), said('x', 'a', 5)]).map((one) => one.id),
     ['x', 'y'],
   );
+});
+
+test('a list holds to the first line in sight that is one of the app’s own, never to one that names a day or says it is loading', () => {
+  // Loading, a day, a message, the next day, a message.
+  const laid = laidOut([30, 34, 60, 34, 60]);
+  const own = (at: number) => at === 2 || at === 4;
+  assert.equal(heldLine(laid, 0, own), 2);
+  assert.equal(heldLine(laid, 30, own), 2);
+  assert.equal(heldLine(laid, 64, own), 2);
+  assert.equal(heldLine(laid, 70, own), 4);
+  // Where none of the app's own stands under it, the line that is found.
+  assert.equal(heldLine(laid, 0, () => false), 0);
+  assert.equal(heldLine(laid, 200, own), 4);
+  assert.equal(heldLine(laidOut([60, 34]), 10, (at) => at === 0), 1);
+});
+
+test('a list held to a message keeps its top where it was, though the list’s top is over it', () => {
+  const laid = laidOut([30, 34, 60]);
+  assert.equal(keptAt(['older', 'day', 'm'], laid, { key: 'm', offset: -64 }), 0);
+  assert.equal(keptAt(['day', 'm'], laidOut([34, 60]), { key: 'm', offset: -34 }), 0);
 });
 
 test('a message carries on from the one before by the same author within five minutes on the same day', () => {
