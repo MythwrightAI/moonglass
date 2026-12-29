@@ -265,7 +265,8 @@
     "src/core/diff#diffLines.olderFrom": "as before",
     "src/core/diff#diffLines.newerFrom": "as before",
     "src/preact/diff#DiffViewProps.olderFrom": "as before",
-    "src/preact/diff#DiffViewProps.newerFrom": "as before"
+    "src/preact/diff#DiffViewProps.newerFrom": "as before",
+    "src/core/app#MoonGlass.behind": "opened-is-seen-over-a-panel"
   },
   "tests": {
     "cards of their own heights stand one under the other, and a window, a scroll and a drop go by them": "list-height",

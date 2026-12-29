@@ -79,10 +79,13 @@ export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SI
   // somewhere chosen meanwhile.
   useLayoutEffect(() => {
     if (at === null) {
+      // The dock's panel put away because something was opened: the keyboard is that's, not what opened this (0186).
+      if (panel.current?.hasAttribute('data-handed')) return;
       const now = document.activeElement;
       if (opener.current?.isConnected && (!now || now === document.body || panel.current?.contains(now))) opener.current.focus();
       return;
     }
+    panel.current?.removeAttribute('data-handed');
     const now = document.activeElement;
     if (now instanceof HTMLElement && now !== document.body && !panel.current?.contains(now)) opener.current = now;
     // openView can already have focused a control in this drawer in the same frame.

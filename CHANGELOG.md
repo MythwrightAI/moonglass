@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.430.0 (2026-12-29)
+
+- In a narrow window or on a phone, what you open in the middle is now there to see. A panel shown over the middle goes
+  away as you open something, by any way of opening it, and what you opened has the keyboard. Before, the panel stayed
+  over it and what you typed went where you could not see it. A key that shows or hides something that was covered shows
+  it first. An app that opens something by itself while somebody writes can keep the panel and the keyboard where they
+  are, with `openView(id, { behind: true })`. In a wide window nothing changes.
+
 ## 0.429.0 (2026-12-29)
 
 - A curve with points to drag can now tell the app where a point is while you drag it, so that what the curve changes, as
