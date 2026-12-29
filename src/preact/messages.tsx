@@ -12,7 +12,8 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';
-import { atFoot, entriesOf, messagesBelow, topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
+import type { HadMessages } from '../core/messages.ts';
+import { atFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 import { Avatar } from './avatar.tsx';
@@ -58,7 +59,11 @@ export interface MessageListProps {
   opensAt?: 'new';
   /** Use this to record reads in the app after message tops stay in sight for 2.5 seconds. */
   onRead?: (ids: string[]) => void;
-  /** The person's own author id, whose messages are never new to them. */
+  /**
+   * The person's own author id, whose messages are never new to them, and one of which come brings the list to its foot
+   * (moonglass-406). A faint one (`sending`) is known as theirs without it; a list whose app shows none, a thread's too,
+   * wants it.
+   */
   me?: string | null;
   /** The app's marks in the words (mentions, a card's link). */
   marks?: readonly ProseMark[];
@@ -272,15 +277,33 @@ export function MessageList(props: MessageListProps) {
     };
   }, []);
 
+  // What was had at the last drawing, to tell a new message of one's own (moonglass-406).
+  const last = useRef<{ source: MessageSource; messages: readonly Message[]; had: HadMessages } | null>(null);
+
   // LaidLines out: at the foot it stays there; else what was at the top goes back where it was. Then each line drawn is
   // measured, and laid out again where one came to another height.
   useLayoutEffect(() => {
+    // One's own message come brings the list to its foot, wherever it was held, and it follows from there; the keyboard
+    // stays where it is. Told out of sight too, so that it is at its foot once seen again.
+    let sent = false;
+    if (last.current?.source !== source || last.current.messages !== messages) {
+      const told = ownCame(last.current?.source === source ? last.current.had : null, messages, me);
+      last.current = { source, messages, had: told.had };
+      sent = told.came;
+    }
+    if (sent) {
+      following.current = true;
+      centring.current = null;
+      revealing.current = null;
+      if (!positioned) setPositioned(true);
+    }
+    const placing = !positioned && !sent;
     const el = box.current;
     // Out of sight every line measures nothing: drawn anew there, what was measured stands, and it is laid out as it is seen.
     if (!el || !roomHeight(el)) return;
     const foot = Math.max(0, laid.height - roomHeight(el));
     // Keep the target itself anchored until the estimates around it have settled.
-    if (!positioned && messages.length) {
+    if (placing && messages.length) {
       if (words) announce(words);
       if (props.opensAt === 'new' && !reveal && firstNew) {
         anchor.current = { key: firstNew, offset: -Math.min(140, roomHeight(el) / 4) };
@@ -320,7 +343,7 @@ export function MessageList(props: MessageListProps) {
         changed = true;
       }
     }
-    if ((target || (!positioned && props.opensAt === 'new' && !reveal && firstNew)) && !changed && view.top === el.scrollTop && messages.length) {
+    if ((target || (placing && props.opensAt === 'new' && !reveal && firstNew)) && !changed && view.top === el.scrollTop && messages.length) {
       centring.current = null;
       setPositioned(true);
       read();

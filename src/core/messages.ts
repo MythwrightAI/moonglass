@@ -59,6 +59,43 @@ export function mergeMessages(had: readonly Message[], came: readonly Message[])
   return [...byId.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
+/** What `ownCame` keeps of the messages had: whether each was on its way, and the faint ones the server's own has yet to come for. */
+export interface HadMessages {
+  sending: ReadonlyMap<string, boolean>;
+  awaited: ReadonlySet<string>;
+}
+
+/**
+ * Whether a new message of the person's own has come (moonglass-406): one `sending`, or by `me`, not had before and standing
+ * after the first message had that is still there, so that older ones come above are not new. None is new where nothing had
+ * is left: the first messages, or another conversation. One not `sending` that comes for a faint one, as an app puts the
+ * server's id in its own id's place, is that message and no new one. `had` is what the last answer gave, or null.
+ */
+export function ownCame(had: HadMessages | null, messages: readonly Message[], me?: string | null): { came: boolean; had: HadMessages } {
+  const first = had ? messages.findIndex((one) => had.sending.has(one.id)) : -1;
+  const kept = first >= 0 ? had : null;
+  const awaited = new Set(kept?.awaited);
+  const sending = new Map<string, boolean>();
+  const news: { one: Message; at: number }[] = [];
+  messages.forEach((one, at) => {
+    const faint = Boolean(one.sending);
+    sending.set(one.id, faint);
+    const was = kept?.sending.get(one.id);
+    if (kept && was === undefined) news.push({ one, at });
+    else if (faint && !was) awaited.add(one.id);
+    else if (!faint && was) awaited.delete(one.id);
+  });
+  let came = false;
+  for (const { one, at } of news) {
+    if (one.sending) awaited.add(one.id);
+    if (at < first || !(one.sending || (me != null && one.author === me))) continue;
+    const [waiting] = awaited;
+    if (!one.sending && waiting !== undefined) awaited.delete(waiting);
+    else came = true;
+  }
+  return { came, had: { sending, awaited } };
+}
+
 /** The local day a moment falls on, as a key: `2026-12-13`. */
 export function dayKey(at: number): string {
   const day = new Date(at);

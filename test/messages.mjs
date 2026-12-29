@@ -9,6 +9,7 @@
 //
 //   node test/messages.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { sentChecks } from './sent.mjs';
 import { unreadChecks } from './unread.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
@@ -21,6 +22,7 @@ const browser = await launch();
 
 try {
   await unreadChecks(browser, address, said);
+  await sentChecks(browser, address, said);
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -259,6 +261,18 @@ try {
   await page.mouse.move(700, 845);
   await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
   await pictures.look(page, 'message-list', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // Read further up, a message written and sent by Enter is seen (moonglass-406).
+  await page.locator('.mg-view:not([hidden]) .demo-channel-composer textarea').first().click();
+  await page.evaluate((list) => (document.querySelector(list).scrollTop -= 600), list);
+  await frames();
+  const followedStill = await atFoot();
+  await page.keyboard.type('Booth 2 is down again.');
+  await page.keyboard.press('Enter');
+  const mine = page.locator(`${list} .mg-message`).filter({ hasText: 'Booth 2 is down again.' });
+  await page.waitForFunction((list) => !document.querySelector(`${list} .mg-message.is-sending`), list, { timeout: 3000 }).catch(() => {});
+  await frames();
+  said(!followedStill && (await atFoot()) && (await mine.count()) === 1, 'scrolled up 600 px, a message written and sent by Enter is seen at the foot');
 
   // The app's initials, and its part under a message's words measured with the line as it grows.
   await page.evaluate((list) => { const el = document.querySelector(list); el.scrollTop = el.scrollHeight; }, list);

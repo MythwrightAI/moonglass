@@ -1816,7 +1816,9 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
   (`compact`, `marks`); one carried on from the one before by its author within five minutes drawn without its name; a
   line for each day (Today, Yesterday, the date) and the new line before the first message since `lastRead` by another.
 - Only the lines in sight are drawn, each as tall as it measured; the first line in sight stays put as older messages
-  come above (asked of `older` near the top, once at a time) or a line changes height; at its foot it follows.
+  come above (asked of `older` near the top, once at a time) or a line changes height; at its foot it follows. A new
+  message of the person's own (`sending`, or by `me`) brings it to its foot from wherever it was scrolled (`ownCame`);
+  keep the same `source` object for a conversation, since with another nothing counts as new.
 - ↑ ↓ Home End from message to message, Enter its thread (beside the list, the app's `thread`); `actions` are pointed at
   or reached by the keys, done by the source's `act`, a refusal said under the message in the error ink. A message
   `sending` is faint, saying so; one `refused` says why.

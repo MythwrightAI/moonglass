@@ -2,8 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Message } from '../src/core/messages.ts';
-import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo } from '../src/core/messages.ts';
+import type { HadMessages, Message } from '../src/core/messages.ts';
+import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo, ownCame } from '../src/core/messages.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const said = (id: string, author: string, when: number, extra: Partial<Message> = {}): Message => ({ id, author, name: author, at: when, text: id, ...extra });
@@ -127,4 +127,57 @@ test('unread tops from eight pixels inside the foot count below even outside the
 
 test('a message top rounded one pixel above the window is visible but a top at its foot is not', () => {
   assert.deepEqual(topsInSight(new Map([['before', 9], ['rounded', 10], ['inside', 99], ['foot', 100]]), 11, 100), ['rounded', 'inside']);
+});
+
+// Whether a new message of the person's own has come (moonglass-406), asked of one list after another.
+const cameOver = (lists: Message[][], me: string | null = 'me') => {
+  let had: HadMessages | null = null;
+  return lists.map((list) => {
+    const answer = ownCame(had, list, me);
+    had = answer.had;
+    return answer.came;
+  });
+};
+const old = [said('a', 'ana', at(13, 9)), said('b', 'me', at(13, 10))];
+const sent = (id: string, extra: Partial<Message> = {}) => said(id, 'me', at(13, 11), extra);
+const faint = (id: string, extra: Partial<Message> = {}) => sent(id, { sending: true, ...extra });
+
+test('a message of one’s own has come where it is faint or said by me; somebody else’s is not one’s own', () => {
+  assert.deepEqual(cameOver([old, [...old, faint('t')]]), [false, true]);
+  assert.deepEqual(cameOver([old, [...old, sent('s')]]), [false, true]);
+  assert.deepEqual(cameOver([old, [...old, said('s', 'ana', at(13, 11))]]), [false, false]);
+  // With no `me` given, as a thread often has none, only the faint one is known.
+  assert.deepEqual(cameOver([old, [...old, faint('t')]], null), [false, true]);
+  assert.deepEqual(cameOver([old, [...old, sent('s')]], null), [false, false]);
+});
+
+test('none is new on the first messages, where nothing had is left, or among older ones come above', () => {
+  assert.deepEqual(cameOver([[...old, faint('t')]]), [false]);
+  assert.deepEqual(cameOver([old, [sent('x'), faint('y')]]), [false, false]);
+  assert.deepEqual(cameOver([[], [faint('t')]]), [false, false]);
+  assert.deepEqual(cameOver([old, [said('o', 'me', at(12, 9)), ...old]]), [false, false]);
+});
+
+test('one put before the last by a clock a little behind is new all the same', () => {
+  assert.deepEqual(cameOver([old, [old[0]!, faint('t', { at: at(13, 9, 30) }), old[1]!]]), [false, true]);
+});
+
+test('the server’s message that comes for a faint one, in one change, in two or before the faint one goes, is that one', () => {
+  assert.deepEqual(cameOver([old, [...old, faint('t')], [...old, sent('s')]]), [false, true, false]);
+  assert.deepEqual(cameOver([old, [...old, faint('t')], old, [...old, sent('s')]]), [false, true, false, false]);
+  assert.deepEqual(cameOver([old, [...old, faint('t')], [...old, faint('t'), sent('s')], [...old, sent('s')]]), [false, true, false, false]);
+  // Also one the list opened with on its way.
+  assert.deepEqual(cameOver([[...old, faint('t')], [...old, sent('s')]]), [false, false]);
+  // Once it has come, the next one of one's own is new again.
+  assert.deepEqual(cameOver([old, [...old, faint('t')], [...old, sent('s')], [...old, sent('s'), sent('u')]]), [false, true, false, true]);
+});
+
+test('a faint one under a new id is always a new one; the same id sent again after a refusal is not', () => {
+  assert.deepEqual(cameOver([old, [...old, faint('t')], [...old, faint('u')]]), [false, true, true]);
+  const refused = sent('t', { refused: 'No.' });
+  assert.deepEqual(cameOver([old, [...old, faint('t')], [...old, refused], [...old, faint('t')], [...old, sent('s')]]), [false, true, false, false, false]);
+});
+
+test('a faint one that was sent under its own id leaves the next of one’s own new', () => {
+  assert.deepEqual(cameOver([old, [...old, faint('t')], [...old, sent('t')], [...old, sent('t'), sent('u')]]), [false, true, false, true]);
 });

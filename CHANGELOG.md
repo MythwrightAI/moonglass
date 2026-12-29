@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.427.0 (2026-12-28)
+
+- When you send a message, the conversation now goes to it, also if you had scrolled up to read something older, and
+  stays there so that you see the answer. You go on writing where you were. Somebody else's message still moves nothing
+  while you read further up. Apps say who the reader is (`me`) to their lists, a thread's too, and may take out a
+  scroll of their own for this.
+
 ## 0.426.0 (2026-12-28)
 
 - On a light page you can now read every speed in the playback bar, and see which one is chosen, in the bar and in the

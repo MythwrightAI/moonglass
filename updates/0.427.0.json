@@ -1,0 +1,26 @@
+{
+  "version": "0.427.0",
+  "changes": [
+    {
+      "id": "own-message-comes-into-sight",
+      "kind": "choice",
+      "says": "A MessageList goes to its foot when a new message of the person's own comes, also where they have scrolled up, and follows from there, so the answer is seen; the keyboard stays where it is. Own is a message that is sending, or whose author is me. Somebody else's message, older pages, and the server's id put in place of a faint message's move nothing.",
+      "decide": "Give me, also to a thread's list, where the app shows no faint message: without it such a list does not know the person's own. Where the app scrolls a list by itself to show what was sent, that can go. Keep the same source object for a conversation: with another source nothing counts as new.",
+      "kept": [
+        "kept/uses-message-list.tsx",
+        "kept/reply-is-offered-first.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<MessageList"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}
