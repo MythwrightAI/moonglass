@@ -1527,6 +1527,22 @@ What a move keeps, tried in Chromium 149 and in no other browser:
 
 `test/dockkept.mjs`, `test/dockways.test.ts`.
 
+## What is opened in a narrow window
+
+In a window too narrow for its panels a panel is put away to a strip, and shown over the middle (decision 0186).
+**What is opened is seen**: `app.openView`, a view's command and key, a toggle that opens, a place gone to, Back and
+Forward, and an address the browser comes to all put the panel over the middle away, and what was opened has the
+keyboard. A view in a panel put away is shown over in its place. A change of only the `#` of the thing showing leaves
+the panel, which may be what changes it; `app.setDock`, `openBeside`, a resize, a fold or a view closed leave it too.
+A toggle of a view the panel covers shows it first, and closes it the next time.
+
+For what an app opens by itself while somebody writes, `app.openView(id, { behind: true })` opens the view and chooses
+it where it belongs: the panel over the middle stays and the keyboard stays where it is, in a wide window too. In the very
+group somebody is writing in it is a tab and not chosen. Shown one thing at a time (`in-place`), a place takes the place of
+the one showing all the same: open nothing by itself there while somebody writes in it.
+
+`test/narrow.test.ts`; `test/narrow.mjs`.
+
 ## A group with no tab strip, and rail items
 
 `group('main', views)` with `strip: false` (or `app.stripGroup('main', false)`) shows one view at a time in place, its

@@ -1,0 +1,28 @@
+{
+  "version": "0.430.0",
+  "changes": [
+    {
+      "id": "opened-is-seen-over-a-panel",
+      "kind": "choice",
+      "says": "In a narrow window, app.openView now puts away the panel shown over the middle, and the view opened has the keyboard. Before, the panel stayed over it. In a wide window nothing changes.",
+      "decide": "Where the app opens a view by itself, not because the person asked, and somebody may be writing in the panel, open it behind so that the panel and the keyboard stay. That opens it with no keyboard in a wide window too.",
+      "kept": [
+        "kept/uses-open-view.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "openView("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx"
+          ]
+        },
+        "keep": "app.openView(id, { behind: true })"
+      }
+    }
+  ]
+}

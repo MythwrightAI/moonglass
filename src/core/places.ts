@@ -297,6 +297,15 @@ export class Places {
    * at the address.
    */
   go(address: string, how?: 'here' | 'tab' | 'apart', within?: string): true | false | string {
+    return this.gone(address, how, within, false);
+  }
+
+  /** `go` in place for what is opened behind (`app.openView`): a panel shown over the middle stays, and the keyboard. */
+  goBehind(address: string): true | false | string {
+    return this.gone(address, 'here', undefined, true);
+  }
+
+  private gone(address: string, how: 'here' | 'tab' | 'apart' | undefined, within: string | undefined, behind: boolean): true | false | string {
     const tab = this.tabFor(address);
     if (!tab || !this.ensure(tab)) return `Nothing is at ${address}: it may have been moved or taken away. Go back, or choose it again where it is listed.`;
     const way = how ?? (this.mode === 'in-place' ? 'here' : 'tab');
@@ -309,12 +318,23 @@ export class Places {
     if (showing && thingOf(this.addressOf(showing)) !== thingOf(address)) {
       const left = thingOf(this.addressOf(showing));
       if (leavingAsks('go', this.unsaved(left))) {
-        this.ask(left, () => this.goHere(tab, address, true, showing), 'go');
+        this.ask(left, () => this.goHere(tab, address, true, showing, behind), 'go');
         return false;
       }
     }
-    this.goHere(tab, address, true, showing ?? undefined);
+    this.goHere(tab, address, true, showing ?? undefined, behind);
     return true;
+  }
+
+  /**
+   * Whether going to `address` in `tab` changes only how the thing showing there is shown (its `#`): nobody opened
+   * anything then, and a panel over the middle may be the very one that changes it, so it stays (decision 0186).
+   */
+  private onlyShownAnew(tab: string, address: string): boolean {
+    const away = this.app.away.get(tab);
+    if (groupOf(this.app.dock.root, tab)?.active !== tab || (away !== undefined && away !== this.app.shownAway)) return false;
+    const was = this.addressOf(tab);
+    return was !== address && thingOf(was) === thingOf(address);
   }
 
   /** Opens a place in a tab of its own, or shows the tab it is in, how it is shown changed in its walk. */
@@ -327,12 +347,13 @@ export class Places {
   /** Somebody who goes to a place unfolds its panel (`unfold`). A reload, Back or Forward leaves a panel the person folded. */
   private showTab(tab: string, address: string, walk: Walk | undefined, unfold: boolean): void {
     const home = this.homeOf(tab, address);
+    const anew = this.onlyShownAnew(tab, address);
     this.walks.set(tab, walk ? walked(walk, address) : walkOf(address));
     this.quietly(() => this.app.setDock(was => {
       const next = open(was, tab, home);
       return unfold ? unfolded(next, tab) : next;
     }));
-    this.app.revealPanel(tab, false);
+    if (!anew) this.app.revealPanel(tab, false);
   }
 
   /** Walking away from a staying tab keeps it beside the destination. */
@@ -344,8 +365,9 @@ export class Places {
   }
 
   /** Shows a place in the place of the tab showing, a step of its walk (`push`), or where the walk already is. */
-  private goHere(tab: string, address: string, push: boolean, within?: string): void {
+  private goHere(tab: string, address: string, push: boolean, within?: string, behind = false): void {
     const showing = this.open(within) ?? this.showing();
+    const anew = showing === tab && this.onlyShownAnew(tab, address);
     this.walking = tab;
     if (showing === null) {
       this.walks.set(tab, walkOf(address));
@@ -362,6 +384,7 @@ export class Places {
     if (push) this.pushed(address);
     else this.door?.replace(address, this.depth);
     this.tidy();
+    if (!anew && !behind) this.app.revealPanel(tab, false);
   }
 
   private quietly(change: () => void): void {
@@ -402,6 +425,7 @@ export class Places {
     const address = walk.steps[walk.at]!;
     const tab = this.tabFor(address);
     if (!tab || !this.ensure(tab)) return false;
+    const anew = tab === showing && this.onlyShownAnew(tab, address);
     this.walks.delete(showing);
     this.walks.set(tab, walk);
     this.walking = tab;
@@ -409,6 +433,7 @@ export class Places {
     else this.tell();
     this.door?.replace(address, this.depth);
     this.tidy();
+    if (!anew) this.app.revealPanel(tab, false);
     return true;
   }
 

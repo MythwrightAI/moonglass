@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { MoonGlass } from '../src/core/app.ts';
 import { panel } from '../src/core/immediate.ts';
 import assert from 'node:assert/strict';
-import { dock, fold, group, groupOf, move, open, resize, split } from '../src/core/dock.ts';
+import { dock, fold, group, groupOf, move, open, openBeside, resize, split } from '../src/core/dock.ts';
 import { afterMove, laidMiddle, narrowed, sizesOf } from '../src/core/narrow.ts';
 
 const LEASTS = { middle: 360, panel: 200, strip: 34, edge: 8 };
@@ -162,6 +162,157 @@ test('a toggle brings an inactive tab forward in the overlay and a staying tab n
   app.toggleView('fixed');
   assert.equal(app.shownAway, 'left');
   assert.equal(app.dock.closed.length, 0);
+});
+
+// The panel at the right is put away and shown over the middle; `tree` at the left is put away too and not shown.
+const AWAY = new Map([['tree', 'left'], ['line', 'right'], ['notes', 'right']]);
+function over() {
+  const app = small();
+  app.views.add({ id: 'log', title: 'log', home: 'main', body: { kind: 'immediate', panel: panel('log', () => {}) } });
+  app.places.routes.add({ id: 'dealers', path: '/dealers', title: () => 'Dealers', view: 'viewport' });
+  app.places.routes.add({ id: 'dealer', path: '/dealers/:dealer', title: () => 'A dealer', make: () => ({ kind: 'immediate', panel: panel('dealer', () => {}) }) });
+  app.showAway('right');
+  return app;
+}
+/** What a drawing of the dock says: `Workbench` calls it after each one. */
+const drawn = (app: MoonGlass, away = AWAY) => app.setAway(new Map(away));
+
+test('opening something in the middle puts the panel over it away, by every way of opening', () => {
+  const ways: [string, (app: MoonGlass) => void][] = [
+    ['openView, a view that is there', app => app.openView('viewport')],
+    ['openView, a view back into its group', app => app.openView('log')],
+    ['toggleView, where it opens', app => app.toggleView('log')],
+    ['places.go in a tab', app => app.places.go('/dealers', 'tab')],
+    ['places.go in place', app => { app.places.mode = 'in-place'; app.places.group = 'main'; app.places.go('/dealers'); }],
+    ['places.go in place to what already shows', app => app.places.go('/viewport', 'here')],
+    ['an address the browser comes to, in tabs', app => app.places.arrived('/dealers', null)],
+    ['an address the browser comes to, in place', app => { app.places.mode = 'in-place'; app.places.group = 'main'; app.places.arrived('/dealers/oslo', null); }],
+  ];
+  for (const [name, way] of ways) {
+    const app = over();
+    way(app);
+    drawn(app);
+    assert.equal(app.shownAway, null, name);
+  }
+});
+
+test('a step Back or Forward puts the panel over the middle away', () => {
+  const app = over();
+  app.places.mode = 'in-place';
+  app.places.group = 'main';
+  app.places.go('/dealers');
+  app.places.go('/dealers/oslo');
+  for (const way of [-1, 1] as const) {
+    app.showAway('right');
+    drawn(app);
+    assert.equal(app.places.step(way), true);
+    drawn(app);
+    assert.equal(app.shownAway, null, `step ${way}`);
+  }
+});
+
+test('a view that comes back into a closed group of the middle puts the panel away', () => {
+  const app = over();
+  app.toggleView('table');
+  app.views.add({ id: 'table', title: 'table', body: { kind: 'immediate', panel: panel('table', () => {}) } });
+  app.openView('table');
+  app.toggleView('table');
+  app.showAway('right');
+  app.openView('table');
+  drawn(app);
+  assert.equal(app.shownAway, null);
+});
+
+test('opening a view of another panel put away shows that panel in its place', () => {
+  const app = over();
+  app.openView('tree');
+  drawn(app);
+  assert.equal(app.shownAway, 'left');
+});
+
+test('a change of only how the thing showing is shown leaves the panel over it', () => {
+  for (const mode of ['tabs', 'in-place'] as const) {
+    const app = over();
+    app.places.mode = mode;
+    app.places.group = 'main';
+    app.places.go('/dealers');
+    drawn(app);
+    for (const [name, way] of [
+      ['go', () => app.places.go('/dealers#list', 'here')],
+      ['arrived', () => app.places.arrived('/dealers#map', null)],
+      ['step', () => app.places.step(-1)],
+    ] as [string, () => void][]) {
+      app.showAway('right');
+      drawn(app);
+      way();
+      drawn(app);
+      assert.equal(app.shownAway, 'right', `${mode}: ${name}`);
+    }
+  }
+});
+
+test('the panel over the middle stays where nobody opened anything', () => {
+  const ways: [string, (app: MoonGlass) => void][] = [
+    ['setDock', app => app.setDock(was => ({ ...was }))],
+    ['openBeside', app => app.setDock(was => openBeside(was, 'log', 'main', 'bottom'))],
+    ['an edge', app => app.setDock(was => resize(was, 'right', { secondPx: 320 }))],
+    ['a fold', app => app.foldGroup('table', true)],
+    ['a view closed', app => app.closeTab('table')],
+    ['a resize', () => {}],
+  ];
+  for (const [name, way] of ways) {
+    const app = over();
+    app.views.add({ id: 'table', title: 'table', body: { kind: 'immediate', panel: panel('table', () => {}) } });
+    way(app);
+    drawn(app);
+    assert.equal(app.shownAway, 'right', name);
+  }
+});
+
+test('a toggle of a view covered by the panel shows it first and closes it next', () => {
+  const app = over();
+  app.toggleView('viewport');
+  assert.ok(groupOf(app.dock.root, 'viewport'), 'the first press closes nothing');
+  drawn(app);
+  assert.equal(app.shownAway, null);
+  app.toggleView('viewport');
+  assert.equal(groupOf(app.dock.root, 'viewport'), null);
+});
+
+test('opened behind, a view is chosen where it belongs and the panel over the middle stays', () => {
+  const app = over();
+  app.openView('log', { behind: true });
+  drawn(app);
+  assert.equal(app.shownAway, 'right');
+  assert.equal(groupOf(app.dock.root, 'log')?.active, 'log');
+  app.openView('tree', { behind: true });
+  drawn(app);
+  assert.equal(app.shownAway, 'right', 'a view put away is not shown over');
+  app.places.mode = 'in-place';
+  app.places.group = 'main';
+  app.views.add({ id: 'late', title: 'late', body: { kind: 'immediate', panel: panel('late', () => {}) } });
+  app.openView('late', { behind: true });
+  drawn(app);
+  assert.equal(app.shownAway, 'right', 'in place');
+  assert.equal(groupOf(app.dock.root, 'late')?.active, 'late');
+});
+
+test('opened behind in the very group that has the keyboard, a view is a tab there and what is written in stays', () => {
+  const app = over();
+  app.openView('viewport');
+  const page = globalThis as { document?: unknown };
+  const had = page.document;
+  // The keyboard is in the view of the middle, as the page would say it.
+  page.document = { activeElement: { closest: () => ({ dataset: { view: 'viewport' } }) } };
+  try {
+    app.openView('log', { behind: true });
+  } finally {
+    if (had === undefined) delete page.document;
+    else page.document = had;
+  }
+  const holder = groupOf(app.dock.root, 'log');
+  assert.equal(holder, groupOf(app.dock.root, 'viewport'));
+  assert.equal(holder?.active, 'viewport');
 });
 
 test('going to an address unfolds its panel, and a reload leaves it as the person folded it', () => {

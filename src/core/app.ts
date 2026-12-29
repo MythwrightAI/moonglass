@@ -8,7 +8,7 @@ import { Menus } from './menu.ts';
 import { Toasts } from './toast.ts';
 import { Drawers } from './drawer.ts';
 import { askWindow, isDesktop, WINDOW_COMMANDS } from './desktop.ts';
-import type { Dock, Group, Zone } from './dock.ts';
+import type { Dock, DockNode, Group, Zone } from './dock.ts';
 import { activate, close, fold, groupOf, groups, known, move, open, unfolded, withStrip } from './dock.ts';
 import { NAV_COMMANDS, Navigation } from './navigate.ts';
 import { FrameScheduler } from './frames.ts';
@@ -33,6 +33,8 @@ import type { MotionChoice } from './presence.ts';
 import { calmOf } from './presence.ts';
 import { Tokens } from './tokens.ts';
 
+/** What in a view just opened is given the keyboard. */
+const VIEW_STOPS = '[tabindex="0"], button';
 /** What F6 goes round: the bar, the rail, a dock's groups, and anything else an app marks as a pane. */
 const PANES = '[data-pane], [data-group]';
 const FOCUSABLE = '[tabindex="0"], button:not([disabled]), input:not([disabled]), textarea, select, a[href]';
@@ -393,15 +395,44 @@ export class MoonGlass {
     const split = requested !== null ? away.get(requested) : undefined;
     if (requested !== null && split !== undefined && split !== this.shownAway) {
       this.away = away;
+      if (this.shownAway !== null) this.handOn(requested);
       this.showAway(split);
       this.focusView(requested);
       return;
     }
-    const closed = this.shownAway !== null && ![...away.values()].includes(this.shownAway);
+    // What was opened stands in no part put away, so nothing is to stay over it (decision 0186).
+    const covered = requested !== null && split === undefined && this.shownAway !== null && groupOf(this.dock.root, requested) !== null;
+    const closed = covered || (this.shownAway !== null && ![...away.values()].includes(this.shownAway));
     if (!closed && away.size === this.away.size && [...away].every(([view, split]) => this.away.get(view) === split)) return;
     this.away = away;
+    if (covered) this.handOn(requested);
     if (closed) this.shownAway = null;
     this.tell();
+  }
+
+  /**
+   * The panel over the middle goes because something was opened: the keyboard leaves it at once, for what was opened
+   * where that is drawn, so that no letter lands in what is going; and the panel does not give it back to its mark.
+   * A keyboard somewhere else, or in a dialog, is left where it is.
+   */
+  private handOn(id: string): void {
+    if (typeof document === 'undefined' || modalsOpen().length) return;
+    const at = document.activeElement as HTMLElement | null;
+    const over = document.querySelector('.mg-part-over:not([data-presence="leaving"])');
+    if (!over || (at && at !== document.body && !over.contains(at))) return;
+    over.setAttribute('data-handed', '');
+    const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
+    if (view && !over.contains(view) && view.getClientRects().length > 0) {
+      const stop = firstShownStop(view, VIEW_STOPS);
+      if (!stop && !view.hasAttribute('tabindex')) view.tabIndex = -1;
+      const target = stop ?? view;
+      target.setAttribute('data-opened', '');
+      target.addEventListener('blur', () => target.removeAttribute('data-opened'), { once: true });
+      target.focus({ preventScroll: true });
+      // What it holds may be drawn a frame later: the keyboard goes on to it, unless it has been moved.
+      if (!stop) focusLater(() => firstShownStop(view, VIEW_STOPS), { still: true, opened: true });
+    }
+    if (over.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   }
 
   /** Shows a panel put away over the middle (and `view` in it), or none. */
@@ -489,13 +520,28 @@ export class MoonGlass {
     }
   }
 
-  /** Opens a view and shows it: where it was, or in its home group, or the first; the keyboard is given to it. In place, one of the group places go in is gone to there. */
-  openView(id: string): void {
+  /**
+   * Opens a view and shows it: where it was, or in its home group, or the first; the keyboard is given to it, and a panel
+   * put away that is shown over the middle goes (decision 0186), unless the view is in it. In place, one of the group
+   * places go in is gone to there. `behind` is for what an app opens by itself while somebody is writing: the view is
+   * opened and chosen where it belongs, the panel over the middle stays, and the keyboard stays where it is. In the very
+   * group that has the keyboard it is a tab there and not chosen, or what is written in would go out of sight.
+   */
+  openView(id: string, { behind = false }: { behind?: boolean } = {}): void {
     // Shown one thing at a time (decision 0046), a view of the group places go in is gone to there, a step back from.
     const home = this.views.get(id)?.home;
-    if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
-    else this.setDock(was => unfolded(open(was, id, home, this.starting.places ?? this.starting.root), id));
-    this.revealPanel(id, true);
+    if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) {
+      if (behind) this.places.goBehind(this.places.addressOf(id));
+      else this.places.go(this.places.addressOf(id), 'here');
+    } else {
+      const writing = behind && typeof document !== 'undefined' ? document.activeElement?.closest<HTMLElement>('[data-view]')?.dataset.view : undefined;
+      this.setDock(was => {
+        const next = unfolded(open(was, id, home, this.starting.places ?? this.starting.root), id);
+        const kept = writing !== undefined && groupOf(was.root, writing)?.active === writing && groupOf(next.root, writing)?.tabs.includes(id);
+        return kept ? activate(next, writing) : next;
+      });
+    }
+    if (!behind) this.revealPanel(id, true);
   }
 
   private panelOf(holder: Group | null): string | undefined {
@@ -509,9 +555,21 @@ export class MoonGlass {
   /** Reveal an opened tab even if its panel is a strip. A new tab can use a neighbour's mark. */
   revealPanel(id: string, focus: boolean): void {
     const split = this.panelOf(groupOf(this.dock.root, id));
-    if (split !== undefined && this.shownAway !== split) this.showAway(split);
+    if (split !== undefined && this.shownAway !== split) {
+      if (this.shownAway !== null) this.handOn(id);
+      this.showAway(split);
+    }
     this.awaitingPanel = split === undefined ? id : null;
     if (focus || split !== undefined) this.focusView(id);
+    // The dock says at its next drawing whether the panel over the middle goes: a place shown anew in its own tab draws none.
+    if (split === undefined && this.shownAway !== null) this.tell();
+  }
+
+  /** Whether a view of the dock stands under the panel shown over the middle. */
+  private covered(id: string): boolean {
+    const find = (node: DockNode): DockNode | undefined => (node.kind === 'group' ? undefined : node.id === this.shownAway ? node : (find(node.first) ?? find(node.second)));
+    const under = this.shownAway === null ? undefined : find(this.dock.root);
+    return under !== undefined && groupOf(under, id) !== null;
   }
 
   private focusView(id: string): void {
@@ -524,7 +582,7 @@ export class MoonGlass {
         const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
         if (view?.contains(document.activeElement)) return null;
         // The first it can take, shown: never one hidden until something else is (a full screen's Exit).
-        const stop = firstShownStop(view, '[tabindex="0"], button');
+        const stop = firstShownStop(view, VIEW_STOPS);
         if (stop || !view?.closest('.mg-part-over')) return stop;
         // An empty Inspector has no controls. Keep the keyboard in its tab without adding a Tab stop.
         view.tabIndex = -1;
@@ -543,7 +601,7 @@ export class MoonGlass {
   toggleView(id: string, into?: string): void {
     const holder = groupOf(this.dock.root, id);
     const split = this.panelOf(holder);
-    const hidden = split !== undefined && (this.shownAway !== split || holder?.active !== id);
+    const hidden = split !== undefined ? this.shownAway !== split || holder?.active !== id : this.covered(id);
     if (this.stays(id) || holder?.folded || hidden) return this.openView(id);
     if (holder) return this.setDock(was => close(was, id));
     this.setDock(was => unfolded(open(was, id, into ?? this.views.get(id)?.home, this.starting.places ?? this.starting.root), id));
