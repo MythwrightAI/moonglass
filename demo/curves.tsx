@@ -24,6 +24,8 @@ const SHAPES: readonly CurveShape[] = ['smooth', 'straight', 'steps'];
 
 function Curves() {
   const [heat, setHeat] = useState(DAY);
+  // The points as a drag has them, kept apart, so that Esc leaves the day as it was.
+  const [live, setLive] = useState<CurvePoint[] | null>(null);
   const [shape, setShape] = useState<CurveShape>('smooth');
   const [done, setDone] = useState('Drag a point, or press one and use the arrows.');
   const [stroke, setStroke] = useState(STROKE);
@@ -44,11 +46,12 @@ function Curves() {
           setDone(what);
           setTold((count) => count + 1);
         }}
+        onDragging={setLive}
       />
       <p class="demo-run-chosen demo-curves-done" data-told={told}>
         {done}
       </p>
-      <p class="demo-run-chosen demo-curves-at">At 7:30 it is {+curveAt(heat, 7.5, shape)!.toFixed(1)} °C.</p>
+      <p class="demo-run-chosen demo-curves-at">At 7:30 it is {+curveAt(live ?? heat, 7.5, shape)!.toFixed(1)} °C.</p>
       <h2 class="demo-run-head">How hard the press pushes along its stroke</h2>
       <CurveEditor
         label="The press's force along its stroke"

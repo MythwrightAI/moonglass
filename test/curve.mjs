@@ -5,6 +5,7 @@
 //
 //   node test/curve.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { build } from 'esbuild';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
@@ -44,7 +45,12 @@ try {
   const labels = () => points.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label').replace(/^Point \d+ of \d+: /, '')));
   const tip = () => heat.locator('.mg-curve-tip').evaluateAll((all) => all.map((one) => one.textContent).join());
 
+  // What is read under the first curve (moonglass-408): it follows a point as it is dragged.
+  const at = () => page.locator(`${VIEW} .demo-curves-at`).innerText();
+  const settle = (of = page) => of.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
   // A point dragged: drawn as it moves, the app told once, as it is let go.
+  const rest = await at();
   const start = await middleOf(1);
   const first = on(6, 21);
   said(Math.abs(start.x - first.x) < 1.5 && Math.abs(start.y - first.y) < 1.5, `each point stands at its value, 6:00 and 21 °C where the axis says them (${start.x.toFixed(1)}, ${start.y.toFixed(1)})`);
@@ -55,21 +61,31 @@ try {
   const to = on(7, 23);
   for (let step = 1; step <= 6; step += 1) await page.mouse.move(start.x + 2 + ((to.x - start.x) * step) / 6, start.y + 1 + ((to.y - start.y) * step) / 6);
   await page.waitForFunction((view) => document.querySelector(`${view} .mg-curve [data-dragged]`)?.getAttribute('aria-label').endsWith('7:00, 23 °C'), VIEW);
+  await settle();
   const during = await told();
+  const followed = await at();
   const held = await middleOf(1);
   await page.mouse.up();
+  await settle();
+  const after6 = await at();
+  said(followed !== rest && followed === after6 && during === 0 && (await told()) === 1, `dragged over six steps, what is read under the curve follows before the app's one change (${rest} then ${followed}, ${during} changes; let go ${after6})`);
   said(during === 0 && Math.abs(held.x - to.x) < 1.5 && Math.abs(held.y - to.y) < 1.5, `as it is dragged it is drawn where it is held, on its steps, and the app is told nothing (${during} times)`);
   said((await told()) === 1 && (await done()) === 'Moved the point at 6:00, 21 °C to 7:00, 23 °C', `let go, the app is told once, in words (${await done()})`);
 
   // Past the point beside it, it stays after it; Esc puts it back and tells nothing.
   const nine = await middleOf(2);
+  const beforeEsc = await at();
   await page.mouse.move(nine.x, nine.y);
   await page.mouse.down();
   for (let step = 1; step <= 5; step += 1) await page.mouse.move(nine.x - step * 80, nine.y - step * 4);
   await page.waitForFunction((view) => document.querySelector(`${view} .mg-curve [data-dragged]`)?.getAttribute('aria-label').includes('7:15'), VIEW);
   const kept = await tip();
+  await settle();
+  const following = await at();
   await page.keyboard.press('Escape');
   await page.mouse.up();
+  await settle();
+  said(following !== beforeEsc && (await at()) === beforeEsc, `what is read follows that drag too, and after Esc is as before (${beforeEsc}; ${following}; ${await at()})`);
   said(kept.startsWith('7:15,') && (await labels())[2] === '9:00, 18 °C' && (await told()) === 1, `dragged past the point before it, it stays a step after it (${kept}), and Esc puts it back with nothing told`);
 
   // A double press on the curve's ground adds a point; one on a point takes it away.
@@ -109,7 +125,6 @@ try {
 
   // The shape: straight lines, steps or smooth; the app reads the curve where it likes.
   const path = () => heat.locator('.mg-curve-line').getAttribute('d');
-  const at = () => page.locator(`${VIEW} .demo-curves-at`).innerText();
   const smooth = [await path(), await at()];
   await page.locator(`${VIEW} .mg-segmented button:has-text("Steps")`).click();
   const steps = [await path(), await at()];
@@ -147,6 +162,115 @@ try {
     return { wide, small, inside };
   });
   said(narrow.small < narrow.wide && narrow.inside, `in a narrow room it is narrower with its points on it (${narrow.wide} then ${narrow.small} px)`);
+
+  // What an app is told while a point is dragged (moonglass-408), on a page of its own where all of it is written down.
+  const own = await browser.newPage({ viewport: { width: 700, height: 500 } });
+  own.on('pageerror', (error) => errors.push(error.message));
+  await own.setContent('<!doctype html><html data-theme="grid-iron"><body style="margin:0"><div id="root"></div></body></html>');
+  await own.addStyleTag({ path: 'dist/demo.css' });
+  const fixture = await build({ entryPoints: ['test/curvecase.tsx'], bundle: true, write: false, jsx: 'automatic', jsxImportSource: 'preact' });
+  await own.addScriptTag({ content: fixture.outputFiles[0].text });
+  const handle = own.locator('.mg-curve-point').nth(1);
+  const heard = () => own.evaluate(() => window.curveCase.log);
+  const names = (all) => all.map((one) => one.what).join(' ') || 'nothing';
+  let from;
+  /** A fresh curve with its second point, at 4 and 5, pressed. */
+  const taken = async (fed = false) => {
+    await own.mouse.up();
+    await own.evaluate((fed) => window.curveCase.mount(fed), fed);
+    await own.waitForSelector('.mg-curve-point');
+    await settle(own);
+    const box = await handle.boundingBox();
+    from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await own.mouse.move(from.x, from.y);
+    await own.mouse.down();
+  };
+  const carried = async (x, y) => {
+    await own.mouse.move(from.x + x, from.y + y);
+    await settle(own);
+  };
+  /** Events on the held point, all within one frame. */
+  const sent = (type, moves) =>
+    handle.evaluate((one, [type, moves]) => { for (const [x, y] of moves) one.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true })); }, [type, moves]);
+  const read = () => own.locator('#read').innerText();
+
+  await taken();
+  const unmoved = await read();
+  await carried(60, 0);
+  await carried(120, -60);
+  const dragged = await heard();
+  const last = dragged.at(-1);
+  said(names(dragged) === 'dragging dragging' && last.index === 1 && last.points.length === 4 && last.points[1].x === 6 && last.points[1].y === 7, `while a point is dragged the app is told all the points and which is held (${names(dragged)}; ${JSON.stringify(last?.points)})`);
+  said(dragged.every((one) => one.from === one.newest) && dragged.at(-1)?.from > dragged[0]?.from, 'the newest function the app has given is the one called');
+  await own.mouse.up();
+  await settle(own);
+  const let_go = await heard();
+  said(names(let_go) === 'dragging dragging change over' && let_go.at(-1).points === null, `let go, the change is told first and null after it (${names(let_go)})`);
+
+  await taken();
+  await sent('pointermove', [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [from.x + n * 15, from.y - n * 7]));
+  await settle(own);
+  const many = await heard();
+  said(many.length === 1, `many moves in one frame are one call (${many.length})`);
+  await carried(123, -55);
+  await carried(117, -58);
+  said((await heard()).length === 1, `moves within one step of where it was told last are not told (${(await heard()).length} calls)`);
+
+  await taken();
+  await carried(8, 3);
+  await carried(12, -4);
+  await own.mouse.up();
+  await settle(own);
+  said((await heard()).length === 0, `dragged within its own step and let go, nothing is told (${names(await heard())})`);
+
+  for (const [how, over] of [
+    ['Esc', () => own.keyboard.press('Escape')],
+    ['pointercancel', () => sent('pointercancel', [[0, 0]])],
+    ['let go where it began', async () => { await carried(0, 0); await own.mouse.up(); }],
+  ]) {
+    await taken();
+    await carried(120, -60);
+    await over();
+    await own.mouse.up();
+    await settle(own);
+    const all = await heard();
+    const nulls = all.filter((one) => one.what === 'over').length;
+    said(nulls === 1 && all.at(-1).what === 'over' && !all.some((one) => one.what === 'change') && (await read()) === unmoved, `${how}: null once, no change, and what is read is as before (${names(all)})`);
+  }
+
+  await taken();
+  await own.mouse.up();
+  await handle.dblclick();
+  await settle(own);
+  const pressed = await heard();
+  said(pressed.every((one) => one.what === 'change'), `pressed with no drag, and pressed twice, the drag is never told (${names(pressed)})`);
+
+  await taken();
+  await carried(120, -60);
+  await own.evaluate(() => window.curveCase.remove());
+  await settle(own);
+  await own.evaluate(() => {
+    window.escaped = 0;
+    document.addEventListener('keydown', (event) => event.key === 'Escape' && !event.defaultPrevented && (window.escaped += 1));
+  });
+  await own.keyboard.press('Escape');
+  await own.mouse.up();
+  await settle(own);
+  const removed = await heard();
+  said(names(removed) === 'dragging over' && (await own.evaluate(() => window.escaped)) === 1, `taken off the page while a point is held: null once, and Esc is nobody's after (${names(removed)}; ${await own.evaluate(() => window.escaped)})`);
+
+  const drags = [];
+  for (const fed of [false, true]) {
+    await taken(fed);
+    await carried(60, -30);
+    await carried(120, -60);
+    await carried(180, -30);
+    await own.mouse.up();
+    await settle(own);
+    drags.push(JSON.stringify((await heard()).map((one) => [one.what, one.points, one.index])));
+  }
+  said(drags[0] === drags[1] && drags[0].includes('change'), `with the dragged points put into "points" it is the same drag and the same change (${drags[1].length} and ${drags[0].length} letters)`);
+  await own.close();
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n')[0]);

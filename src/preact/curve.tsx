@@ -1,6 +1,7 @@
 // A curve with points to drag (moonglass-165): temperature against the hour, a tone curve, an oven's bake. The points are the
 // app's; each is dragged by the pointer, written onto the page at most once a frame and told to the app once, as it is let go
-// (Esc calls it off), and never past the point beside it. A double press adds a point, or takes one away. By the keyboard each
+// (Esc calls it off), and never past the point beside it. An app that asks (`onDragging`) is told where the points are while
+// one is dragged, and that the drag is over. A double press adds a point, or takes one away. By the keyboard each
 // point is a stop of Tab: the arrows move it a step (ten with Shift), + adds one after it and Delete takes it away, each said.
 // What may be is plain functions (`src/core/curve.ts`); the app keeps the points and whatever undo it likes. Without
 // `onChange` it is only looked at.
@@ -24,6 +25,12 @@ export interface CurveEditorProps {
   shape?: CurveShape;
   /** Told the points as they are once a point is let go, moved by a key, added or taken away, with what was done in words. */
   onChange?: (points: CurvePoint[], what: string) => void;
+  /**
+   * Told while a point is dragged, at most once a frame and only when it has come to another place: all the points as they are
+   * drawn, in order, and which is held. Null once as the drag is over, however it ends, after `onChange` where the point
+   * moved. Keep these apart from `points`. Never called without `onChange`.
+   */
+  onDragging?: (points: CurvePoint[] | null, index: number) => void;
   /** The first and the last point keep to the ends of x, as a tone curve's do. */
   held?: boolean;
   /** How few and how many points it may have. */
@@ -47,7 +54,13 @@ interface Dragged {
  * @also curve editor, drag points on a curve, handles on a line, temperature against time, a heating curve, envelope, transfer curve
  * @not keyframes on a timeline of tracks (that is `TimelineView`), a chart of figures (`Plot`).
  */
-export function CurveEditor({ label, points, x, y, shape = 'straight', onChange, held = false, least = 2, most = Infinity, height = 240, tone = 1 }: CurveEditorProps) {
+export function CurveEditor({ label, points, x, y, shape = 'straight', onChange, onDragging, held = false, least = 2, most = Infinity, height = 240, tone = 1 }: CurveEditorProps) {
+  // The newest the app gave, for a drag begun under an older one.
+  const whileDragged = useRef(onDragging);
+  whileDragged.current = onDragging;
+  // What calls off each drag that is on, should the curve be taken off the page meanwhile.
+  const drags = useRef(new Set<() => void>());
+  useLayoutEffect(() => () => drags.current.forEach((callOff) => callOff()), []);
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [dragged, setDragged] = useState<Dragged | null>(null);
@@ -109,11 +122,17 @@ export function CurveEditor({ label, points, x, y, shape = 'straight', onChange,
     let latest: CurvePoint[] | null = null;
     let wanted: CurvePoint | null = null;
     let asked: number | null = null;
+    // Where the held point was when the app was last told, once it has been.
+    let told: CurvePoint | null = null;
     const draw = () => {
       asked = null;
       if (!wanted) return;
       latest = movedPoints(sorted, index, wanted, x, y, held);
       setDragged({ index, points: latest });
+      const [last, now] = [told ?? sorted[index]!, latest[index]!];
+      if (!whileDragged.current || (now.x === last.x && now.y === last.y)) return;
+      told = now;
+      whileDragged.current(latest, index);
     };
     const move = (event: PointerEvent) => {
       if (!latest && !moved(from, { x: event.clientX, y: event.clientY })) return;
@@ -127,10 +146,12 @@ export function CurveEditor({ label, points, x, y, shape = 'straight', onChange,
       window.removeEventListener('keydown', escape, true);
       if (asked !== null) cancelAnimationFrame(asked);
       if (!calledOff && wanted) latest = movedPoints(sorted, index, wanted, x, y, held);
+      drags.current.delete(cancel);
       setDragged(null);
       const [was, now] = [sorted[index]!, latest?.[index]];
-      if (calledOff || !latest || !now || (now.x === was.x && now.y === was.y)) return;
-      tell(latest, `Moved the point at ${sayPoint(was)} to ${sayPoint(now)}`);
+      // The change first, so that an app showing the dragged points over the kept ones never shows the old ones between.
+      if (!calledOff && latest && now && (now.x !== was.x || now.y !== was.y)) tell(latest, `Moved the point at ${sayPoint(was)} to ${sayPoint(now)}`);
+      if (told) whileDragged.current?.(null, index);
     };
     const up = () => finish(false);
     const cancel = () => finish(true);
@@ -144,6 +165,7 @@ export function CurveEditor({ label, points, x, y, shape = 'straight', onChange,
     handle.addEventListener('pointerup', up);
     handle.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', escape, true);
+    drags.current.add(cancel);
   };
 
   const remove = (index: number) => {
