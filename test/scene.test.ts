@@ -93,6 +93,17 @@ test('One shape becomes three: each begins as the one is seen, not faded, and th
   assert.deepEqual(picture(move, 1), still(parts));
 });
 
+test('Out of one that is itself only half to be seen, or no more, it begins as strong as that one', () => {
+  const half = picture(changes([], [whole]), .5);
+  assert.deepEqual(seen(picture(changes(half, parts), 0)).map(p => p[5]), [.5,.5,.5]);
+  assert.deepEqual(picture(changes(half, parts), 1), still(parts));
+  // One more, once the whole has become the first and is kept unseen.
+  const away = picture(changes(still([whole]), [parts[0]!]), .5);
+  const more = changes(away, [parts[0]!, parts[1]!]);
+  assert.equal(picture(more, 0).find(p => p.key === 'part1')!.alpha, 0);
+  assert.equal(picture(more, .5).find(p => p.key === 'part1')!.alpha, .5);
+});
+
 test('One that stays may have others come out of it', () => {
   const move = changes(still([whole]), [whole, parts[0]!]);
   assert.deepEqual(seen(picture(move, 0)), [['whole',100,300,90,1,1], ['part0',100,300,90,1,1]]);

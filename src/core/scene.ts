@@ -67,7 +67,8 @@ export function changes(before: readonly Pose[], marks: readonly Mark[]) {
     if (key !== undefined && 'x' in mark) {
       const parent = (seen ??= new Map(before.map(p => [p.key,p]))).get(key);
       if (parent && 'x' in parent.mark) {
-        from = { ...to, ...stands(parent) };
+        // As strong as that one is seen, so that nothing springs up out of one half faded in.
+        from = { ...to, ...stands(parent), alpha: parent.alpha };
         parents.add(key);
       }
     }

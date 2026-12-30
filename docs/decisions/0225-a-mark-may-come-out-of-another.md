@@ -17,7 +17,8 @@ could turn once round itself but always ended upright, so it could not hold a le
 ## Decision
 
 - **A mark with a place may say `from`**, the key of another. Arriving, it begins at that one's place, size and angle as
-  seen, not faded. Leaving, while that one is in the new list, it goes back into it. Otherwise it fades, as before.
+  seen, and as strong as that one is seen: whole out of a whole one. Leaving, while that one is in the new list, it
+  goes back into it. Otherwise it fades, as before.
   This changes 0212's rule that arrivals and departures fade, for these marks alone.
 - **A mark that others come out of and that is gone is not drawn**, and one that others go back into, not to be seen
   before, is there at the end and not before.
