@@ -115,7 +115,7 @@ const goes = (y) => ({ label: 'The dot goes across', steps: [{ marks: dot(100, y
 // A world in rows: each thing linked to the next, every fifth to the one below, and long lines whose ends stand far
 // apart. The app hands over what is in the box it is told and \`margin\` pixels round it, and where that is more than
 // \`most\` things, blocks of them that stand for many.
-window.openWorld = ({ count = 100000, cols = 400, gapX = 230, gapY = 90, jitter = 0, margin = 420, most = 1500, delay = 0, all = false, pictures = false, initial = {} }) => {
+window.openWorld = ({ count = 100000, cols = 400, gapX = 230, gapY = 90, jitter = 0, margin = 420, most = 1500, delay = 0, all = false, pictures = false, bounded = true, initial = {} }) => {
   const every = Array.from({ length: count }, (_, i) => ({
     id: 't' + i, label: 'Part ' + i, second: 'Store ' + (i % 40), kind: ['material', 'part', 'assembly'][i % 3],
     at: { x: (i % cols) * gapX + (jitter ? (i * 7919) % jitter : 0), y: Math.floor(i / cols) * gapY + (jitter ? (i * 104729) % Math.ceil(jitter / 3) : 0) },
@@ -181,7 +181,7 @@ window.openWorld = ({ count = 100000, cols = 400, gapX = 230, gapY = 90, jitter 
     between.sort((a, b) => a.from.slice(1) - b.from.slice(1) || a.to.slice(1) - b.to.slice(1));
     hand(order.map((i) => every[i]), between, ['t', c0, c1, r0, r1, between.length].join(' '));
   };
-  const source = { nodes: () => handed, links: () => lines, extent: () => extent, listen: (f) => ((tell = f), () => {}) };
+  const source = { nodes: () => handed, links: () => lines, ...(bounded ? { extent: () => extent } : {}), listen: (f) => ((tell = f), () => {}) };
   if (all) {
     handed = every;
     lines = [];
@@ -189,6 +189,8 @@ window.openWorld = ({ count = 100000, cols = 400, gapX = 230, gapY = 90, jitter 
     lines.push(...long);
     lines.sort((a, b) => a.from.slice(1) - b.from.slice(1) || a.to.slice(1) - b.to.slice(1));
   }
+  // With no extent said, something is handed over at the start: the first fit goes by it.
+  if (!bounded) answer({ box: { x: 0, y: 0, width: 1400, height: 800 }, scale: 1 });
   window.asks = [];
   window.opened = [];
   nodes = handed;

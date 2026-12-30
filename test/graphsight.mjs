@@ -330,6 +330,13 @@ try {
       await many.page.close();
     }
 
+    // A stage too low for its boxes, and no extent said: what the app hands over for a view does not fit it again.
+    const low = await opening({ height: 60, world: { count: 1000, cols: 40, bounded: false } });
+    await rested(low, 900);
+    const fits = await low.page.evaluate(() => window.asks.map((one) => one.scale));
+    said(fits.length > 0 && new Set(fits).size === 1, `in a stage too low for its boxes, with no extent, the view does not walk out as the app answers (scales told: ${fits.map((one) => one.toFixed(4)).join(', ')})`);
+    await low.page.close();
+
     // Pictures: the chosen thing away and back.
     const played = await opening({ world: { count: 5000, cols: 50, gapX: 230, gapY: 180, pictures: true, initial: { limits: { min: 0.001, max: 1 } } } });
     await played.page.evaluate(() => window.motion('on'));

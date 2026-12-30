@@ -28,7 +28,7 @@ import { asSeen, dotRadius, fitView, givenPlaces, hitAt, inkOf, inSight, linkedT
 import type { Box, BoxSize } from '../core/graphboxes.ts';
 import { boxAt, boxesChosen, boxSize, nearLine, pictured } from '../core/graphboxes.ts';
 import type { GraphBox, GraphSeen } from '../core/graphsight.ts';
-import { between, boxSeen, manyIn, manyOf, manyRadius, PlaceGlide, shownOf, viewShowing, viewTeller } from '../core/graphsight.ts';
+import { between, boxSeen, cornersOf, manyIn, manyOf, manyRadius, PlaceGlide, shownOf, viewShowing, viewTeller } from '../core/graphsight.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
 import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
@@ -149,12 +149,14 @@ export function GraphCanvas(props: GraphCanvasProps) {
   // The boxes' sizes by their words, and which things are boxes, kept until what they go by changes.
   const sized = useRef({ font: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null, zoom: '', forced: null as string | null });
   const many = useRef(new Map<string, number>());
-  // Where things come and go, the kinds in the order first met, so that none changes its colour as one pans.
-  const met = useRef({ source, kinds: [] as string[] });
+  // Where things come and go, the kinds in the order first met, so that none changes its colour as one pans; and
+  // whether any thing met holds a picture, which the fit of the whole leaves room for.
+  const met = useRef({ source, kinds: [] as string[], pictures: false });
   const kindsOf = (nodes: readonly GraphNode[]): string[] => {
     if (!partial) return [...new Set(nodes.map((one) => one.kind ?? ''))];
-    if (met.current.source !== source) met.current = { source, kinds: [] };
+    if (met.current.source !== source) met.current = { source, kinds: [], pictures: false };
     for (const node of nodes) if (!met.current.kinds.includes(node.kind ?? '')) met.current.kinds.push(node.kind ?? '');
+    met.current.pictures ||= nodes.some((one) => pictured(one.picture) && manyOf(one) === undefined);
     return met.current.kinds;
   };
   // The choices told to the app that it has not handed back: any other it sets is one of its own, and is gone to.
@@ -393,15 +395,13 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const all = said && [said.x, said.y, said.width, said.height].every(Number.isFinite) ? said : null;
       if ((!all && !state.current.places.size) || room.width <= 0 || room.height <= 0) return null;
       const fonts = marks === 'boxes' ? fontsOf(surface) : undefined;
-      const key = JSON.stringify([all ?? [state.current.moves, state.current.places.size], room.width, room.height, marks, titles, given, limits, zoom, sized.current.font]);
+      const key = JSON.stringify([all ?? [state.current.moves, state.current.places.size], room.width, room.height, marks, titles, given, limits, zoom, sized.current.font, met.current.pictures]);
       if (key === fittedWhole.key) return fittedWhole.view;
       // Titles under dots take room below and either side of the things at the edges; a box takes its own size, and a
       // little round it.
       const about = titles === 'under' ? 96 : 60;
-      // Of the whole box only its corners are known: room for the largest box there is about each.
-      const size = fonts ? { width: 216, height: 70 } : { width: about, height: about };
       const things = all
-        ? [{ x: all.x, y: all.y, ...size }, { x: all.x + all.width, y: all.y + all.height, ...size }]
+        ? cornersOf(all, fonts ? 'boxes' : 'others', met.current.pictures, about)
         : fonts
           ? [...allBoxes(fonts).map((one) => ({ x: one.x, y: one.y, width: one.width + 16, height: one.height + 24 })), ...[...many.current].flatMap(([id, count]) => (state.current.places.has(id) ? [{ ...state.current.places.get(id)!, width: manyRadius(count) * 2 + 16, height: manyRadius(count) * 2 + 24 }] : []))]
           : [...state.current.places.values()].map((one) => ({ x: one.x, y: one.y, width: about, height: about }));
@@ -431,9 +431,15 @@ export function GraphCanvas(props: GraphCanvasProps) {
       state.current.fitted = true;
       state.current.unkept = null;
     };
+    // Where the app hands over what is in sight and says no extent, its answer is no reason to fit again: each would be
+    // of more than the last, and the view would walk out by itself. Another room is one.
+    let fittedIn = '';
     const fitFirst = (done: boolean) => {
       const now = state.current;
+      const room = now.fitted ? fittedIn : JSON.stringify(roomNow());
+      if (done && !now.fitted && now.unkept !== null && room === fittedIn && drawing.current.given && drawing.current.onView && !source.extent?.()) return;
       const made = !now.fitted || !done ? fit() : undefined;
+      if (made) fittedIn = room;
       if (!done || now.fitted) return;
       if (made?.cramped) {
         clearTimeout(growing);

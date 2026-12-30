@@ -362,6 +362,10 @@ const source: GraphSource = {
   Until it does, what there was stays drawn. Hand over what is **in the box and 400 px round it** (`400 / scale`
   units), so that titles and boxes at the edges are there, in the same order each time, and both ends of every line that
   crosses it. A dot's size goes by the links handed over.
+- `show(box)` puts the box's edges at the stage's, so things that stand on them are half outside. For boxes, widen it
+  first: a `width` of `width * size.width / (size.width - 216)` about the same middle leaves room for one at each side.
+- **The kit's search, its kinds and its count go by what is handed over.** An app of which only a part is handed over
+  searches the whole itself: `tools={false}`, a box of its own, and `show(box)` to what was found.
 - `extent()`: the box round everything there is. The first fit, 0 and `whole()` go by it; without it, by what was
   handed over, so hand something over at the start.
 - With `onView` or `extent`, what comes into sight neither fades nor glides (with `glide`, only a thing whose own `at`

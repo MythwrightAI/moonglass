@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Box } from '../src/core/graphboxes.ts';
 import { boxesChosen } from '../src/core/graphboxes.ts';
-import { between, boxSeen, crosses, manyOf, manyRadius, PlaceGlide, reaches, SIGHT, viewShowing, viewTeller } from '../src/core/graphsight.ts';
+import { fitView, onScreen } from '../src/core/graph.ts';
+import { between, boxSeen, cornersOf, crosses, manyOf, manyRadius, PlaceGlide, reaches, SIGHT, viewShowing, viewTeller } from '../src/core/graphsight.ts';
 
 const dot = { left: 5, right: 5, up: 5, down: 5 };
 
@@ -32,6 +33,17 @@ test('a line that crosses the stage is in sight, also with both its ends outside
   assert.equal(line(-300, 200, 200, -300), false, 'past a corner');
   assert.equal(line(-20, -20, -20, -20), false, 'no length, outside');
   assert.equal(crosses({ x: -500, y: -10 }, { x: 1300, y: -10 }, 800, 600, 16), true, 'within the margin');
+});
+
+test('the fit by the box round everything leaves room for whole boxes at its corners, with their pictures', () => {
+  const all = { x: 0, y: 0, width: 300, height: 1000 };
+  for (const [pictures, tall] of [[false, 46], [true, 142]] as const) {
+    const view = fitView(cornersOf(all, 'boxes', pictures, 60), 1400, 800, { min: 0, max: 3, middles: true })!;
+    const top = onScreen({ x: 0, y: 0 }, view, 1400, 800).y - tall / 2;
+    const foot = onScreen({ x: 0, y: 1000 }, view, 1400, 800).y + tall / 2;
+    assert.ok(top >= 0 && top < 30 && foot <= 800 && foot > 770, `${pictures ? 'with' : 'without'} pictures: ${top} to ${foot} of 800`);
+  }
+  assert.deepEqual(cornersOf(all, 'others', true, 96), [{ x: 0, y: 0, width: 96, height: 96 }, { x: 300, y: 1000, width: 96, height: 96 }]);
 });
 
 test('the box in sight is in the app’s own units, also with a zoom across alone', () => {
