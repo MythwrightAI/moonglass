@@ -1,6 +1,13 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/tour#TourHeard.panel": "as before",
+    "src/core/tour#TourStep.within": "as before",
+    "src/core/tour#tourFind.open": "as before",
+    "src/core/tour#tourFind.within": "as before",
+    "src/core/tourbridge#bridgeTour.app": "as before",
+    "src/preact/tour#TourPage.opening": "as before",
+    "src/preact/tour#ownTourPage.app": "as before",
     "src/preact/graph#GraphCanvasProps.titleLines": "as before",
     "src/preact/graph#GraphCanvasProps.next": "as before",
     "src/core/graph#GraphDeepView.rest": "as before",
@@ -299,6 +306,7 @@
     "src/core/app#MoonGlass.behind": "opened-is-seen-over-a-panel"
   },
   "tests": {
+    "the page's side as a script names nothing outside itself, and is written in before the body's end": "a-tours-script-goes-first",
     "cards of their own heights stand one under the other, and a window, a scroll and a drop go by them": "list-height",
     "the set is written with a name for each, and an app adds its own as :name: with its picture": "emoji-called-otherwise",
     "with nothing typed the recent come first, in the order chosen, then the rest": "emoji-called-otherwise",

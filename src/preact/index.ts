@@ -422,7 +422,7 @@ export type { PaletteBarProps } from './framepalette.tsx';
 export { bridgePalette, KIT_PALETTE, paletteHeard, paletteHello, paletteScript, paletteSet, readPalette, saysPalette, withPalette, withPaletteScript } from '../core/framepalette.ts';
 export type { PaletteColour, PaletteDeclared } from '../core/framepalette.ts';
 export { framedTourPage, ownTourPage, TOUR_GLIDE_MS, TourPlayer } from './tour.tsx';
-export type { TourPage, TourPlayerProps } from './tour.tsx';
+export type { TourOpening, TourPage, TourPlayerProps } from './tour.tsx';
 export { cardBeside, goesOn, readTour, TOUR_DOS, TOUR_PACE, tourAct, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourNext, tourAuto, tourShows } from '../core/tour.ts';
 export type { Tour, TourBox, TourDo, TourState, TourStep, TourTarget } from '../core/tour.ts';
 export { bridgeTour, tourScript, withTourScript } from '../core/tourbridge.ts';

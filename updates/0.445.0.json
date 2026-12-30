@@ -1,0 +1,51 @@
+{
+  "version": "0.445.0",
+  "changes": [
+    {
+      "id": "a-tour-shows-what-it-points-at",
+      "kind": "means",
+      "says": "A tour now opens the panel or closed section that hides what a step points at, and a step that waits `until` a selector goes on only once it can be seen: one that is on the page and never drawn (display none) is no longer enough.",
+      "decide": "Look at each tour's waits and have each name something that is drawn. A step may name its panel with `within`, and unfolding of the app's own before a step may go.",
+      "kept": [
+        "kept/uses-tour-player.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "readTour",
+            "<TourPlayer"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "a-tours-script-goes-first",
+      "kind": "means",
+      "says": "withTourScript writes the page's side ahead of the page's own scripts, no longer before </body>, so that it answers before an older side the page carries.",
+      "decide": "Nothing to do for a page written with withTourScript. Where an app writes tourScript into a page itself, put it ahead of the page's own scripts.",
+      "kept": [
+        "kept/uses-page-scripts.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "withTourScript",
+            "tourScript"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -49,6 +49,18 @@ export function atBodyEnd(html: string, script: string): string {
   return html.slice(0, at) + script + html.slice(at);
 }
 
+/**
+ * A page with a script written ahead of all of its own: after its doctype, `<html>`, `<head>` and the `<meta>`s that
+ * open it (its character set and any policy stay first), whichever of them it has; at its very start where it has none.
+ * Only what opens the page is looked at, so words in it that look like a tag are never taken for one.
+ */
+export function atPageStart(html: string, script: string): string {
+  const skipped = '(?:\\s|<!--[\\s\\S]*?-->)*';
+  const opening = new RegExp(`^\\uFEFF?${skipped}(?:<!doctype[^>]*>)?${skipped}(?:<html(?:\\s[^>]*)?>)?${skipped}(?:<head(?:\\s[^>]*)?>)?(?:${skipped}<meta\\s(?:"[^"]*"|'[^']*'|[^'">])*>)*`, 'i');
+  const at = opening.exec(html)![0].length;
+  return html.slice(0, at) + script + html.slice(at);
+}
+
 /** What a framed page said, where it is one of the two things it may say, as this page `id`: ready, or its height. */
 export interface FrameSaid {
   ready: boolean;

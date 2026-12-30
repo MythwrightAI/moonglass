@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { cardBeside, goesOn, headingOf, onHost, readTour, sameBoxes, tourAct, tourAuto, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourLights, tourNext, tourShows } from '../src/core/tour.ts';
 import { tourScript, withTourScript } from '../src/core/tourbridge.ts';
 import { IMAGE_TOUR, LIGHTS_TOUR } from '../demo/tourdata.ts';
@@ -126,11 +130,41 @@ test('with room at no side the card covers the least of what is lit and never a 
   assert.equal(two.reduce((sum, one) => sum + over(one, beside), 0), 0);
 });
 
-test("the page's side as a script names nothing outside itself, and is written in before the body's end", () => {
+test("the page's side as a script names nothing outside itself, and is written in ahead of the page's own scripts", () => {
   const script = tourScript('w</script>');
-  assert.match(script, /^<script>\(function bridgeTour\(word\s*\)/);
+  assert.match(script, /^<script>\(function bridgeTour\(word\b/);
   assert.ok(!script.slice(8, -9).includes('</script>'), 'the word cannot close the script');
-  assert.match(withTourScript('<html><body><p>x</p></body></html>', 'w'), /<p>x<\/p><script>[\s\S]*<\/script><\/body>/);
+  const written = (html: string) => withTourScript(html, 'w').replace(tourScript('w'), '|');
+  assert.equal(written('<!DOCTYPE html>\n<html lang="en"><head>\n<meta charset="utf-8">\n<meta content="a > b"><script>mine()</script></head></html>'), '<!DOCTYPE html>\n<html lang="en"><head>\n<meta charset="utf-8">\n<meta content="a > b">|<script>mine()</script></head></html>');
+  assert.equal(written('<!-- <head> --><!doctype html><body><p>x</p></body>'), '<!-- <head> --><!doctype html>|<body><p>x</p></body>');
+  assert.equal(written('<header><script>"<head>"</script></header>'), '|<header><script>"<head>"</script></header>');
+});
+
+test('a step may name the panel that holds what it points at, lights, drags to or waits for', () => {
+  const read = (step: Record<string, unknown>) => readTour({ steps: [{ title: 'x', ...step }] }).steps[0]!;
+  assert.equal(read({ target: '#a', within: ' history ' }).within, 'history');
+  assert.equal('within' in read({ target: '#a' }), false);
+  for (const within of ['', '  ', 4, ['history'], 'x'.repeat(101)]) assert.throws(() => read({ target: '#a', within }), /Step 1's "within" is the name of the panel that holds it/);
+});
+
+test('a find asks for panels to be opened by a further field, and without it is the message an older page knows', () => {
+  assert.deepEqual(tourFind('w', 3, '#a'), { w: 'tour', ask: 3, find: '#a' });
+  assert.deepEqual(tourFind('w', 3, '#a', {}), { w: 'tour', ask: 3, find: '#a', open: {} });
+  assert.deepEqual(tourFind('w', 3, '#a', { within: 'history' }), { w: 'tour', ask: 3, find: '#a', open: { within: 'history' } });
+  assert.deepEqual(tourHeard({ w: 'tour', ask: 3, box: null, panel: 'History' }, 'w'), { ask: 3, box: null, panel: 'History' });
+});
+
+test("the page's side as a script uses no name it does not make itself", async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'moonglass-tour-'));
+  try {
+    writeFileSync(join(folder, 'side.js'), tourScript('w').slice('<script>'.length, -'</script>'.length));
+    writeFileSync(join(folder, 'tsconfig.json'), JSON.stringify({ compilerOptions: { allowJs: true, checkJs: true, noEmit: true, strict: false, target: 'ES2023', lib: ['ES2023', 'DOM', 'DOM.Iterable'], types: [] }, files: ['side.js'] }));
+    const said = spawnSync(join(import.meta.dirname, '../node_modules/.bin/tsc'), ['-p', folder], { encoding: 'utf8' });
+    assert.equal(said.error, undefined);
+    assert.deepEqual(said.stdout.split('\n').filter((line) => /error TS(2304|2552|2580|2584):/.test(line)), []);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test("the demo's tour of the image editor is a tour that reads", () => {

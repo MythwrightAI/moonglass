@@ -309,7 +309,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   };
   addEventListener('message', onMessage);
   // A guided tour played over the template by the page that frames it, or by this page itself.
-  const untour = bridgeTour(TEMPLATE_TOUR_WORD);
+  const untour = bridgeTour(TEMPLATE_TOUR_WORD, app);
   const unkeys = hearKeys(app);
   if (apart) render(
     <div class="tpl" data-template={template.id}>

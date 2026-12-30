@@ -13,6 +13,7 @@
 
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { MoonGlass } from '../core/app.ts';
 import { motionFrom } from '../core/presence.ts';
 import type { Tour, TourBox, TourState, TourStep, TourTarget } from '../core/tour.ts';
 import { cardBeside, goesOn, onHost, sameBoxes, TOUR_HELLO_MS, TOUR_SETTLE_MS, tourAct, tourAuto, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourLights, tourNext, tourShows } from '../core/tour.ts';
@@ -21,13 +22,22 @@ import { OnBody } from './onbody.tsx';
 
 /** How a tour reaches the page it is played over. */
 export interface TourPage {
-  /** Where a target stands in the page's window, or `null` where it is not found. */
-  find(target: TourTarget): Promise<TourBox | null>;
+  /**
+   * Where a target stands in the page's window, or `null` where it is not found. With `opening`, the page first opens
+   * what hides it (decision 0229); without it, it only looks.
+   */
+  find(target: TourTarget, opening?: TourOpening): Promise<TourBox | null>;
   /** The step done in the page: `null`, or what went wrong, in a sentence. */
   act(step: TourStep): Promise<string | null>;
   /** Where the page's window stands on the host's screen. */
   origin(): { x: number; y: number };
   dispose(): void;
+}
+
+/** A find that opens: the panel the step names, if it does, and who is told its title where the target is not found. */
+export interface TourOpening {
+  within?: string;
+  missed?: (panel: string) => void;
 }
 
 /** How long the pointer glides and the light moves, at full. */
@@ -37,7 +47,8 @@ const ANSWER_MS = 12000;
 /** A page reached by messages to `target`, heard from `source`, its window standing at `origin`. */
 function messaged(target: Window, word: string, origin: () => { x: number; y: number }, stop: () => void): TourPage {
   let asked = 0;
-  const waiting = new Map<number, (said: { box?: TourBox | null; done?: true; problem?: string } | null) => void>();
+  type Said = { box?: TourBox | null; panel?: string; done?: true; problem?: string } | null;
+  const waiting = new Map<number, (said: Said) => void>();
   const hear = (event: MessageEvent) => {
     if (event.source !== target) return;
     const said = tourHeard(event.data, word);
@@ -47,7 +58,7 @@ function messaged(target: Window, word: string, origin: () => { x: number; y: nu
   };
   window.addEventListener('message', hear);
   const ask = (message: (n: number) => Record<string, unknown>) =>
-    new Promise<{ box?: TourBox | null; done?: true; problem?: string } | null>((done) => {
+    new Promise<Said>((done) => {
       asked += 1;
       const n = asked;
       const late = setTimeout(() => {
@@ -61,7 +72,11 @@ function messaged(target: Window, word: string, origin: () => { x: number; y: nu
       target.postMessage(message(n), '*');
     });
   return {
-    find: async (wanted) => (await ask((n) => tourFind(word, n, wanted)))?.box ?? null,
+    find: async (wanted, opening) => {
+      const said = await ask((n) => tourFind(word, n, wanted, opening));
+      if (said?.panel) opening?.missed?.(said.panel);
+      return said?.box ?? null;
+    },
     act: async (step) => {
       const said = await ask((n) => tourAct(word, n, step));
       if (!said) return 'The page did not answer in time.';
@@ -115,9 +130,9 @@ export async function framedTourPage(frame: HTMLIFrameElement, word: string, ms 
   );
 }
 
-/** The page the player is in, its own side bridged here, in `word`. */
-export async function ownTourPage(word: string): Promise<TourPage> {
-  const stop = bridgeTour(word);
+/** The page the player is in, its own side bridged here, in `word`; `app` has its panels opened for a step. */
+export async function ownTourPage(word: string, app?: MoonGlass): Promise<TourPage> {
+  const stop = bridgeTour(word, app);
   if (!(await hello(window, word, TOUR_HELLO_MS))) {
     stop();
     throw new Error('This page did not answer its own tour.');
@@ -214,6 +229,8 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
   useEffect(() => {
     if (state.ended) return;
     let gone = false;
+    // Whether the page is waiting for a state of this step's.
+    let pending = false;
     const run = async () => {
       setProblem(null);
       const origin = page.origin();
@@ -221,7 +238,24 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         const at = onHost(box, origin);
         return { x: at.x - roomNow.current.x, y: at.y - roomNow.current.y, width: at.width, height: at.height };
       };
-      const found = step.target !== undefined ? await page.find(step.target) : null;
+      // The panel the step names, by its title, once the page says it did not find the target there.
+      let panel = '';
+      const opening = { ...(step.within ? { within: step.within } : {}), missed: (title: string) => (panel = ` It is said to be in the panel “${title}”.`) };
+      // A find that opens what hides its target. A panel opened takes the keyboard in the page: the card has it back.
+      const open = async (target: TourTarget) => {
+        const keeping = setInterval(keepKeys, 80);
+        // Trying panels takes a while: the last step's light goes meanwhile.
+        const slow = setTimeout(() => !gone && setLit([]), 400);
+        try {
+          return await page.find(target, opening);
+        } finally {
+          clearInterval(keeping);
+          clearTimeout(slow);
+          if (!gone) keepKeys();
+        }
+      };
+      const found = step.target !== undefined ? await open(step.target) : null;
+      if (gone) return;
       const lights = async () => {
         const boxes: TourBox[] = [];
         for (const one of tourLights(step)) {
@@ -234,7 +268,7 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
       const already = step.light !== undefined ? await lights() : [];
       if (gone) return;
       const box = found ? local(found) : null;
-      if (step.target !== undefined && !found) setProblem(`It could not find ${typeof step.target === 'string' ? step.target : 'its place'} on the page as it stands now.`);
+      if (step.target !== undefined && !found) setProblem(`It could not find ${typeof step.target === 'string' ? step.target : 'its place'} on the page as it stands now.${panel}`);
       setLit(already.length ? already : box ? [box] : []);
       const moving = glides();
       if (box) setPointer({ x: box.x + box.width / 2, y: box.y + box.height / 2, pressing: false });
@@ -247,13 +281,18 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         done.current.add(state.at);
         if (does === 'press') setPointer({ x: box.x + box.width / 2, y: box.y + box.height / 2, pressing: true });
         if (does === 'drag' && step.to !== undefined) {
-          const to = await page.find(step.to);
+          const to = await open(step.to);
+          // What was opened for the end of the drag may have moved what is dragged.
+          const from = step.target !== undefined ? await page.find(step.target) : null;
+          if (from && !gone && !already.length) setLit([local(from)]);
           if (to && !gone) {
             const end = local(to);
             setPointer({ x: end.x + end.width / 2, y: end.y + end.height / 2, pressing: true });
           }
         }
+        pending = does === 'wait';
         const failed = await page.act(step);
+        pending = false;
         if (gone) return;
         if (failed) setProblem(`${failed} Next goes on.`);
         keepKeys();
@@ -265,22 +304,39 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         if (does === 'press' || does === 'drag') setPointer((was) => (was ? { ...was, pressing: false } : was));
       } else if (!box && does === 'wait' && !done.current.has(state.at)) {
         done.current.add(state.at);
+        pending = true;
         const failed = await page.act(step);
+        pending = false;
         if (gone) return;
         if (failed) setProblem(`${failed} Next goes on.`);
+        keepKeys();
       }
       // Once it is done and what it opened stands still, what it speaks of is lit where it is now.
       if (step.light !== undefined) {
-        let was: TourBox[] = [];
-        for (const began = performance.now(); performance.now() - began < TOUR_SETTLE_MS; await wait(80)) {
-          const now = await lights();
-          if (gone) return;
-          if (now.length && now.length === tourLights(step).length && sameBoxes(was, now)) break;
-          was = now;
-        }
+        const settle = async () => {
+          let was: TourBox[] = [];
+          for (const began = performance.now(); performance.now() - began < TOUR_SETTLE_MS; await wait(80)) {
+            const now = await lights();
+            if (gone) break;
+            if (now.length && now.length === tourLights(step).length && sameBoxes(was, now)) return now;
+            was = now;
+          }
+          return was;
+        };
+        let was = await settle();
         if (gone) return;
+        // Only now is what is still not there opened: the step itself may have been what opens it.
+        if (was.length < tourLights(step).length) {
+          let opened = false;
+          for (const one of tourLights(step)) {
+            if (!(await page.find(one)) && !gone && (await open(one))) opened = true;
+            if (gone) return;
+          }
+          if (opened) was = await settle();
+          if (gone) return;
+        }
         if (was.length) setLit(was);
-        else setProblem('It could not find what it speaks of on the page.');
+        else setProblem(`It could not find what it speaks of on the page.${panel}`);
         keepKeys();
       }
       setSettled(state.at);
@@ -288,6 +344,8 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
     void run();
     return () => {
       gone = true;
+      // The tour has gone on: a wait left behind opens nothing when its time is up. A find of a box opens nothing.
+      if (pending) void page.find({ x: 0, y: 0, width: 0, height: 0 }, {});
     };
   }, [state.at, state.ended]);
 

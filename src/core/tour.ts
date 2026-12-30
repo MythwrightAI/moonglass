@@ -5,6 +5,8 @@
 //
 //   to the page    { <word>: 'tour' }                                    hello: answer { <word>: 'tour', ready: true }
 //                  { <word>: 'tour', ask: <n>, find: <target> }          answer { <word>: 'tour', ask: <n>, box }
+//                    with `open: { within? }`, what hides the target is opened first (decision 0229); where it is not
+//                    found and `within` names a panel, the answer says its title as `panel`
 //                  { <word>: 'tour', ask: <n>, act: <step> }             answer { <word>: 'tour', ask: <n>, done: true }
 //                                                                         or { <word>: 'tour', ask: <n>, problem }
 //
@@ -48,6 +50,11 @@ export interface TourStep {
   says?: string;
   /** Waits on the person here even with Autoplay on. */
   hold?: boolean;
+  /**
+   * The panel that holds what the step points at, lights, drags to or waits for (decision 0229): for an app of the kit
+   * a view's id. The page opens it; where none is said, the page finds the panel itself.
+   */
+  within?: string;
 }
 
 export interface Tour {
@@ -100,6 +107,10 @@ export function readTour(value: unknown): Tour {
     if (does !== 'point') step.do = does as TourDo;
     if (typeof said.says === 'string' && said.says.trim()) step.says = said.says.trim().slice(0, 400);
     if (said.hold === true) step.hold = true;
+    if (said.within !== undefined) {
+      if (typeof said.within !== 'string' || !said.within.trim() || said.within.length > 100) throw new Error(`${name}'s "within" is the name of the panel that holds it, such as a view's id.`);
+      step.within = said.within.trim();
+    }
     if ((does === 'press' || does === 'type' || does === 'drag') && step.target === undefined) throw new Error(`${name} ${does === 'press' ? 'presses' : does === 'type' ? 'types into' : 'drags'} its target, and has none.`);
     if (does === 'type') {
       if (typeof said.words !== 'string' || !said.words) throw new Error(`${name} types "words", and says none.`);
@@ -156,20 +167,29 @@ export const tourCount = (tour: Tour, state: TourState): string => `${Math.min(s
 
 /** The hello a host says to the page. */
 export const tourHello = (word: string): Record<string, unknown> => ({ [word]: 'tour' });
-/** A host asks where a target is. */
-export const tourFind = (word: string, ask: number, target: TourTarget): Record<string, unknown> => ({ [word]: 'tour', ask, find: target });
+/**
+ * A host asks where a target is; with `open`, the page first opens what hides it (its panel `within`, where named). A
+ * page with an older side does not know `open` and only looks.
+ */
+export const tourFind = (word: string, ask: number, target: TourTarget, open?: { within?: string }): Record<string, unknown> => ({
+  [word]: 'tour',
+  ask,
+  find: target,
+  ...(open ? { open: open.within === undefined ? {} : { within: open.within } } : {}),
+});
 /** A host asks the page to do a step. */
 export const tourAct = (word: string, ask: number, step: TourStep): Record<string, unknown> => ({ [word]: 'tour', ask, act: step });
 
 /** What the page said, in the word: ready, or an answer to an ask with its box, done or problem; `null` for anything else. */
-export type TourHeard = { ready: true } | { ask: number; box?: TourBox | null; done?: true; problem?: string } | null;
+export type TourHeard = { ready: true } | { ask: number; box?: TourBox | null; panel?: string; done?: true; problem?: string } | null;
 
 export function tourHeard(data: unknown, word: string): TourHeard {
   if (!plain(data) || data[word] !== 'tour') return null;
   if ('find' in data || 'act' in data) return null;
   if (data.ready === true) return { ready: true };
   if (!finite(data.ask)) return null;
-  const heard: { ask: number; box?: TourBox | null; done?: true; problem?: string } = { ask: data.ask };
+  const heard: { ask: number; box?: TourBox | null; panel?: string; done?: true; problem?: string } = { ask: data.ask };
+  if (typeof data.panel === 'string') heard.panel = data.panel.slice(0, 120);
   if ('box' in data) {
     const box = data.box;
     heard.box = plain(box) && finite(box.x) && finite(box.y) && finite(box.width) && finite(box.height) ? { x: box.x, y: box.y, width: box.width, height: box.height } : null;

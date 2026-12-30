@@ -69,6 +69,12 @@ know is said as a problem, as an option it does not have is, and the editor stil
 - `label`: the small mark that says this is a prototype; `""` for none.
 - A guided tour (decision 0165): every template answers a tour in the word `moonglass` (`TEMPLATE_TOUR_WORD`). A page
   that frames one plays a tour over it with `framedTourPage(frame, TEMPLATE_TOUR_WORD)` and `TourPlayer`.
+- A tour shows what it points at (decision 0229): it opens a folded panel, a tab, a closed view, a panel put away or a
+  closed section, and scrolls a list to the target. A step may name the panel (`"within": "history"`, a view's id); without
+  it the page tries its panels in turn, which is seen for a moment. A host of prototypes made with an older moon glass
+  writes today's side into the page with `withTourScript(html, word)`, which puts it ahead of the page's own scripts (also
+  where the word is the template's own), and may take out any unfolding it did itself before each step. An app of the kit
+  that is not a template gives its side the app: `bridgeTour(word, app)` or `ownTourPage(word, app)`.
 - `viewport`: how the panels lie against the main viewport (decision 0164). With `over`, the default, the image
   editor's canvas, the video editor's monitor and the simulation's stage lie under the whole dock. Resizing, folding,
   opening or closing a panel never rescales or moves them, and Fit (0) fits into the room no panel covers. With
