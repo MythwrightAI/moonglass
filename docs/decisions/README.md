@@ -260,5 +260,5 @@ that exists, and this index to every entry with its status and date.
 | [0218](0218-a-panel-that-stays-is-moved.md) | A panel that stays is kept and moved, not made anew | accepted | 2026-12-29 |
 | [0219](0219-a-letter-lower-or-higher.md) | A letter lower or higher, written `<sub>` and `<sup>` | accepted | 2026-12-29 |
 | [0220](0220-a-hidden-panel-is-kept.md) | A panel folded or put away is hidden, not taken down | accepted | 2026-12-29 |
-| [0221](0221-a-drawer-once-open-stays-shut.md) | The dock's drawer, once open, stays on the page shut | proposed | 2026-12-29 |
-| [0222](0222-a-graph-may-stand-where-the-app-puts-it.md) | A graph may stand where the app puts it, as boxes of one size on the screen | proposed | 2026-12-30 |
+| [0221](0221-a-drawer-once-open-stays-shut.md) | The dock's drawer, once open, stays on the page shut | accepted | 2026-12-29 |
+| [0222](0222-a-graph-may-stand-where-the-app-puts-it.md) | A graph may stand where the app puts it, as boxes of one size on the screen | accepted | 2026-12-30 |
