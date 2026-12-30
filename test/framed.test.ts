@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { framedPage, framePolicy, frameSaid, frameSandbox } from '../src/core/framed.ts';
 import { withPaletteScript } from '../src/core/framepalette.ts';
 import { withSizeScript } from '../src/core/preview.ts';
-import { withTourScript } from '../src/core/tourbridge.ts';
 
 test('a script is written right before the last end of the body, whatever letters stand before it', () => {
   const said = '<meta name=palette content="a: --a">';
-  for (const [name, write] of Object.entries({ withPaletteScript, withSizeScript, withTourScript })) {
+  // A tour's side is written at the page's start instead (decision 0229), held in `tour.test.ts`.
+  for (const [name, write] of Object.entries({ withPaletteScript, withSizeScript })) {
     for (const [before, end] of [
       [`${said}<p>İstanbul İİİ</p>`, '</body></html>'],
       [`${said}<p>İ</p>`, '</BODY>'],

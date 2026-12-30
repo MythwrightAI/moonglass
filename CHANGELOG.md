@@ -11,6 +11,14 @@ checked with, and its own check says when the moon glass beside it is another.
   things go from dot to dot. A thing's picture can have a size of its own, such as smaller ones for a quieter row. An
   app that says neither sees what it saw before. Apps have nothing to do.
 
+## 0.445.0 (2026-12-30)
+
+- A guided tour shows what it points at. A part in a folded panel, behind another tab, in a panel that was closed or put
+  away, in a closed section or far down a list is brought into sight, also over older prototypes. A step may name the
+  panel with `within`; where it names none, the page tries its panels and puts back the wrong ones. A step that waits
+  goes on only once the thing can be seen, and `withTourScript` now writes the page's side ahead of the page's own
+  scripts. What a tour opens stays open. An app that unfolds panels itself for a tour may take that out.
+
 ## 0.444.0 (2026-12-30)
 
 - A graph's boxes can show long titles whole: with `titleLines={2}` or `{3}` a title is broken between words and its box

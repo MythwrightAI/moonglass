@@ -770,7 +770,8 @@ try {
     said(boxes === '2' && begun(seen, 'Birch') === 1, `a thing drawn as a dot becomes a box as it is chosen, and plays (${boxes} boxes before)`);
     await own.key('Escape');
     const one = await watched(own, ['Cedar'], 700, () => pressOn(own, 'Cedar'));
-    said(one.asked <= 3, `one step alone never plays (${one.asked} frames asked for as it was chosen)`);
+    // Pointed at, pressed and chosen ask for a frame each and now and then one more; a picture that plays, for one after another.
+    said(one.asked <= 8, `one step alone never plays (${one.asked} frames asked for as it was chosen)`);
     await own.page.close();
   }
 

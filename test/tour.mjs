@@ -7,13 +7,15 @@
 // that waits for the page holding for the person, a drag of the panels' edge done in the page, words typed into the
 // search of commands, Esc leaving it said "Left at step 11"; by the pointer, Next to the end said "Done at step 11"; at full, reduced and flat, and with reduced
 // motion the pointer where it goes at once. A page with no answer refused in a sentence. Nothing fetched by the frame
-// beyond its own page. The shot `tour-step`.
+// beyond its own page. The shot `tour-step`. A tour shows what it points at, also in a panel folded or never opened:
+// `tourpanels.mjs`.
 //
 //   node test/tour.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { panelCases } from './tourpanels.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -286,6 +288,8 @@ try {
     said(/did not answer the tour's hello .* no tour can be played over it\./.test(refused), `a page with no answer is refused in a sentence ("${refused}")`);
     await page.close();
   }
+
+  await panelCases({ browser, said });
 } catch (error) {
   said(false, `the check ran to its end: ${error.stack ?? error}`);
 } finally {

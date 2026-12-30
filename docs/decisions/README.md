@@ -268,4 +268,5 @@ that exists, and this index to every entry with its status and date.
 | [0226](0226-the-playback-bar-under-a-finger.md) | The playback bar under a finger | accepted | 2026-12-30 |
 | [0227](0227-a-graphs-picture-size-and-the-rest-kept-lit.md) | A graph's pictures have one size the app says, and the rest may stay lit | accepted | 2026-12-30 |
 | [0228](0228-title-lines-and-an-apps-order-for-the-arrows.md) | A box's title may take several lines, and an app may give the arrows its own order | accepted | 2026-12-30 |
-| [0230](0230-a-box-may-stand-beside-its-place.md) | A box in a graph may stand beside its place, and a picture may have a size of its own | proposed | 2026-12-30 |
+| [0229](0229-a-tour-shows-what-it-points-at.md) | A guided tour shows what it points at | accepted | 2026-12-30 |
+| [0230](0230-a-box-may-stand-beside-its-place.md) | A box in a graph may stand beside its place, and a picture may have a size of its own | accepted | 2026-12-30 |
