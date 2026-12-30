@@ -170,6 +170,39 @@ try {
     }
   });
 
+  await one('an app’s offers stay closed after Tab, a new line said as a letter and a paste into the room', async () => {
+    await show({ indent: 4, offers: true });
+    await page.keyboard.press('Tab');
+    assert.equal(await listed(), 0, 'closed after Tab');
+    await page.keyboard.press('Enter');
+    assert.equal(await written(), '    \n    ', 'so Enter is a new line');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await listed(), 0, 'closed after Shift+Tab');
+    for (const roomBelow of [0, 3]) {
+      await show({ indent: 4, roomBelow, offers: true, text: 'a = 1' });
+      await page.keyboard.insertText('\n');
+      assert.equal(await written(), 'a = 1\n');
+      assert.equal(await listed(), 0, 'closed after a new line said as a letter');
+    }
+    await show({ indent: 4, roomBelow: 3, offers: true, text: 'ab' }, 3);
+    await box.evaluate((area) => area.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertFromPaste', data: 'xy', cancelable: true, bubbles: true })));
+    assert.equal(await value(), 'ab\nxy\n\n\n');
+    assert.equal(await listed(), 0, 'closed after a paste');
+  });
+
+  await one('Enter with a word still being put together, as a phone’s keyboard leaves it, keeps the word and the spaces', async () => {
+    const ime = await page.context().newCDPSession(page);
+    for (const roomBelow of [0, 3]) {
+      await show({ indent: 4, roomBelow, text: 'if x:\n    ' });
+      await ime.send('Input.imeSetComposition', { text: 'abc', selectionStart: 3, selectionEnd: 3 });
+      assert.equal(await value(), 'if x:\n    abc' + '\n'.repeat(roomBelow));
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('d');
+      assert.equal(await written(), 'if x:\n    abc\n    d');
+      assert.equal(await value(), 'if x:\n    abc\n    d' + '\n'.repeat(roomBelow));
+    }
+  });
+
   await one('Tab and Shift+Tab go by the same step', async () => {
     await show({ indent: 4, text: 'a' });
     await oneStep(() => page.keyboard.press('Tab'), 'a    ', 'Tab');

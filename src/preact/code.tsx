@@ -10,7 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CodeMark, CodeProblem } from '../core/code.ts';
 import { indentStep, lineBroken, stepBack } from '../core/newline.ts';
-import { codeLines, columnOf, INDENT, indented,lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, outOfRoom, placeOf, problemSpan, problemStep, withRoom } from '../core/code.ts';
+import { codeLines, columnOf, INDENT, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, outOfRoom, placeOf, problemSpan, problemStep, withRoom } from '../core/code.ts';
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
 import { languageLines, type CodeLanguage } from '../core/language.ts';
@@ -143,6 +143,13 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   const python = [lang, ...(language?.names ?? [])].some((name) => /^(python|py)$/i.test(name));
   // Set while the kit writes what is not a letter typed, so that no offers open on it.
   const quiet = useRef(false);
+  /** Writes in the place of what is chosen, as one change undo takes back; false where the browser writes nothing for a page. */
+  const write = (words: string, letters: boolean): boolean => {
+    quiet.current = !letters;
+    const done = document.execCommand('insertText', false, words);
+    quiet.current = false;
+    return done;
+  };
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
   const [text, setText] = useState(given);
@@ -348,13 +355,10 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     if (data !== null) {
       const after = value.slice(0, from) + data + value.slice(to);
       const { text: left, short } = outOfRoom(after, room);
-      // The browser puts in the same by itself.
-      if (!short && (data === '\n' || !breaks) && to === end) return;
+      // The browser puts in the same by itself; but a new line said as a letter typed would open the offers.
+      if (!short && (!breaks || (data === '\n' && kind !== 'insertText')) && to === end) return;
       el.setSelectionRange(from, short ? value.length : to);
-      quiet.current = breaks;
-      const done = document.execCommand('insertText', false, short ? withRoom(left, room).slice(from) : data);
-      quiet.current = false;
-      if (!done) {
+      if (!write(short ? withRoom(left, room).slice(from) : data, kind === 'insertText' && !breaks)) {
         el.setSelectionRange(start, end, selectionDirection);
         return;
       }
@@ -389,7 +393,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     event.preventDefault();
     const { selectionStart: from, selectionEnd: to } = el;
     if (from === to && !event.shiftKey) {
-      document.execCommand('insertText', false, ' '.repeat(step || INDENT.length));
+      write(' '.repeat(step || INDENT.length), false);
     } else {
       // The whole lines chosen, indented or not, put back as one change, so undo takes it back at once.
       const first = starts[placeOf(starts, from).line]!;
@@ -398,7 +402,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
       const region = held.slice(first, end);
       const made = indented(region, from - first, to - first, event.shiftKey, step || undefined);
       el.setSelectionRange(first, end);
-      document.execCommand('insertText', false, made.text);
+      write(made.text, false);
       el.setSelectionRange(first + made.from, first + made.to);
     }
     typed();
