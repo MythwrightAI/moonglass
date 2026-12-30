@@ -250,9 +250,11 @@ for (const run of RUNS) {
     const timed = await stats(page);
     said(timed.rate <= 32 && timed.rate >= 20, `${run.title}: it keeps to 30 frames a second (${timed.rate}; ${timed.cpuMs.toFixed(2)} ms of script a frame)`);
     await page.evaluate(() => window.moonglassBubbles.rush());
+    // Read before the picture: on a busy machine a picture takes longer than what is left of the rush.
+    const began = await until(page, () => window.moonglassBubbles.stats().sceneStats.rushing === 1, null, 1500);
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${OUT}/${run.rung}-rush-alone.png` });
-    said((await stats(page)).sceneStats.rushing === 1 && (await until(page, () => window.moonglassBubbles.stats().sceneStats.rushing === 0, null, 5000)), `${run.title}: a rush goes and ends`);
+    said(began && (await until(page, () => window.moonglassBubbles.stats().sceneStats.rushing === 0, null, 5000)), `${run.title}: a rush goes and ends`);
     const question = await readable(page, '.front h1');
     await send(page, 'A tool that keeps our orders');
     const message = await readable(page, '.said p');
