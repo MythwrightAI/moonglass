@@ -34,7 +34,7 @@ window.paintedBoth = ({ marks, titles, scale, x, y, beside = false }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     [canvas.width, canvas.height] = [900, 600];
     paintGraph(canvas.getContext('2d'), 900, 600, 1, {
-      margin, many, boxes, beside, box: { ground: '#111', line: '#666', radius: 4, title: '600 13px sans-serif', second: '12px sans-serif' },
+      margin, many, boxes, stoodOff: new Set(beside && boxes ? things.filter((one) => !one.many).map((one) => one.id) : []), box: { ground: '#111', line: '#666', radius: 4, title: '600 13px sans-serif', second: '12px sans-serif' },
       nodes: things, links: between, places, view: { x, y, scale }, shown: new Set(places.keys()), neighbours: neighboursOf(between),
       hover: null, chosen: null, colour: () => '#4a8', marks, titles, ink: '#eee', dim: '#999', ground: '#111',
     });

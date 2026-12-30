@@ -18,7 +18,8 @@ with smaller pictures for a quieter row.
 
 `GraphNode.beside={{ x, y }}` is how far the box's middle stands from the thing's place, in pixels on the screen, the
 same at every zoom, held to 240 px each way. Where the box then stands clear of the place, the place keeps a dot in the
-kind's colour with a 1 px stem to the box. Dot and box are one thing to press and point at. Lines between things go from
+kind's colour with a 1 px stem to the box. The dot of a thing that says `beside` is 5 px in radius at every zoom and with
+any number of links, also while it has no room to be a box. Dot and box are one thing to press and point at. Lines between things go from
 dot to dot.
 
 `GraphPicture.size={{ width, height }}` is that picture's own size, within the limits of `pictureSize`; a side not said
@@ -33,6 +34,8 @@ A graph that says neither is drawn as it was.
 - **In pixels.** Boxes are one size at every zoom, so the room between a box and its point is too.
 - **Lines end at the dot.** The dot is the thing's place, and a line says something about the things, not about where
   their labels had room. Lines to the boxes would cross the stems and other boxes, and would turn as boxes change sides.
+- **One size for the dot.** A dot that shrinks with the zoom is lost while its box is not; one that grows with its links
+  changes as lines are switched on and off.
 - **240 px at most.** Half of the largest box is 160 px, so a box reaches no further than the 400 px round the stage that
   an app is told to hand over.
 - **Pictures kept by their pixels.** With sizes of their own, a count of pictures says nothing of what they hold.

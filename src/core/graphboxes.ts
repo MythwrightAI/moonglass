@@ -89,6 +89,9 @@ export function stillsOver(stills: Iterable<readonly [string, { size: PictureSiz
 /** The furthest a box stands from its place, each way, in pixels on the screen (decision 0230). */
 export const BESIDE_MOST = 240;
 
+/** The radius of the dot of a thing that stands off its place: the same at every zoom and with any number of links. */
+export const BESIDE_DOT = 5;
+
 /** How far a box stands from its place as the kit takes it; undefined where it stands on it. */
 export function besideOf(said: Partial<Point> | undefined): Point | undefined {
   if (!said) return undefined;

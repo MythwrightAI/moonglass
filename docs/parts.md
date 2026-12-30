@@ -352,8 +352,10 @@ const source: GraphSource = {
 
   The place keeps a dot in the kind's colour with a stem to the box; where the box covers the place or nearly, there is
   neither. Dot and box are pressed and pointed at as one, and lines go from dot to dot. The fit, `chosen`, `next` and F
-  hold box and dot in sight. **A box may cover another thing's dot**: say distances that keep them apart. The arrows go
-  by the places. A thing with no room to be a box is a dot at its place.
+  hold box and dot in sight. **A box may cover another thing's dot**: say distances that keep them apart. A title may
+  likewise be written over a neighbour's stem or dot. The arrows go by the places. A thing with no room to be a box is a
+  dot at its place. **The dot is one size**, 5 px in radius, at every zoom and with any number of links. For a line to
+  something out of sight, hand over that thing too.
 - `rest="lit"` (decision 0227; `"quiet"` where not given), with every mark and in three dimensions: while one thing is
   chosen or pointed at, nothing else goes faint. The chosen thing keeps its edge or ring and its lines their stronger
   ink. It may be changed at any time, also while a thing is chosen.

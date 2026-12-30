@@ -9,7 +9,7 @@
 import type { GraphLink, GraphNode, GraphView, Point } from '../core/graph.ts';
 import { dotRadius, labelsPlaced, onScreen } from '../core/graph.ts';
 import type { Box, BoxSize, Shape } from '../core/graphboxes.ts';
-import { BESIDE_MOST, besidePlace, BOX, gridOf, lineBetween } from '../core/graphboxes.ts';
+import { BESIDE_DOT, BESIDE_MOST, besidePlace, BOX, gridOf, lineBetween } from '../core/graphboxes.ts';
 import { crosses, manyRadius, reaches, SIGHT } from '../core/graphsight.ts';
 import { leastWords } from './scale.ts';
 
@@ -38,8 +38,11 @@ export interface GraphPaint {
   /** The things that are boxes, each with its size, and how a box is drawn (`marks="boxes"`). */
   boxes?: ReadonlyMap<string, BoxSize>;
   box?: { ground: string; line: string; radius: number; title: string; second: string };
-  /** Whether any box stands beside its place (`BoxSize.beside`, decision 0230): its dot and stem are drawn. */
-  beside?: boolean;
+  /**
+   * The things that stand off their places (`node.beside`, decision 0230), boxes or dots just now, so that each has a
+   * dot of one size. Empty, or not said, where marks are not boxes.
+   */
+  stoodOff?: ReadonlySet<string>;
   /** A box's picture, a canvas of the picture's room at the stage's ratio; null where there is none to lay down yet. */
   picture?: (node: GraphNode, box: Box) => HTMLCanvasElement | null;
   /** How many each thing that stands for many stands for. */
@@ -48,16 +51,23 @@ export interface GraphPaint {
   margin?: number;
 }
 
-/** A thing's mark's radius on the canvas: a square's half side, or a dot's by its links, or by how many it stands for. */
-export function markRadius(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view' | 'many'>, id: string): number {
+/** What a mark's size goes by. */
+type Marked = Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view' | 'many' | 'stoodOff'>;
+
+/**
+ * A thing's mark's radius on the canvas: a square's half side, or a dot's by its links, or by how many it stands for;
+ * one size for the dot of a thing that stands off its place.
+ */
+export function markRadius(paint: Marked, id: string): number {
   const many = paint.many?.get(id);
   if (many !== undefined) return manyRadius(many);
+  if (paint.stoodOff?.has(id)) return BESIDE_DOT;
   if (paint.marks !== 'squares') return dotRadius(paint.neighbours.get(id)?.size ?? 0, paint.view.down ?? paint.view.scale);
   return id === paint.chosen ? 6 : 4;
 }
 
 /** A thing's mark's outline, for where a line meets it. */
-function shapeOf(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view' | 'boxes' | 'many'>, id: string): Shape {
+function shapeOf(paint: Marked & Pick<GraphPaint, 'boxes'>, id: string): Shape {
   const box = paint.boxes?.get(id);
   if (box) return box;
   const r = markRadius(paint, id);
@@ -81,7 +91,7 @@ function lineEnd(paint: Parameters<typeof shapeOf>[0], id: string, place: Point)
  * (from dot to dot where those stand beside their places), else from middle to middle but for an arrowhead's end, which
  * stands at the edge of the mark it points at.
  */
-export function linkLine(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view' | 'boxes' | 'many'>,link: GraphLink, a: Point, b: Point): { from: Point; to: Point; arrow: boolean; hidden: boolean } {
+export function linkLine(paint: Marked & Pick<GraphPaint, 'boxes'>, link: GraphLink, a: Point, b: Point): { from: Point; to: Point; arrow: boolean; hidden: boolean } {
   const boxed = paint.marks === 'boxes';
   if (!boxed && !link.arrow) return { from: a, to: b, arrow: false, hidden: false };
   const one = lineEnd(paint, link.from, a);
@@ -143,7 +153,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     const stop = at(link.to);
     // A box that keeps no dot takes its lines where it stands, which may reach the stage where its place's would not:
     // no further than a box may stand off, so no line is worked out to say whether it is near.
-    if (!crosses(start, stop, width, height, paint.beside ? margin + BESIDE_MOST : margin)) continue;
+    if (!crosses(start, stop, width, height, paint.stoodOff?.size ? margin + BESIDE_MOST : margin)) continue;
     const over = paint.overLink?.from === link.from && paint.overLink.to === link.to;
     const on = over || (lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus));
     g.strokeStyle = ink;
@@ -189,7 +199,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
   const boxes: { node: GraphNode; box: Box & BoxSize }[] = [];
   const rounds: Box[] = [];
   let manyFont = '';
-  if (paint.beside && paint.boxes) paintStems(g, width, height, paint, dimmed, at);
+  if (paint.stoodOff?.size && paint.boxes) paintStems(g, width, height, paint, dimmed, at);
   for (const node of paint.nodes) {
     if (!shown.has(node.id) || !places.has(node.id)) continue;
     const p = at(node.id);

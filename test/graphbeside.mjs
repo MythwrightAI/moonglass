@@ -140,8 +140,8 @@ async function colours() {
   await own.press(await own.at('Alder'));
   await own.page.mouse.move(2, 2);
   await rested(own);
-  // The ring stands 3 px round the dot, whose radius is 5.3 with one link.
-  const ring = await pixel(own, off(await own.at('Alder'), -8.3, 0));
+  // The ring stands 3 px round the dot, whose radius is 5.
+  const ring = await pixel(own, off(await own.at('Alder'), -8, 0));
   const [chosen, linked, quiet, quietDot] = [await stem('Alder'), await stem('Birches'), await stem('Cedar'), await dot('Cedar')];
   said((await own.chosen()) === 'Alder' && like(chosen, text) && ring[3] > 120 && like(ring, text, 30), `chosen by its dot: the stem in the ink, the dot with its ring (${chosen}; ring ${ring})`);
   said(like(linked, line) && about(linked[3], line[3], 4) && about(quiet[3], line[3] * 0.35, 6) && about(quietDot[3], 255 * 0.35, 6) && like(quietDot, KIND, 10), `a linked one stays lit, another goes quiet, dot and stem alike (${linked[3]}, ${quiet[3]}, ${quietDot[3]})`);
@@ -322,6 +322,112 @@ async function sizes() {
   await own.page.close();
 }
 
+/** How wide a dot is: what the row of pixels through its middle holds of it, however strong it is drawn. */
+const wide = (own, point) =>
+  own.page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector('.mg-graph-canvas');
+    const at = canvas.getBoundingClientRect();
+    const ratio = canvas.width / at.width;
+    const data = canvas.getContext('2d').getImageData(Math.floor((x - at.left) * ratio) - 12 * ratio, Math.floor((y - at.top) * ratio), 24 * ratio + 1, 1).data;
+    const alphas = [...data].filter((_, i) => i % 4 === 3);
+    const most = Math.max(...alphas);
+    return most ? alphas.reduce((sum, one) => sum + one, 0) / most / ratio : 0;
+  }, point);
+const five = (across) => about(across, 10, 0.6);
+
+async function oneSize() {
+  // Where the others stand, in pixels from the first: all well above it, so that no line crosses the row of its dot.
+  const round = [[-300, -230], [-200, -270], [-100, -300], [100, -300], [200, -270], [300, -230]];
+  for (const scale of [0.1, 1, 3]) {
+    const seen = [];
+    for (const count of [0, 6]) {
+      const others = round.map(([x, y], i) => thing(`n${i}`, x / scale, y / scale));
+      const own = await graph([thing('Alder', 0, 0, [0, -120]), ...others], others.slice(0, count).map((one) => ({ from: 'Alder', to: one.id })), { initial: held(scale) });
+      seen.push(await wide(own, await own.at('Alder')));
+      await own.page.close();
+    }
+    said(seen.every(five), `at a scale of ${scale} the dot is 10 px across, with no link and with six (${seen.map((one) => one.toFixed(2))})`);
+    const own = await graph([thing('Alder', 0, 0, [0, -120]), thing('Cedar', 30 / scale, 0, [0, -120])], [], { initial: held(scale) });
+    const both = [await wide(own, await own.at('Alder')), await wide(own, await own.at('Cedar'))];
+    const boxes = await own.surface.getAttribute('data-boxes');
+    said(boxes === '1' && both.every(five), `at a scale of ${scale} one with no room for its box is a dot of the same size (${boxes} box; ${both.map((one) => one.toFixed(2))})`);
+    await own.page.close();
+  }
+}
+
+async function leaving() {
+  const own = await graph([thing('Alder', -200, 0, [0, -120]), thing('Cedar', 200, 0, [0, -120]), thing('Dogwood', 220, 0, [0, -120])], [], { initial: held(1) });
+  // Things fade out only in a graph handed over whole, so the app is told of no view here.
+  await own.page.evaluate(() => (window.draw({ glide: true, onView: undefined }), window.motion('on')));
+  await rested(own);
+  const points = [await own.at('Cedar'), await own.at('Dogwood')];
+  await own.page.evaluate(() => window.change((nodes, links) => [nodes.filter((one) => one.id === 'Alder'), links]));
+  await own.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const going = [await wide(own, points[0]), await wide(own, points[1])];
+  await rested(own, 900);
+  const gone = [await wide(own, points[0]), await wide(own, points[1])];
+  said(going.every(five) && gone.every((one) => one === 0), `a dot keeps its size on its way out, with its box and without (${going.map((one) => one.toFixed(2))}, then ${gone})`);
+  await own.page.close();
+}
+
+/** The canvas's pixels in a rectangle of the page. */
+const region = (own, { x, y }, width, height) =>
+  own.page.evaluate(([x, y, width, height]) => {
+    const canvas = document.querySelector('.mg-graph-canvas');
+    const at = canvas.getBoundingClientRect();
+    return canvas.getContext('2d').getImageData(Math.round(x - width / 2 - at.left), Math.round(y - height / 2 - at.top), width, height).data.join();
+  }, [x, y, width, height]);
+
+async function switched() {
+  const picture = field('same');
+  const own = await graph([thing('Alder', -250, 100, [0, -150], { picture }), thing('Birches', 250, 100, [0, -150])], [], { initial: held(1) });
+  const look = async () => {
+    const [a, b] = [await own.at('Alder'), await own.at('Birches')];
+    const size = await own.size('Alder');
+    const tall = size.height + 96;
+    return {
+      line: (await pixel(own, { x: (a.x + b.x) / 2, y: a.y }))[3],
+      place: JSON.stringify([a, b]),
+      view: await own.raw(),
+      // Inside the box's edge and corners, which no line shows through.
+      box: `${await own.surface.getAttribute('data-boxes')} ${await region(own, off(a, 0, -150), 148, tall - 12)}`,
+      picture: await region(own, off(a, 0, -150 - tall / 2 + 48), 140, 80),
+      // The half of each dot the line does not reach, as far out as a grown dot would be.
+      dot: `${await region(own, off(a, -5, 0), 10, 18)} ${await region(own, off(b, 5, 0), 10, 18)}`,
+    };
+  };
+  const before = await look();
+  const between = [{ from: 'Alder', to: 'Birches' }];
+  const [changed, lines] = [new Set(), []];
+  for (const on of [true, false, true, false, true, false]) {
+    await own.page.evaluate((links) => window.change((nodes) => [nodes, links]), on ? between : []);
+    await rested(own, 100);
+    const now = await look();
+    lines.push(now.line > 0 === on);
+    for (const part of ['place', 'view', 'box', 'picture', 'dot']) if (now[part] !== before[part]) changed.add(part);
+  }
+  said(lines.every(Boolean) && !changed.size, `lines switched on and off change the lines and nothing else (${lines.filter(Boolean).length} of 6 as switched; changed: ${[...changed].join(', ') || 'nothing'})`);
+  await own.page.close();
+}
+
+async function farEnd() {
+  const own = await graph([thing('Alder', 0, 0, [0, -120])], [], { initial: held(1) });
+  await own.page.evaluate(() => window.withExtent({ x: -10, y: -10, width: 20, height: 20 }));
+  await rested(own);
+  const stage = await own.surface.boundingBox();
+  await added(own, [['Far', stage.width + 2000, stage.height / 2 + 300, [0, -120]]]);
+  await own.page.evaluate(() => window.change((nodes) => [nodes, [{ from: 'Alder', to: 'Far' }]]));
+  await rested(own);
+  const [a, b] = [await own.at('Alder'), await own.at('Far')];
+  const x = stage.x + stage.width - 4;
+  const edge = { x, y: a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) };
+  const drawn = (await pixel(own, edge))[3];
+  await own.press(edge);
+  const pressed = await own.page.evaluate(() => window.pressedLinks.join());
+  said(b.x > stage.x + stage.width + 1000 && drawn > 0 && pressed === 'Alder>Far', `a line to a thing handed over far outside the stage is drawn to the stage’s edge and pressed there (${Math.round(b.x)}: ${drawn}, ${pressed || 'nothing'})`);
+  await own.page.close();
+}
+
 /** For the card: one graph, its boxes on their places, and above and below the line with a quieter row of small ones. */
 async function pair() {
   await mkdir('test/out', { recursive: true });
@@ -341,7 +447,7 @@ async function pair() {
 }
 
 try {
-  for (const work of [distances, colours, lines, fitted, partly, arrows, changed, sizes, ...(process.argv.includes('--shots') ? [pair] : [])]) {
+  for (const work of [distances, colours, lines, fitted, partly, arrows, changed, sizes, oneSize, leaving, switched, farEnd, ...(process.argv.includes('--shots') ? [pair] : [])]) {
     // Each by itself, so that one that cannot run says so and the rest are seen.
     await work().catch((error) => said(false, `${work.name} could not run: ${error.message.split('\n')[0]}`));
   }

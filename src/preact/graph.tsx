@@ -26,9 +26,9 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { ArrowKey, GraphDeep, GraphDeepHandle, GraphLink, GraphNode, GraphSource, GraphView, LayoutForces, NextThing, Point } from '../core/graph.ts';
-import { arrowToward, asSeen, dotRadius, fitView, givenPlaces, hitAt, inkOf, inSight, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
+import { arrowToward, asSeen, fitView, givenPlaces, hitAt, inkOf, inSight, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
 import type { Box, BoxSize, PictureSize } from '../core/graphboxes.ts';
-import { besideOf, besidePlace, bothOf, boxAt, boxesChosen, boxSize, nearLine, pictured, pictureSizeOf, titleLinesOf } from '../core/graphboxes.ts';
+import { BESIDE_DOT, besideOf, besidePlace, bothOf, boxAt, boxesChosen, boxSize, nearLine, pictured, pictureSizeOf, titleLinesOf } from '../core/graphboxes.ts';
 import type { GraphBox, GraphSeen } from '../core/graphsight.ts';
 import { between, boxRooms, boxSeen, cornersOf, handedNothing, handedSoFar, manyIn, manyOf, manyRadius, mostPictures, PlaceGlide, shownOf, viewShowing, viewTeller } from '../core/graphsight.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
@@ -160,9 +160,11 @@ export function GraphCanvas(props: GraphCanvasProps) {
   // small for the marks, while no fit is kept (null where none was).
   const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, unkept: null as string | null, hover: null as string | null, over: null as GraphLink | null, chosen: null as string | null, shown: new Set<string>(), deep: null as GraphDeepHandle | null, moves: 0, seek: props.chosen ?? null, travel: null as { from: GraphView; to: GraphView; done: number } | null });
   // The boxes' sizes by their words, and which things are boxes, kept until what they go by changes.
-  // `beside`: whether any of the boxes stands beside its place (decision 0230).
-  const sized = useRef({ by: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null, zoom: '', forced: null as string | null, beside: false });
+  const sized = useRef({ by: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null, zoom: '', forced: null as string | null });
   const many = useRef(new Map<string, number>());
+  // The things that stand off their places (decision 0230), set out with `many`; among other marks there are none.
+  const stoodOff = useRef(new Set<string>());
+  const stood = (): ReadonlySet<string> | undefined => (drawing.current.marks === 'boxes' ? stoodOff.current : undefined);
   // Where things come and go, the kinds in the order first met, so that none changes its colour as one pans; and the
   // pictures and offsets met, which the fit of the whole leaves room for.
   const met = useRef({ source, kinds: [] as string[], handed: handedNothing() });
@@ -295,7 +297,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
     }
     const taken = boxesChosen(all.map((one) => ({ ...one, x: one.x * across + (one.beside?.x ?? 0), y: one.y * down + (one.beside?.y ?? 0) })).filter((one) => now.shown.has(one.id)), now.chosen, 2, held, round);
     kept.chosen = new Map(all.filter((one) => taken.has(one.id)).map((one) => [one.id, one]));
-    kept.beside = all.some((one) => one.beside && taken.has(one.id));
     return kept.chosen;
   };
   // A thing's box's size, measured once for its words, whether it holds a picture and the size it says for it.
@@ -342,6 +343,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       now.moves += 1;
       neighbours.current = neighboursOf(source.links());
       many.current = manyIn(source.nodes());
+      stoodOff.current = new Set(source.nodes().filter((one) => besideOf(one.beside)).map((one) => one.id));
       // What is shown is said at once: a frame may be drawn before the page draws this part again.
       const { words, off } = drawing.current;
       now.shown = shownOf(source.nodes(), kindsOf(source.nodes()), off, words, given);
@@ -427,11 +429,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       else if (fonts) {
         const boxes = allBoxes(fonts);
         const rounds = [...many.current].flatMap(([id, count]) => (state.current.places.has(id) ? [{ ...state.current.places.get(id)!, width: manyRadius(count) * 2 + 16, height: manyRadius(count) * 2 + 24 }] : []));
-        const withDots = (scale: number) => fit([...boxRooms(boxes, (id) => dotRadius(neighbours.current.get(id)?.size ?? 0, scale)), ...rounds]);
-        view = withDots(1);
-        // A dot grows as one zooms in: where the fit is nearer, it is made again with the dots as large as they are there.
-        const near = view ? (view.down ?? view.scale) : 0;
-        if (near > 1 && boxes.some((one) => one.beside)) view = withDots(near);
+        view = fit([...boxRooms(boxes, () => BESIDE_DOT), ...rounds]);
       } else view = fit([...state.current.places.values()].map((one) => ({ x: one.x, y: one.y, width: about, height: about })));
       fittedWhole = { key, view };
       return view;
@@ -484,7 +482,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     // dot too. `middle` is what the view goes to: that of both, or the box's where the room does not hold both.
     const toSee = (node: GraphNode, on: Point, view: GraphView, room: { width: number; height: number }) => {
       const { marks } = drawing.current;
-      const r = markRadius({ marks, neighbours: neighbours.current, chosen: node.id, view, many: many.current }, node.id);
+      const r = markRadius({ marks, neighbours: neighbours.current, chosen: node.id, view, many: many.current, stoodOff: stood() }, node.id);
       if (marks !== 'boxes' || many.current.has(node.id)) return { both: { ...on, width: r * 2, height: r * 2 }, middle: on };
       const box = sizeOf(node, fontsOf(surface));
       const stands = besidePlace(on, besideOf(node.beside), box, r);
@@ -580,14 +578,17 @@ export function GraphCanvas(props: GraphCanvasProps) {
       displayed.current = change?.active ? change.places : slid?.active ? slid.places : null;
       const flow = allowed && links.some(link => link.flow && now.shown.has(link.from) && now.shown.has(link.to));
       let boxes: ReadonlyMap<string, BoxSize> | undefined;
+      let standing = stood();
       if (marksNow === 'boxes') {
+        // A thing on its way out is no longer in the source: its dot keeps its size until it is gone.
+        const going = change?.nodes.filter((one) => !now.places.has(one.id) && besideOf(one.beside)) ?? [];
+        if (going.length) standing = new Set([...stoodOff.current, ...going.map((one) => one.id)]);
         const were = sized.current.chosen;
         boxes = boxesFor(surface);
         // A box on its way out leaves as one.
         const leaving = change?.nodes.filter((one) => !now.places.has(one.id) && were.has(one.id)) ?? [];
         if (leaving.length) {
           boxes = sized.current.chosen = new Map([...boxes, ...leaving.map((one) => [one.id, were.get(one.id)!] as const)]);
-          sized.current.beside ||= leaving.some((one) => were.get(one.id)!.beside);
         }
         element.dataset.boxes = String(boxes.size);
       } else delete element.dataset.boxes;
@@ -612,7 +613,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const ground = css.getPropertyValue('--mg-bg').trim() || '#000';
       paintGraph(g, width, height, ratio, {
         boxes,
-        beside: boxes !== undefined && sized.current.beside,
+        stoodOff: standing,
         box: boxes ? { ground, line: css.getPropertyValue('--mg-line-strong').trim() || '#666', radius: Number.parseFloat(css.getPropertyValue('--mg-radius')) || 0, ...fontsOf(surface) } : undefined,
         nodes: change?.nodes ?? nodes,
         links,
@@ -763,7 +764,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const now = state.current;
     const places = displayed.current ?? now.places;
     let dots: { has(id: string): boolean } = now.shown;
-    const radius = (id: string) => markRadius({ marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view, many: many.current }, id);
+    const radius = (id: string) => markRadius({ marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view, many: many.current, stoodOff: stood() }, id);
     // A box is drawn over the rest, so it is found first. Nothing over all the things is built: the pointer moves often.
     if (marks === 'boxes') {
       const boxes = sized.current.chosen;
@@ -793,7 +794,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const { at, width, height } = onCanvas(event);
     const now = state.current;
     const places = displayed.current ?? now.places;
-    const paint = { marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view, many: many.current, boxes: marks === 'boxes' ? sized.current.chosen : undefined };
+    const paint = { marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view, many: many.current, stoodOff: stood(), boxes: marks === 'boxes' ? sized.current.chosen : undefined };
     let best: GraphLink | null = null;
     let near = 5;
     for (const link of source.links()) {

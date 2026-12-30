@@ -24,7 +24,7 @@ const asItWas = {
     build.onLoad({ filter: /preact\/graphpaint\.ts$/ }, async ({ path }) => {
       let text = await readFile(path, 'utf8');
       for (const [now, then] of [
-        ['if (!crosses(start, stop, width, height, paint.beside ? margin + BESIDE_MOST : margin)) continue;', ''],
+        ['if (!crosses(start, stop, width, height, paint.stoodOff?.size ? margin + BESIDE_MOST : margin)) continue;', ''],
         ['if (size.beside && !reaches(p, {', 'if (false && !reaches(p, {'],
         ['let sight = reaches(middle, {', 'let sight = true || reaches(middle, {'],
         ['if (!reaches(p, {', 'if (false && !reaches(p, {'],
