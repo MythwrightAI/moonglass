@@ -11,10 +11,14 @@ type Common = {
   effect?: 'pulse' | 'spin' | 'shake' | 'light';
 };
 
-/** Centres in a 1000 × 600 field. Paths use the kit's 24 × 24 icon grid. Arc angles are radians. */
+/** Centres in a 1000 × 600 field. Paths use the kit's 24 × 24 icon grid. Angles, an arc's too, are radians. */
 export type Mark = Common & (
   | (Point & { kind: 'circle' | 'box' | 'diamond' | 'triangle' | 'ring' | 'bar' | 'arc' | 'path' | 'icon' | 'text';
-      height?: number; path?: string; icon?: string; start?: number; end?: number; value?: string | number })
+      height?: number; path?: string; icon?: string; start?: number; end?: number; value?: string | number;
+      /** How far it stands turned about its centre (0); it glides by the number, so 2π more is a whole turn. */
+      angle?: number;
+      /** The mark it comes out of as it arrives, and goes back into as it leaves, by its key. */
+      from?: string })
   | { kind: 'link'; from: string; to: string; route?: Route; arrow?: boolean }
   | { kind: 'dot'; link: string; at: number }
 );
@@ -33,8 +37,15 @@ export type Pose = Point & {
 function settled(mark: Mark): Pose {
   return { key: mark.key, mark, x: 'x' in mark ? mark.x : 0, y: 'y' in mark ? mark.y : 0,
     size: mark.size, height: 'height' in mark && mark.height !== undefined ? mark.height : mark.size,
-    at: mark.kind === 'dot' ? mark.at : 0, alpha: 1, angle: 0, light: 0 };
+    at: mark.kind === 'dot' ? mark.at : 0, alpha: 1, angle: 'x' in mark && Number.isFinite(mark.angle) ? mark.angle! : 0,
+    light: 0 };
 }
+
+/** The key a mark with a place says it comes out of, where that is not its own; a link's `from` is its end. */
+const source = (mark: Mark) => ('x' in mark && mark.from !== mark.key ? mark.from : undefined);
+
+/** The place, size and angle of one pose, for another to begin or end at. */
+const stands = ({ x, y, size, height, angle }: Pose) => ({ x, y, size, height, angle });
 
 export function changes(before: readonly Pose[], marks: readonly Mark[]) {
   // Most simulation steps keep the same roster in the same order.
@@ -42,17 +53,55 @@ export function changes(before: readonly Pose[], marks: readonly Mark[]) {
   const old = new Map<string, Pose>();
   if (!ordered) for (const p of before) old.set(p.key,p);
   let moving = false;
+  // What marks come out of and go back into, looked up only where one says so.
+  let seen: Map<string,Pose> | undefined;
+  let listed: Map<string,Mark> | undefined;
+  const parents = new Set<string>();
+  const returnedTo = new Set<string>();
   const rows = marks.map((mark,i) => {
     const to = settled(mark);
     const was = ordered ? before[i] : old.get(mark.key);
     if (!ordered) old.delete(mark.key);
-    const from = was ?? { ...to, alpha: 0 };
+    let from = was ?? { ...to, alpha: 0 };
+    const key = was ? undefined : source(mark);
+    if (key !== undefined && 'x' in mark) {
+      const parent = (seen ??= new Map(before.map(p => [p.key,p]))).get(key);
+      if (parent && 'x' in parent.mark) {
+        from = { ...to, ...stands(parent) };
+        parents.add(key);
+      }
+    }
     const effect = was?.mark.effect !== mark.effect ? mark.effect : undefined;
-    moving ||= !!effect || from.alpha !== 1 || from.x !== to.x || from.y !== to.y ||
-      from.size !== to.size || from.height !== to.height || from.at !== to.at || !!from.angle || !!from.light;
-    return { from, to, effect };
+    // `shows` is the alpha it goes to on the way; at the end, `to` alone says what is there.
+    return { from, to, effect, shows: to.alpha, unseen: !was?.alpha };
   });
-  for (const from of old.values()) rows.push({ from, to: { ...from, alpha: 0 }, effect: undefined });
+  for (const was of old.values()) {
+    const row = { from: was, to: { ...was, alpha: 0 }, effect: undefined, shows: 0, unseen: false };
+    const key = source(was.mark);
+    if (parents.has(was.key)) {
+      // It has become those that came out of it: kept unseen, for the links that end at it.
+      row.from = { ...was, alpha: 0, light: 0 };
+    } else if (key !== undefined) {
+      const into = (listed ??= new Map(marks.map(m => [m.key,m]))).get(key);
+      if (into && 'x' in into) {
+        row.to = { ...was, ...stands(settled(into)), alpha: 0 };
+        row.shows = 1;
+        returnedTo.add(key);
+      }
+    }
+    rows.push(row);
+  }
+  for (const row of rows) {
+    const { from, to } = row;
+    // One that others go back into, and that was not to be seen, is there at the end and not before.
+    if (row.unseen && returnedTo.has(to.key)) {
+      row.from = { ...to, alpha: 0 };
+      row.shows = 0;
+      row.effect = undefined;
+    }
+    moving ||= !!row.effect || from.alpha !== 1 || from.x !== to.x || from.y !== to.y || from.size !== to.size ||
+      from.height !== to.height || from.at !== to.at || from.angle !== to.angle || !!from.light;
+  }
   return { rows, moving: moving || old.size > 0 };
 }
 
@@ -70,15 +119,15 @@ export function eased(t: number, ease: Ease = 'linear'): number {
 }
 
 /**
- * The exact target at completion, including after interrupting a glide. Places, sizes, fading and the dots go by the
- * eased time; a gesture (pulse, shake, light, spin) by the plain one, so that it keeps its shape.
+ * The exact target at completion, including after interrupting a glide. Places, sizes, angles, fading and the dots go by
+ * the eased time; a gesture (pulse, shake, light, spin) by the plain one, so that it keeps its shape.
  */
 export function picture(move: ReturnType<typeof changes>, fraction: number, ease: Ease = 'linear'): Pose[] {
   const t = Math.max(0, Math.min(1, fraction));
   const e = eased(t, ease);
   const wave = Math.sin(Math.PI*t);
   const out: Pose[] = [];
-  for (const { from, to, effect } of move.rows) {
+  for (const { from, to, effect, shows } of move.rows) {
     if (t === 1) {
       if (to.alpha) out.push(to);
       continue;
@@ -88,8 +137,8 @@ export function picture(move: ReturnType<typeof changes>, fraction: number, ease
       x: mix(from.x,to.x,e) + (effect === 'shake' ? wave*Math.sin(t*8*Math.PI)*8 : 0),
       y: mix(from.y,to.y,e), size: mix(from.size,to.size,e)*scale,
       height: mix(from.height,to.height,e)*scale, at: mix(from.at,to.at,e),
-      angle: mix(from.angle,effect === 'spin' ? Math.PI*2 : 0,t),
-      light: from.light*(1-t) + (effect === 'light' ? wave : 0), alpha: mix(from.alpha,to.alpha,e) });
+      angle: mix(from.angle,to.angle,e) + (effect === 'spin' ? Math.PI*2*t : 0),
+      light: from.light*(1-t) + (effect === 'light' ? wave : 0), alpha: mix(from.alpha,shows,e) });
   }
   return out;
 }

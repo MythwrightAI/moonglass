@@ -77,6 +77,117 @@ test('A gesture keeps its shape under an easing: it goes by the plain time', () 
 });
 
 const still = (marks: Mark[]) => picture(changes([], marks), 1);
+const seen = (poses: ReturnType<typeof still>) => poses.filter(p => p.alpha)
+  .map(p => [p.key, p.x, p.y, p.size, p.angle, p.alpha]);
+
+const whole: Mark = { key:'whole', kind:'box', x:100, y:300, size:90, angle:1, words:'Whole' };
+const parts: Mark[] = [100, 300, 500].map((y, i) =>
+  ({ key:'part'+i, kind:'circle', from:'whole', x:700, y, size:30, words:'Part '+i }));
+
+test('One shape becomes three: each begins as the one is seen, not faded, and the one that is gone is not drawn', () => {
+  const move = changes(still([whole]), parts);
+  assert.equal(move.moving, true);
+  assert.deepEqual(seen(picture(move, 0)), parts.map(p => [p.key, 100, 300, 90, 1, 1]));
+  assert.deepEqual(seen(picture(move, .5)),
+    [['part0',400,200,60,.5,1], ['part1',400,300,60,.5,1], ['part2',400,400,60,.5,1]]);
+  assert.deepEqual(picture(move, 1), still(parts));
+});
+
+test('One that stays may have others come out of it', () => {
+  const move = changes(still([whole]), [whole, parts[0]!]);
+  assert.deepEqual(seen(picture(move, 0)), [['whole',100,300,90,1,1], ['part0',100,300,90,1,1]]);
+});
+
+test('As they leave they go back into the one they name, which is there at the end', () => {
+  const move = changes(still(parts), [whole]);
+  assert.deepEqual(seen(picture(move, .5)),
+    [['part0',400,200,60,.5,1], ['part1',400,300,60,.5,1], ['part2',400,400,60,.5,1]]);
+  assert.deepEqual(seen(picture(move, .999)).map(p => [p[0], p[5]]), [['part0',1], ['part1',1], ['part2',1]]);
+  assert.deepEqual(picture(move, 1), still([whole]));
+  // Into one that stayed, too.
+  const back = changes(still([whole, parts[0]!]), [whole]);
+  assert.deepEqual(seen(picture(back, .5)), [['whole',100,300,90,1,1], ['part0',400,200,60,.5,1]]);
+  assert.deepEqual(picture(back, 1), still([whole]));
+});
+
+test('Interrupted half way, each goes on from where it is seen', () => {
+  const half = picture(changes(still([whole]), parts), .5);
+  const back = changes(half, [whole]);
+  assert.deepEqual(seen(picture(back, 0)), seen(half));
+  assert.deepEqual(seen(picture(back, .5)).map(p => p.slice(0, 5)),
+    [['part0',250,250,75,.75], ['part1',250,300,75,.75], ['part2',250,350,75,.75]]);
+  assert.deepEqual(picture(back, 1), still([whole]));
+  // Turned round again before it is back: the parts are there already and glide on.
+  const again = changes(picture(back, .5), parts);
+  assert.deepEqual(seen(picture(again, 0)).map(p => p.slice(0, 5)), seen(picture(back, .5)).map(p => p.slice(0, 5)));
+  assert.deepEqual(picture(again, 1), still(parts));
+  // Out of one that is itself on its way: from where that one is seen.
+  const moving = picture(changes(still([whole]), [{ ...whole, x:300 }]), .5);
+  assert.deepEqual(seen(picture(changes(moving, [{ ...whole, x:300 }, parts[0]!]), 0))[1], ['part0',200,300,90,1,1]);
+});
+
+test('A mark whose from is unknown, its own, or a link fades in as ever, and one there already does not read it', () => {
+  const link: Mark = { key:'wire', kind:'link', from:'whole', to:'whole', size:4, words:'Wire' };
+  for (const from of ['nobody', 'part0', 'wire']) {
+    const move = changes(still([whole, link]), [whole, link, { ...parts[0]!, from } as Mark]);
+    assert.deepEqual(seen(picture(move, .5)).find(p => p[0] === 'part0'), ['part0',700,100,30,0,.5]);
+    const gone = changes(picture(move, 1), [link]);
+    assert.equal(picture(gone, .5).find(p => p.key === 'part0')!.alpha, .5);
+    assert.equal(picture(gone, .5).find(p => p.key === 'part0')!.x, 700);
+  }
+  const there = changes(still([whole, { ...parts[0]!, from:undefined } as Mark]), [whole, parts[0]!]);
+  assert.equal(there.moving, false);
+  // A link's from is its end: the wire fades, as ever.
+  assert.equal(picture(changes(still([whole, link]), [whole]), .5)[1]!.alpha, .5);
+});
+
+test('A wire to a shape that became others fades with its other end, as ever', () => {
+  const end: Mark = { ...whole, key:'end', x:900 };
+  const wire: Mark = { key:'wire', kind:'link', from:'whole', to:'end', size:4, words:'Wire' };
+  const middle = picture(changes(still([whole, end, wire]), [end, ...parts]), .5);
+  assert.equal(middle.find(p => p.key === 'wire')!.alpha, .5);
+  // Both its ends are still found, and the one that became others is not drawn.
+  assert.equal(middle.find(p => p.key === 'whole')!.alpha, 0);
+});
+
+test('One that others go back into, out of another itself, is there at the end and not before', () => {
+  const first: Mark = { ...whole, key:'first', x:500 };
+  const out = { ...whole, from:'first' } as Mark;
+  const move = changes(still([first, ...parts]), [first, out]);
+  assert.deepEqual(seen(picture(move, .5)).map(p => p[0]), ['first','part0','part1','part2']);
+  assert.deepEqual(picture(move, 1), still([first, out]));
+});
+
+test('The settled picture depends on the last list alone, with from and without', () => {
+  const plain = parts.map(p => ({ ...p, from:undefined })) as Mark[];
+  const end = picture(changes(still([whole]), parts), 1);
+  assert.deepEqual(end.map(({ mark, ...p }) => p), still(plain).map(({ mark, ...p }) => p));
+  assert.equal(changes(end, parts).moving, false);
+});
+
+test('An angle stays, glides by the number itself, and a turned scene is at rest', () => {
+  const hand: Mark = { key:'hand', kind:'bar', x:500, y:300, size:200, height:8, angle:.5, words:'Hand' };
+  const before = still([hand]);
+  assert.equal(before[0]!.angle, .5);
+  assert.equal(changes(before, [hand]).moving, false);
+  const turn = changes(before, [{ ...hand, angle:.5 + Math.PI*2 }]);
+  assert.equal(turn.moving, true);
+  assert.equal(picture(turn, .5)[0]!.angle, .5 + Math.PI);
+  assert.equal(picture(turn, 1)[0]!.angle, .5 + Math.PI*2);
+  const backwards = changes(before, [{ ...hand, angle:-1.5 }]);
+  assert.equal(picture(backwards, .5)[0]!.angle, -.5);
+  assert.equal(picture(backwards, .25, 'in')[0]!.angle, .5 - 2/16);
+  // Leaving, it stays turned as it fades.
+  assert.equal(picture(changes(before, []), .5)[0]!.angle, .5);
+});
+
+test('A spin turns once on top of the angle and ends at it', () => {
+  const hand: Mark = { key:'hand', kind:'bar', x:500, y:300, size:200, angle:1, words:'Hand' };
+  const move = changes(still([hand]), [{ ...hand, angle:2, effect:'spin' }]);
+  assert.equal(picture(move, .5)[0]!.angle, 1.5 + Math.PI);
+  assert.equal(picture(move, 1)[0]!.angle, 2);
+  assert.equal(changes(picture(move, 1), [{ ...hand, angle:2, effect:'spin' }]).moving, false);
+});
 const at = (x: number): Mark[] => [{ ...a, x }];
 
 test('Steps play in turn: the first stands, then each glides in as long as it says and rests', () => {
@@ -100,6 +211,11 @@ test('A step that says nothing takes 600 ms, goes softly in and out and rests 25
     assert.equal(played(steps, 250 + 600 + 250 + 599).done, false);
     assert.equal(played(steps, 250 + 600 + 250 + 600).done, true);
   }
+});
+
+test('A picture of steps plays one shape out of another too', () => {
+  const poses = played([{ marks: [whole], rest: 0 }, { marks: parts, ms: 200, ease: 'linear' }], 100).poses;
+  assert.deepEqual(seen(poses).map(p => p.slice(0, 3)), [['part0',400,200], ['part1',400,300], ['part2',400,400]]);
 });
 
 test('A step of no milliseconds is there at once, and one step alone never plays', () => {

@@ -52,16 +52,31 @@ function rally(step: number): Mark[] {
   ];
 }
 
+// An order leaves as three parcels at one step and is one again at the next; the lever says which.
+function split(step: number): Mark[] {
+  const apart = step%2 === 1;
+  const parcels: Mark[] = apart ? [160,320,480].map((y,i) =>
+    ({ key:'parcel'+i, kind:'box', from:'order', x:760, y, size:72, words:'Parcel '+(i+1), tone:'orange' })) :
+    [{ key:'order', kind:'box', x:240, y:320, size:150, words:'Order', tone:'blue' }];
+  return [
+    caption('title',apart ? 'Three parcels' : 'One order',500,65),
+    { key:'lever', kind:'bar', x:500, y:320, size:180, height:14, angle:apart ? .6 : -.6, words:'Lever', tone:'dim' },
+    { key:'pivot', kind:'circle', x:500, y:320, size:30, words:'Pivot', tone:'ink' },
+    ...parcels,
+  ];
+}
+
 export const scenes: SimCode<State> = {
   model: {
-    meta:{ params:[{name:'Scene',kind:'choice',options:['Queue','Network','Rally'],default:'Queue'}], measures:[{name:'Events'}] },
+    meta:{ params:[{name:'Scene',kind:'choice',options:['Queue','Network','Rally','Split'],default:'Queue'}], measures:[{name:'Events'}] },
     init: params => ({ scene:String(params.Scene),step:0 }),
     step: state => ({ ...state,step:state.step+1 }),
-    measures: ({step,scene}) => ({step, Events:Math.floor(step/(scene==='Queue' ? 4 : scene==='Network' ? 4 : 12))}),
+    measures: ({step,scene}) => ({step, Events:Math.floor(step/(scene==='Rally' ? 12 : scene==='Split' ? 1 : 4))}),
   },
   stage: {
     kind:'scene',
-    marks: ({scene,step}) => scene==='Queue' ? queue(step) : scene==='Network' ? network(step) : rally(step),
+    marks: ({scene,step}) => scene==='Queue' ? queue(step) : scene==='Network' ? network(step) :
+      scene==='Split' ? split(step) : rally(step),
     says: ({scene,step}) => scene+' at step '+step,
   },
 };

@@ -50,6 +50,52 @@ try {
   assert.deepEqual(await drive(true),[[800,30,1]]);
   console.log('System reduced motion, first and only paint at x=800, radius 30, full opacity');
   await single.emulateMedia({reducedMotion:'no-preference'});
+  // One shape becomes three and back (moonglass-419): every paint's circles that can be seen, as the car's are read.
+  await single.evaluate(() => {
+    const { preact, kit } = window.moonglassParts;
+    const { app } = window.moonglassDemo;
+    const host = document.body.appendChild(document.createElement('div'));
+    host.id = 'split';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:500px;height:300px;z-index:100';
+    const whole = { kind:'circle', key:'whole', x:200, y:300, size:90, words:'Whole' };
+    const parts = [100,300,500].map((y,i) => ({ kind:'circle', key:'part'+i, from:'whole', x:800, y, size:30, words:'Part '+i }));
+    const hand = { kind:'bar', key:'hand', x:500, y:300, size:200, height:8, angle:.5, words:'Hand' };
+    window.split = out => preact.render(preact.h(kit.SceneView,{app, label:'Split',
+      marks:[...(out ? parts : [whole]), { ...hand, angle:out ? 2 : .5 }]}),host);
+    window.split(false);
+  });
+  const split = single.locator('#split [data-scene]');
+  await single.waitForSelector('#split [data-scene][data-moving=false]');
+  const paints = out => split.evaluate(async (el,out) => {
+    const g = el.getContext('2d');
+    const { arc, clearRect, rotate } = g;
+    const all = [];
+    g.clearRect = function(...args) { all.push({ circles:[], turned:[] }); clearRect.apply(this,args); };
+    g.arc = function(...args) { if (this.globalAlpha) all.at(-1).circles.push([args[0],args[1],args[2],this.globalAlpha]); arc.apply(this,args); };
+    g.rotate = function(angle) { all.at(-1).turned.push(angle); rotate.call(this,angle); };
+    window.split(out);
+    do await new Promise(requestAnimationFrame); while (el.dataset.moving === 'true');
+    Object.assign(g,{ arc, clearRect, rotate });
+    return all;
+  },out);
+  const three = [[800,100,15,1],[800,300,15,1],[800,500,15,1]];
+  const apart = await paints(true);
+  assert.ok(apart.length > 3 && apart.every(p => p.circles.length === 3 && p.circles.every(c => c[3] === 1)), 'three, never faded, the whole not drawn');
+  assert.ok(apart.some(p => p.circles[0][0] > 200 && p.circles[0][0] < 800 && p.circles[0][2] > 15 && p.circles[0][2] < 45), 'each is seen on its way');
+  assert.deepEqual(apart.at(-1),{ circles:three, turned:[2] });
+  const draws = await split.getAttribute('data-draws');
+  await single.waitForTimeout(500);
+  assert.equal(await split.getAttribute('data-draws'),draws,'a turned scene at rest is painted no more');
+  const together = await paints(false);
+  assert.ok(together.slice(0,-1).every(p => p.circles.length === 3), 'three on their way back');
+  assert.ok(together.some(p => p.circles[0][0] > 200 && p.circles[0][0] < 800), 'back the same way');
+  assert.deepEqual(together.at(-1),{ circles:[[200,300,45,1]], turned:[.5] });
+  await single.emulateMedia({reducedMotion:'reduce'});
+  assert.deepEqual(await paints(true),[{ circles:three, turned:[2] }]);
+  assert.deepEqual(await paints(false),[{ circles:[[200,300,45,1]], turned:[.5] }]);
+  await single.emulateMedia({reducedMotion:'no-preference'});
+  await single.evaluate(() => { const host = document.querySelector('#split'); window.moonglassParts.preact.render(null,host); host.remove(); });
+  console.log('One circle became three in',apart.length,'paints and went back in',together.length,'; a turned scene rests');
   // A glide the app says (moonglass-418): 900 ms, softly in and out, timed from the marks to the last paint.
   const long = await single.evaluate(async () => {
     const { preact, kit } = window.moonglassParts;
@@ -125,7 +171,7 @@ try {
   const step = () => page.locator('[data-sim-stage]').evaluate(el => Number(el.dataset.step));
   await page.goto(url+'scenes');
   await page.waitForSelector('[data-sim-drawn="scene"] [data-scene]');
-  for (const scene of ['Queue','Network','Rally']) {
+  for (const scene of ['Queue','Network','Rally','Split']) {
     await page.selectOption('[data-field="Scene"] select', scene);
     await page.evaluate(() => document.activeElement.blur());
     await rest();

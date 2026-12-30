@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.440.0 (2026-12-30)
+
+- In a moving picture of simple shapes, one shape can now become several: a new shape can come out of another, and goes
+  back into it when you step back. A shape can also stand turned at an angle, such as a lever or a hand of a clock, and
+  turn smoothly to a new one. Pictures that use neither look and move as they did. Apps have nothing to do.
+
 ## 0.439.0 (2026-12-30)
 
 - Marking a line of code in a long page no longer gives the panel a second scroll bar, with the page 12 px narrower. The
