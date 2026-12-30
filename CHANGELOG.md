@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.436.0 (2026-12-30)
+
+- A graph can now stand where the app puts it, so that left and right can mean something. A thing can be a box with a
+  title and a second line, read without choosing it first; boxes never cover one another, and where there is no room a
+  thing is a dot until you zoom in. A line can be dashed and can have an arrowhead. An app can also choose a thing and
+  have the view glide to it, be told of a press on a line, and have a zoom stretch the graph sideways only. A graph that
+  asks for none of this looks as it did. Apps have nothing to do.
+
 ## 0.435.0 (2026-12-29)
 
 - In a narrow window or on a phone, Undo still works in a panel that was put away and shown again: you can take back

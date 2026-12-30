@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { GraphLink, GraphNode } from '../src/core/graph.ts';
-import { arranged, dotRadius, inkOf, INK_UNSAID, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
+import { arranged, dotRadius, fitView, givenPlaces, inkOf, INK_UNSAID, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
 import type { LayoutKit, LayoutTold } from '../src/core/graphkit.ts';
 import { graphLayoutKit, graphWorkerMain } from '../src/core/graphkit.ts';
 
@@ -216,4 +216,51 @@ test('a kind\'s ink may be a look\'s token, read from the page, with its fallbac
   assert.equal(inkOf('var(--mg-none)', read), INK_UNSAID);
   const loop = (name: string) => (name === '--a' ? 'var(--b)' : 'var(--a)');
   assert.equal(inkOf('var(--a)', loop), INK_UNSAID, 'tokens naming each other end');
+});
+
+test('places the app gives are taken as they are; a thing with none, or no finite number, has no place', () => {
+  const nodes: GraphNode[] = [
+    { id: 'a', label: 'A', at: { x: 5, y: -7 } },
+    { id: 'b', label: 'B' },
+    { id: 'c', label: 'C', at: { x: Number.NaN, y: 0 } },
+    { id: 'd', label: 'D', at: { x: 0, y: Infinity } },
+    { id: 'e', label: 'E', at: { x: 1, y: 2, z: 3 } },
+  ];
+  assert.deepEqual([...givenPlaces(nodes)], [['a', { x: 5, y: -7 }], ['e', { x: 1, y: 2 }]]);
+  assert.deepEqual([...givenPlaces(nodes, 3)], [['a', { x: 5, y: -7, z: 0 }], ['e', { x: 1, y: 2, z: 3 }]]);
+  givenPlaces(nodes).get('a')!.x = 99;
+  assert.equal(nodes[0]!.at!.x, 5, 'the app’s own place is not written to');
+});
+
+const room = (x: number, y: number, width = 60, height = 60) => ({ x, y, width, height });
+
+test('a graph is fitted with room for what stands at its edges: one thing, a line of them, none, and a very wide one', () => {
+  assert.equal(fitView([], 800, 600, { min: 0, max: 4 }), null);
+  assert.deepEqual(fitView([room(30, 40)], 800, 600, { min: 0, max: 4 }), { x: 30, y: 40, scale: 4 });
+  assert.deepEqual(fitView([room(0, 0), room(370, 0)], 800, 600, { min: 0, max: 4 }), { x: 185, y: 0, scale: 2 });
+  assert.deepEqual(fitView([room(0, 0), room(0, 270)], 800, 600, { min: 0, max: 4 }), { x: 0, y: 135, scale: 2 });
+  assert.equal(fitView([room(0, 0), room(100_000, 0)], 800, 600, { min: 0, max: 4 })!.scale, 0.0074);
+  assert.equal(fitView([room(0, 0), room(100_000, 0)], 800, 600, { min: 0.05, max: 4 })!.scale, 0.05);
+});
+
+test('a fit leaves no box cut, however wide each is', () => {
+  const things = [room(0, 0, 216, 70), room(900, 300, 90, 54), room(450, 600, 140, 70), room(20, 580, 60, 54)];
+  const view = fitView(things, 700, 500, { min: 0, max: 3 })!;
+  for (const one of things) {
+    const at = onScreen(one, view, 700, 500);
+    assert.ok(at.x - one.width / 2 >= -1e-6 && at.x + one.width / 2 <= 700 + 1e-6 && at.y - one.height / 2 >= -1e-6 && at.y + one.height / 2 <= 500 + 1e-6, `${at.x},${at.y} is cut`);
+  }
+});
+
+test('a view may be stretched across alone: places down the stage keep their own scale', () => {
+  assert.deepEqual(onScreen({ x: 10, y: 10 }, { x: 0, y: 0, scale: 3, down: 1 }, 200, 100), { x: 130, y: 60 });
+  const view = fitView([room(0, 0), room(7400, 100)], 800, 600, { min: 0, max: 4, across: true })!;
+  assert.equal(view.scale, 0.1);
+  assert.equal(view.down, 1, 'down is never stretched past one pixel to a unit');
+});
+
+test('words are searched for in the second line too', () => {
+  const nodes: GraphNode[] = [{ id: 'a', label: 'Pump', second: 'Drinking water' }, { id: 'b', label: 'Water tank' }];
+  assert.deepEqual([...kept(nodes, null, 'water')], ['a', 'b']);
+  assert.deepEqual([...kept(nodes, null, 'pump drinking')], ['a']);
 });

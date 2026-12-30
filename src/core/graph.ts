@@ -15,11 +15,19 @@ export interface GraphNode {
   label: string;
   /** What kind of thing it is (a page, a card), drawn in its own colour and filtered by. */
   kind?: string;
+  /** A second line under the title in a box (`marks="boxes"`); searched with the title. */
+  second?: string;
+  /** Where it stands, where the app gives the places (`places="given"`): one unit is a pixel at a scale of 1. */
+  at?: Point;
 }
 
 export interface GraphLink {
   /** Moving dots from source to destination on the 2D canvas. */
   flow?: boolean;
+  /** A dashed line, on the 2D canvas. */
+  dashed?: boolean;
+  /** An arrowhead at `to`, on the 2D canvas. */
+  arrow?: boolean;
   from: string;
   to: string;
 }
@@ -156,11 +164,68 @@ export interface GraphView {
   x: number;
   y: number;
   scale: number;
+  /** The scale down the stage, where it is not the scale across (zoomed across alone). */
+  down?: number;
 }
 
 /** Where a place in the graph is drawn on a canvas of `width` × `height`. */
 export function onScreen(at: Point, view: GraphView, width: number, height: number): Point {
-  return { x: width / 2 + (at.x - view.x) * view.scale, y: height / 2 + (at.y - view.y) * view.scale };
+  return { x: width / 2 + (at.x - view.x) * view.scale, y: height / 2 + (at.y - view.y) * (view.down ?? view.scale) };
+}
+
+/** The places the app gave, copied: a thing with none, or with one that is no finite number, has no place. */
+export function givenPlaces(nodes: readonly GraphNode[], dims: 2 | 3 = 2): Map<string, Point> {
+  const out = new Map<string, Point>();
+  for (const { id, at } of nodes) {
+    if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)) continue;
+    out.set(id, dims === 3 ? { x: at.x, y: at.y, z: Number.isFinite(at.z) ? at.z! : 0 } : { x: at.x, y: at.y });
+  }
+  return out;
+}
+
+/** A place with the room it takes on the screen, the same at every zoom: `width` × `height` pixels about it. */
+export interface Room extends Point {
+  width: number;
+  height: number;
+}
+
+/**
+ * The largest scale in `min`…`max`, and the middle, at which everything stands whole in `width` × `height`; null with
+ * nothing to fit. Where even `min` is too large, `min`. `across` scales each axis alone, down at most 1.
+ */
+export function fitView(things: readonly Room[], width: number, height: number, options: { min: number; max: number; across?: boolean }): GraphView | null {
+  if (!things.length) return null;
+  // Along one axis: from too large a scale down to where the two that stand furthest out just fit.
+  const along = (key: 'x' | 'y', size: 'width' | 'height', room: number, most: number) => {
+    let scale = most;
+    for (let turn = 0; ; turn += 1) {
+      let low = things[0]!;
+      let high = things[0]!;
+      for (const one of things) {
+        if (one[key] * scale + one[size] / 2 > high[key] * scale + high[size] / 2) high = one;
+        if (one[key] * scale - one[size] / 2 < low[key] * scale - low[size] / 2) low = one;
+      }
+      const over = (high[key] - low[key]) * scale + (high[size] + low[size]) / 2 - room;
+      const next = (room - (high[size] + low[size]) / 2) / (high[key] - low[key]);
+      if (over <= 1e-6 || !(next < scale) || turn > 60) return scale;
+      scale = Math.max(options.min, next, 1e-9);
+      if (scale <= options.min) return scale;
+    }
+  };
+  const middle = (key: 'x' | 'y', size: 'width' | 'height', scale: number) => {
+    let low = Infinity;
+    let high = -Infinity;
+    for (const one of things) {
+      low = Math.min(low, one[key] * scale - one[size] / 2);
+      high = Math.max(high, one[key] * scale + one[size] / 2);
+    }
+    return (low + high) / 2 / scale;
+  };
+  const sideways = along('x', 'width', width, options.max);
+  const upright = along('y', 'height', height, options.across ? Math.min(1, options.max) : options.max);
+  const scale = options.across ? sideways : Math.min(sideways, upright);
+  const down = options.across ? upright : scale;
+  return { x: middle('x', 'width', scale), y: middle('y', 'height', down), scale, ...(options.across ? { down } : {}) };
 }
 
 /**
@@ -186,9 +251,9 @@ export function hitAt(point: Point, places: ReadonlyMap<string, Point>, view: Gr
  * (the usual), a label stands to the right of its thing; `under` (gap 65), centred under its thing's mark (`r` its
  * radius), else over it, the first in the order (the one chosen) under it whatever it covers.
  */
-export function labelsPlaced(order: readonly { id: string; label: string; at: Point; r?: number }[], measure: (label: string) => number, height = 14, most = 400, where: 'beside' | 'under' = 'beside'): { id: string; x: number; y: number; width: number }[] {
+export function labelsPlaced(order: readonly { id: string; label: string; at: Point; r?: number }[], measure: (label: string) => number, height = 14, most = 400, where: 'beside' | 'under' = 'beside', free?: (x: number, y: number, width: number, height: number) => boolean): { id: string; x: number; y: number; width: number }[] {
   const placed: { id: string; x: number; y: number; width: number }[] = [];
-  const clear = (box: { x: number; y: number; width: number }) => !placed.some((other) => box.x < other.x + other.width + 4 && box.x + box.width + 4 > other.x && box.y < other.y + height && box.y + height > other.y);
+  const clear = (box: { x: number; y: number; width: number }) => (!free || free(box.x, box.y, box.width, height)) && !placed.some((other) => box.x < other.x + other.width + 4 && box.x + box.width + 4 > other.x && box.y < other.y + height && box.y + height > other.y);
   for (const one of order) {
     if (placed.length >= most) break;
     const width = measure(one.label);
@@ -196,7 +261,7 @@ export function labelsPlaced(order: readonly { id: string; label: string; at: Po
       const r = one.r ?? 4;
       const under = { id: one.id, x: one.at.x - width / 2, y: one.at.y + r + 3, width };
       const over = { id: one.id, x: under.x, y: one.at.y - r - 3 - height, width };
-      const box = placed.length === 0 || clear(under) ? under : clear(over) ? over : null;
+      const box = (placed.length === 0 && !free) || clear(under) ? under : clear(over) ? over : null;
       if (box) placed.push(box);
       continue;
     }
@@ -214,10 +279,11 @@ export function dotRadius(links: number, scale = 1): number {
   return Math.min(16, 3.5 + 1.8 * Math.sqrt(Math.max(0, links))) * Math.sqrt(Math.max(0.01, scale));
 }
 
-/** The things a filter keeps: of the kinds on (all where none is said), with every word in the label. */
+/** The things a filter keeps: of the kinds on (all where none is said), with every word in the label or second line. */
 export function kept(nodes: readonly GraphNode[], kinds: ReadonlySet<string> | null, words: string): Set<string> {
   const all = words.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return new Set(nodes.filter((one) => (!kinds || kinds.has(one.kind ?? '')) && all.every((word) => one.label.toLowerCase().includes(word))).map((one) => one.id));
+  const said = (one: GraphNode) => `${one.label}\n${one.second ?? ''}`.toLowerCase();
+  return new Set(nodes.filter((one) => (!kinds || kinds.has(one.kind ?? '')) && (!all.length || all.every((word) => said(one).includes(word)))).map((one) => one.id));
 }
 
 /**

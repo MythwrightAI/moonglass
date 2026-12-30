@@ -1,10 +1,13 @@
-// A graph drawn flat on a canvas (decision 0032), one frame: its links as lines, its things as small squares beside
-// their labels (the usual) or, as Mythwright's graph draws them (gap 65), as round dots sized by their links with their
-// titles under them on the stage's ground. What is pointed at or chosen is lit with its neighbours, the rest quiet.
+// A graph drawn flat on a canvas (decision 0032), one frame: its links as lines (dashed, or with an arrowhead at `to`,
+// where a link says so), its things as small squares beside their labels (the usual), as Mythwright's graph draws them
+// (gap 65), round dots sized by their links with their titles under them on the stage's ground, or as boxes (decision
+// 0222) where there is room, dots where not. What is pointed at or chosen is lit with its neighbours, the rest quiet.
 // `graph.tsx` asks for a frame in the app's frames; nothing here keeps state of its own.
 
 import type { GraphLink, GraphNode, GraphView, Point } from '../core/graph.ts';
 import { dotRadius, labelsPlaced, onScreen } from '../core/graph.ts';
+import type { Box, BoxSize, Shape } from '../core/graphboxes.ts';
+import { BOX, gridOf, lineBetween } from '../core/graphboxes.ts';
 import { leastWords } from './scale.ts';
 
 export interface GraphPaint {
@@ -19,42 +22,87 @@ export interface GraphPaint {
   hover: string | null;
   chosen: string | null;
   colour: (kind: string) => string;
-  marks: 'squares' | 'dots';
+  marks: 'squares' | 'dots' | 'boxes';
   titles: 'beside' | 'under';
   /** The look's ink for lines and words, its quieter ink for titles, and the stage's ground (titles are edged in it). */
   ink: string;
   dim: string;
   ground: string;
+  /** The things that are boxes, each with its size, and how a box is drawn (`marks="boxes"`). */
+  boxes?: ReadonlyMap<string, BoxSize>;
+  box?: { ground: string; line: string; radius: number; title: string; second: string };
 }
 
 /** A thing's mark's radius on the canvas: a square's half side, or a dot's by its links. */
 export function markRadius(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view'>, id: string): number {
-  if (paint.marks === 'dots') return dotRadius(paint.neighbours.get(id)?.size ?? 0, paint.view.scale);
+  if (paint.marks !== 'squares') return dotRadius(paint.neighbours.get(id)?.size ?? 0, paint.view.down ?? paint.view.scale);
   return id === paint.chosen ? 6 : 4;
 }
+
+/** A thing's mark's outline, for where a line meets it. */
+function shapeOf(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view' | 'boxes'>, id: string): Shape {
+  const box = paint.boxes?.get(id);
+  if (box) return box;
+  const r = markRadius(paint, id);
+  return paint.marks === 'squares' ? { width: r * 2, height: r * 2 } : { radius: r };
+}
+
+/**
+ * A link's line on the canvas, between `a` and `b` (its things' middles): from edge to edge where the things are boxes,
+ * else from middle to middle but for an arrowhead's end, which stands at the edge of the mark it points at.
+ */
+export function linkLine(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view' | 'boxes'>, link: GraphLink, a: Point, b: Point): { from: Point; to: Point; arrow: boolean; hidden: boolean } {
+  const boxed = paint.marks === 'boxes';
+  if (!boxed && !link.arrow) return { from: a, to: b, arrow: false, hidden: false };
+  const edges = lineBetween(a, shapeOf(paint, link.from), b, shapeOf(paint, link.to));
+  return { from: boxed ? edges.from : a, to: boxed || (link.arrow && !edges.touching) ? edges.to : b, arrow: !!link.arrow && !edges.touching, hidden: boxed && edges.touching };
+}
+
+const HEAD = { long: 9, half: 4.5 };
+const DASH = [6, 4];
 
 export function paintGraph(g: CanvasRenderingContext2D, width: number, height: number, ratio: number, paint: GraphPaint): void {
   const { places, view, shown, chosen, ink } = paint;
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
   g.clearRect(0, 0, width, height);
-  const focus = paint.hover ?? chosen;
+  // A thing pointed at or chosen that is no longer there lights nothing and quiets nothing.
+  const focus = [paint.hover, chosen].find((id) => id !== null && places.has(id)) ?? null;
   const lit = focus ? new Set([focus, ...(paint.neighbours.get(focus) ?? [])]) : null;
   const at = (id: string) => onScreen(places.get(id)!, view, width, height);
   const dots = paint.marks === 'dots';
+  const boxed = paint.marks === 'boxes';
   g.lineWidth = 1;
   for (const link of paint.links) {
     if (!shown.has(link.from) || !shown.has(link.to) || !places.has(link.from) || !places.has(link.to)) continue;
     const on = lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus);
     g.strokeStyle = ink;
-    g.globalAlpha = dots ? (on ? 0.55 : lit ? 0.12 : 0.3) : on ? 0.75 : lit ? 0.06 : 0.18;
+    const strength = boxed ? (on ? 0.8 : lit ? 0.12 : 0.4) : dots ? (on ? 0.55 : lit ? 0.12 : 0.3) : on ? 0.75 : lit ? 0.06 : 0.18;
     const opacity = Math.min(paint.alpha?.get(link.from) ?? 1, paint.alpha?.get(link.to) ?? 1);
-    g.globalAlpha *= opacity;
-    const a = at(link.from);
-    const b = at(link.to);
+    g.globalAlpha = strength * opacity;
+    const line = linkLine(paint, link, at(link.from), at(link.to));
+    if (line.hidden) continue;
+    const a = line.from;
+    const b = line.to;
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const way = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+    // The line stops at the foot of its arrowhead, so that it does not show through the tip.
+    const short = line.arrow ? Math.min(HEAD.long - 1, length) : 0;
+    if (link.dashed) g.setLineDash(DASH);
     g.beginPath();
     g.moveTo(a.x, a.y);
-    g.lineTo(b.x, b.y);
+    g.lineTo(b.x - way.x * short, b.y - way.y * short);
     g.stroke();
+    if (link.dashed) g.setLineDash([]);
+    if (line.arrow) {
+      g.globalAlpha = Math.min(1, strength * 2) * opacity;
+      g.fillStyle = ink;
+      const foot = { x: b.x - way.x * HEAD.long, y: b.y - way.y * HEAD.long };
+      g.beginPath();
+      g.moveTo(b.x, b.y);
+      g.lineTo(foot.x - way.y * HEAD.half, foot.y + way.x * HEAD.half);
+      g.lineTo(foot.x + way.y * HEAD.half, foot.y - way.x * HEAD.half);
+      g.fill();
+    }
     if (link.flow && paint.phase !== undefined) {
       g.globalAlpha = opacity * (lit && !on ? 0.25 : 0.9);
       g.fillStyle = ink;
@@ -67,15 +115,21 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
   }
   g.globalAlpha = 1;
   const order: { id: string; label: string; at: Point; r: number }[] = [];
+  const boxes: { node: GraphNode; box: Box & BoxSize }[] = [];
   for (const node of paint.nodes) {
     if (!shown.has(node.id) || !places.has(node.id)) continue;
     const p = at(node.id);
+    const size = paint.boxes?.get(node.id);
+    if (size) {
+      boxes.push({ node, box: { ...size, id: node.id, x: p.x, y: p.y } });
+      continue;
+    }
     const dim = lit && !lit.has(node.id);
     const r = markRadius(paint, node.id);
-    g.globalAlpha = dim ? (dots ? 0.22 : 0.25) : 1;
+    g.globalAlpha = dim ? (dots || boxed ? 0.22 : 0.25) : 1;
     g.globalAlpha *= paint.alpha?.get(node.id) ?? 1;
     g.fillStyle = paint.colour(node.kind ?? '');
-    if (dots) {
+    if (dots || boxed) {
       g.beginPath();
       g.arc(p.x, p.y, r, 0, Math.PI * 2);
       g.fill();
@@ -96,10 +150,19 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
       }
     }
     g.globalAlpha = 1;
-    if (!lit || lit.has(node.id) || dots) order.push({ id: node.id, label: node.label, at: p, r: node.id === chosen && dots ? r + 3 : r });
+    if (!lit || lit.has(node.id) || dots || boxed) order.push({ id: node.id, label: node.label, at: p, r: node.id === chosen && dots ? r + 3 : r });
   }
   // The labels: the chosen and lit first, then the rest while they fit, none covering another.
   if (focus) order.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
+  if (boxed) {
+    // Dots' titles only where one fits clear of the boxes, those in sight first served.
+    const grid = gridOf(boxes.map((one) => one.box));
+    const seen = order.filter((one) => one.at.x > -BOX.most && one.at.x < width + BOX.most && one.at.y > -20 && one.at.y < height + 20);
+    paintTitles(g, seen, paint, lit, focus, (x, y, w, h) => !grid.covers(x + w / 2, y + h / 2, w, h));
+    for (const one of boxes) paintBox(g, one.node, one.box, paint, lit);
+    g.globalAlpha = 1;
+    return;
+  }
   if (dots) {
     paintTitles(g, order, paint, lit, focus);
     return;
@@ -118,8 +181,43 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
   g.globalAlpha = 1;
 }
 
+/** A box: its ground always whole, so that a quiet one still covers the lines under it; its edge and words quiet. */
+function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSize, paint: GraphPaint, lit: Set<string> | null): void {
+  const style = paint.box!;
+  const whole = paint.alpha?.get(node.id) ?? 1;
+  const quiet = whole * (lit && !lit.has(node.id) ? 0.35 : 1);
+  const chosen = node.id === paint.chosen;
+  const left = Math.round(box.x - box.width / 2);
+  const top = Math.round(box.y - box.height / 2);
+  const edge = chosen ? 2 : 1;
+  g.beginPath();
+  g.roundRect(left + edge / 2, top + edge / 2, box.width - edge, box.height - edge, style.radius);
+  g.globalAlpha = whole;
+  g.fillStyle = style.ground;
+  g.fill();
+  g.globalAlpha = quiet;
+  g.lineWidth = edge;
+  g.strokeStyle = chosen ? paint.ink : node.id === paint.hover ? paint.dim : style.line;
+  g.stroke();
+  g.lineWidth = 1;
+  const first = top + (box.second ? 15 : box.height / 2);
+  g.fillStyle = paint.colour(node.kind ?? '');
+  g.beginPath();
+  g.arc(left + BOX.pad + BOX.mark / 2, first, BOX.mark / 2, 0, Math.PI * 2);
+  g.fill();
+  const words = left + BOX.pad + BOX.mark + BOX.gap;
+  g.textBaseline = 'middle';
+  g.fillStyle = paint.ink;
+  g.font = style.title;
+  g.fillText(box.title, words, first);
+  if (!box.second) return;
+  g.fillStyle = paint.dim;
+  g.font = style.second;
+  g.fillText(box.second, words, top + 32);
+}
+
 /** Titles under their dots, in the quieter ink edged in the ground, the one pointed at or chosen in the look's ink. */
-function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: string; at: Point; r: number }[], paint: GraphPaint, lit: Set<string> | null, focus: string | null): void {
+function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: string; at: Point; r: number }[], paint: GraphPaint, lit: Set<string> | null, focus: string | null, free?: (x: number, y: number, width: number, height: number) => boolean): void {
   const font = getFont(g);
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
@@ -128,7 +226,7 @@ function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: st
   // A small graph names every thing; a larger one its first sixty, the lit ones first.
   const first = order.length > 60 ? [...order.filter((one) => !lit || lit.has(one.id)), ...order.filter((one) => lit && !lit.has(one.id))].slice(0, 60) : order;
   const measure = (text: string) => g.measureText(text).width;
-  for (const box of labelsPlaced(first, measure, 16, 400, 'under')) {
+  for (const box of labelsPlaced(first, measure, 16, 400, 'under', free)) {
     const one = first.find((each) => each.id === box.id)!;
     const strong = box.id === focus;
     g.font = strong ? `600 ${font}` : font;
@@ -139,6 +237,7 @@ function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: st
     g.fillText(one.label, box.x, box.y + 8);
   }
   g.globalAlpha = 1;
+  g.lineWidth = 1;
 }
 
 /** The titles' letters: the page's own, at 11.5 px or the least there is. */

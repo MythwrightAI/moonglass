@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Box } from '../src/core/graphboxes.ts';
+import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine } from '../src/core/graphboxes.ts';
+
+/** Six pixels a letter, whichever line. */
+const measure = (text: string) => text.length * 6;
+
+/** Sixty things scattered the same way each time, their boxes of several widths and two heights. */
+const scattered = (scale: number, pan = 0): Box[] =>
+  Array.from({ length: 60 }, (_, i) => ({ id: `b${i}`, x: ((i * 137) % 601) * scale + pan, y: ((i * 251) % 397) * scale + pan, width: 60 + ((i * 53) % 141), height: i % 3 ? 46 : 30 }));
+
+const cover = (a: Box, b: Box) => Math.abs(a.x - b.x) * 2 < a.width + b.width && Math.abs(a.y - b.y) * 2 < a.height + b.height;
+
+test('a box is as wide as its words up to a most, and one line tall where there is no second line', () => {
+  const one = boxSize('Pump', undefined, measure);
+  const two = boxSize('Pump', 'Keeps the pressure up', measure);
+  assert.ok(two.width > one.width && two.height > one.height);
+  assert.equal(one.second, undefined);
+  const long = boxSize('A very long name that could never fit in two hundred pixels of a box', undefined, measure);
+  assert.ok(long.width <= 200 && long.width > 190, `${long.width} wide`);
+  assert.match(long.title, /…$/);
+  assert.equal(cutToFit('Pump', 100, measure), 'Pump');
+  assert.equal(cutToFit('Pumping station', 48, measure), 'Pumping…');
+});
+
+test('no box covers another at any of ten scales, and each left out covers one that was taken', () => {
+  for (const scale of [0.05, 0.1, 0.2, 0.4, 0.7, 1, 1.5, 2, 4, 8]) {
+    const all = scattered(scale);
+    const boxes = boxesChosen(all, null);
+    const taken = all.filter((one) => boxes.has(one.id));
+    for (const a of taken) for (const b of taken) assert.ok(a === b || !cover(a, b), `${a.id} covers ${b.id} at ${scale}`);
+    for (const one of all.filter((each) => !boxes.has(each.id))) assert.ok(taken.some((other) => Math.abs(one.x - other.x) * 2 < one.width + other.width + 4 && Math.abs(one.y - other.y) * 2 < one.height + other.height + 4), `${one.id} had room at ${scale}`);
+  }
+});
+
+test('the boxes are the same after a pan', () => {
+  for (const scale of [0.3, 1, 2]) assert.deepEqual([...boxesChosen(scattered(scale, -1234), null)], [...boxesChosen(scattered(scale), null)]);
+});
+
+test('boxes are taken in the order given, the chosen thing first and always', () => {
+  const all: Box[] = ['a', 'b', 'c'].map((id, i) => ({ id, x: i * 10, y: 0, width: 80, height: 30 }));
+  assert.deepEqual([...boxesChosen(all, null)], ['a']);
+  assert.deepEqual([...boxesChosen(all, 'c')], ['c']);
+  for (const one of scattered(0.05)) assert.ok(boxesChosen(scattered(0.05), one.id).has(one.id));
+});
+
+test('a press anywhere in a box finds its thing, to its corners', () => {
+  const boxes: Box[] = [{ id: 'a', x: 100, y: 50, width: 80, height: 30 }];
+  for (const at of [{ x: 61, y: 36 }, { x: 139, y: 64 }, { x: 100, y: 50 }]) assert.equal(boxAt(at, boxes), 'a');
+  for (const at of [{ x: 59, y: 50 }, { x: 100, y: 66 }]) assert.equal(boxAt(at, boxes), null);
+});
+
+test('a line ends at the edge of each mark, on every side and corner of a box', () => {
+  const box = { width: 80, height: 40 };
+  const centre = { x: 0, y: 0 };
+  const dot = { radius: 5 };
+  for (const [x, y, ex, ey] of [
+    [200, 0, 40, 0],
+    [-200, 0, -40, 0],
+    [0, 200, 0, 20],
+    [0, -200, 0, -20],
+    [200, 100, 40, 20],
+    [-200, -100, -40, -20],
+    [200, -100, 40, -20],
+    [-200, 100, -40, 20],
+  ] as const) {
+    const line = lineBetween(centre, box, { x, y }, dot);
+    assert.ok(Math.abs(line.from.x - ex) < 1e-9 && Math.abs(line.from.y - ey) < 1e-9, `toward ${x},${y} it leaves at ${line.from.x},${line.from.y}`);
+    assert.ok(Math.abs(Math.hypot(line.to.x - x, line.to.y - y) - 5) < 1e-9, 'and stops at the dot’s edge');
+    assert.equal(line.touching, false);
+  }
+  assert.equal(lineBetween(centre, box, { x: 70, y: 0 }, box).touching, true);
+  assert.equal(lineBetween(centre, box, centre, box).touching, true);
+});
+
+test('how far a point is from a line is measured to the line between its ends, not past them', () => {
+  assert.equal(nearLine({ x: 5, y: 3 }, { x: 0, y: 0 }, { x: 10, y: 0 }), 3);
+  assert.equal(nearLine({ x: 14, y: 3 }, { x: 0, y: 0 }, { x: 10, y: 0 }), 5);
+  assert.equal(nearLine({ x: 3, y: 4 }, { x: 0, y: 0 }, { x: 0, y: 0 }), 5);
+});

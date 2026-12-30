@@ -283,6 +283,33 @@ const source: GraphSource = {
 - Pure: `placesOf`, `layoutStep`, `strengthAt`, `neighboursOf`, `linkedToward`, `onScreen`, `hitAt`, `labelsPlaced`,
   `kept`, `inkOf`; the kit `graphLayoutKit` and `runLayout` (in a worker or on the page).
 
+### Places the app gives, boxes, and lines
+
+```tsx
+const source: GraphSource = {
+  nodes: () => [{ id: 'axle', label: 'Axle', second: 'Turned oak', at: { x: 0, y: 0 } }, …],
+  links: () => [{ from: 'axle', to: 'drive', arrow: true }, { from: 'brake', to: 'drive', dashed: true }],
+};
+<GraphCanvas app={app} source={source} label="Parts" places="given" marks="boxes" chosen={chosen}
+  onChoose={(node) => setChosen(node?.id ?? null)} onPressLink={(link) => show(link)} />
+```
+
+- `places="given"`: each thing stands at its `at`, one unit a pixel at a scale of 1, and is never moved; no forces and
+  no worker (`data-layout` says `given`), `onSettled` told once for each change of the source. A thing with no finite
+  place is not drawn or counted as shown. The view is fitted the first time there are things, then stays.
+- `marks="boxes"`: a box holds the title over `second`, the kind's colour as a small round mark, at most 200 px wide,
+  **one size on the screen at every zoom**. In the source's order each thing whose box covers none before it is a box,
+  the rest dots until zoomed in; the chosen one is always a box. A search looks in `second` too. It is not
+  `look="boxed"`, which is the stage's look and has nothing to do with the things' marks.
+- A link's `dashed` and `arrow` (at `to`), with every mark. Lines are straight.
+- `chosen` keeps the choice with the app: set it and the view glides there; `onChoose` tells each choice a person makes.
+- `onPressLink`: a press on a line, or Shift and an arrow toward the thing at its other end from the chosen one.
+- `zoom="across"` stretches the places sideways only. `limits={{ min, max }}` bounds the zoom and the fit; with given
+  places and none said, both go out as far as the graph needs.
+- With `dims={3}` a given place's `z` is taken (else 0); boxes, dashes and arrowheads are the flat stage's alone.
+- Pure: `givenPlaces`, `fitView`; in `src/core/graphboxes.ts`, `boxSize`, `boxesChosen`, `boxAt`, `lineBetween`,
+  `nearLine`.
+
 ### Drawn as Mythwright's graph (gap 65)
 
 ```tsx

@@ -26,7 +26,7 @@ export class GraphMotion {
     const alpha = new Map<string, number>();
     const remember = (node: GraphNode, point: Point, opacity: number) => {
       seen.set(node.id, { node, point, alpha: opacity });
-      offsets.set(node.id, { x: view.x + point.x / view.scale, y: view.y + point.y / view.scale });
+      offsets.set(node.id, { x: view.x + point.x / view.scale, y: view.y + point.y / (view.down ?? view.scale) });
       alpha.set(node.id, opacity);
     };
     for (const node of nodes) {
