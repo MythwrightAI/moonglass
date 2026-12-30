@@ -8,9 +8,10 @@ import { COPY_GLSL, GROUND_GLSL } from '../bubbles/glsl.ts';
 import type { SceneSize } from '../scene.ts';
 import type { SpritePainter } from './paint.ts';
 import { MOST_SPRITES } from './paint.ts';
-import { SPRITES_FRAGMENT_GLSL, SPRITES_VERTEX_GLSL } from './shaders.ts';
+import { PLAIN_GROUND_GLSL, SPRITES_FRAGMENT_GLSL, SPRITES_VERTEX_GLSL } from './shaders.ts';
 
 const groundShader = shader({ name: 'weather-ground', inputs: 0, uniforms: 8, glsl: GROUND_GLSL });
+const plainShader = shader({ name: 'weather-plain', inputs: 0, uniforms: 8, glsl: PLAIN_GROUND_GLSL });
 const copyShader = shader({ name: 'weather-copy', inputs: 1, uniforms: 0, glsl: COPY_GLSL });
 
 function compiled(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -48,7 +49,7 @@ export function webGl2Sprites(device: WebGl2Device): SpritePainter {
 
   const paint: SpritePainter['paint'] = (sprites, ask) => {
     if (!size) return;
-    const key = `${size.pixelWidth}x${size.pixelHeight}:${ask.ground.join(',')}`;
+    const key = `${size.pixelWidth}x${size.pixelHeight}:${ask.ground.join(',')}:${ask.plain}`;
     if (key !== groundKey || !ground) {
       groundKey = key;
       const width = Math.max(1, Math.round(size.pixelWidth / 2));
@@ -57,7 +58,7 @@ export function webGl2Sprites(device: WebGl2Device): SpritePainter {
         ground?.dispose();
         ground = device.target(width, height);
       }
-      device.pass(groundShader, { into: ground, uniforms: [...ask.ground, 1, width, height, 1, 0] });
+      device.pass(ask.plain ? plainShader : groundShader, { into: ground, uniforms: [...ask.ground, 1, width, height, 1, 0] });
     }
     device.pass(copyShader, { into: 'screen', inputs: [ground] });
     const count = packSprites(sprites, size.ratio, instances);

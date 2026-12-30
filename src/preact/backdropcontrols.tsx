@@ -1,5 +1,5 @@
 // The backdrop's controls (decision 0179): a small panel over the page that changes the scene, its palette, density,
-// speed, wind or hue, with the line of figures at its foot. It is opened and shut by a key
+// speed, and wind or hue where it has one, with the line of figures at its foot. It is opened and shut by a key
 // that no list says (Alt+Shift+B; another, or none). What is changed shows at once, over what the app says, and is kept
 // on this machine; Reset gives the app's own again. The figures are read only while it is open.
 //
@@ -10,6 +10,7 @@ import { bubbles } from '../backdrop/bubbles/index.ts';
 import { backdropControl } from '../backdrop/control.ts';
 import { flowers } from '../backdrop/flowers/index.ts';
 import { rain, snow } from '../backdrop/weather/index.ts';
+import { space } from '../backdrop/weather/space.ts';
 import type { MoonGlass } from '../core/app.ts';
 import type { BackdropName, BackdropSet } from '../core/backdropset.ts';
 import { BACKDROP_NAMES, figuresSaid, isBackdropName, isChanged, knobsOf, knobValue, optionsLaid, panelPlaced, readBackdropSet, sceneSaid, withChange, withScene } from '../core/backdropset.ts';
@@ -35,7 +36,7 @@ export interface BackdropControlsProps {
   keep?: string | null;
 }
 
-const MAKERS = { bubbles, flowers, snow, rain };
+const MAKERS = { bubbles, flowers, snow, rain, space };
 const FIGURES_MS = 500;
 const named = (one: string) => one[0]!.toUpperCase() + one.slice(1);
 

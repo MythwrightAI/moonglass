@@ -7,7 +7,7 @@
 //
 // Beside numbers, a token may be words (decision 0057): `text` (a line, or lines, as a front screen's line), `list` (lines
 // of text, as the examples a field types out in turn) and `choice` (one of a few names, as the backdrop: bubbles,
-// flowers or none). They go through the same apply, refusal and last good value as the numbers.
+// flowers, empty space or none). They go through the same apply, refusal and last good value as the numbers.
 
 import { STACKS } from './looks.ts';
 import type { Named } from './registry.ts';

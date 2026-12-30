@@ -9,11 +9,12 @@ import { BackdropControl } from '../src/backdrop/control.ts';
 import type { BackdropScene } from '../src/backdrop/scene.ts';
 
 const scene = (name: string, options: object = {}): BackdropScene => ({ name, options, build: () => assert.fail('nothing is drawn here') });
-const MAKERS = { bubbles: (o: never) => scene('bubbles', o), flowers: (o: never) => scene('flowers', o), snow: (o: never) => scene('snow', o), rain: (o: never) => scene('rain', o) };
+const MAKERS = { bubbles: (o: never) => scene('bubbles', o), flowers: (o: never) => scene('flowers', o), snow: (o: never) => scene('snow', o), rain: (o: never) => scene('rain', o), space: (o: never) => scene('space', o) };
 
 test('each scene offers what it has to turn, and an app’s own scene nothing', () => {
   assert.deepEqual(knobsOf('bubbles').map((one) => one.id), ['density', 'speed', 'hue']);
   for (const one of ['flowers', 'snow', 'rain']) assert.deepEqual(knobsOf(one).map((each) => each.id), ['density', 'speed', 'wind']);
+  assert.deepEqual(knobsOf('space').map((each) => each.id), ['density', 'speed']);
   assert.deepEqual(knobsOf('aurora'), []);
 });
 

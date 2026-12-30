@@ -6,7 +6,20 @@
 // - a splash: the upper half of a thin ring, spreading.
 // A sprite's softness widens its edge; where it is veiled it is greyer. The ground under them is the bubbles' own.
 
-/** a = (x, y, ux, uy), b = (vx, vy, alpha, kind), c = (soft, veil, turn, 0); the ink a uniform. */
+/** A plain ground (empty space's, decision 0233): its own colour, with no light and no darker edge. */
+export const PLAIN_GROUND_WGSL = /* wgsl */ `
+struct U { ground: vec4f, res: vec4f };
+@group(0) @binding(0) var<uniform> u: U;
+@fragment fn fs() -> @location(0) vec4f { return vec4f(u.ground.rgb, 1.0); }
+`;
+
+export const PLAIN_GROUND_GLSL = `#version 300 es
+precision highp float;
+out vec4 colour;
+layout(std140) uniform U { vec4 ground; vec4 res; };
+void main() { colour = vec4(ground.rgb, 1.0); }`;
+
+/** a = (x, y, ux, uy), b = (vx, vy, alpha, kind), c = (soft, veil, turn, tint); the ink a uniform. */
 export const SPRITES_WGSL = /* wgsl */ `
 struct U { res: vec2f, quality: f32, pad: f32, ink: vec4f };
 @group(0) @binding(0) var<uniform> u: U;
@@ -76,7 +89,8 @@ const PI = 3.14159265;
     discard;
   }
   let grey = vec3f(dot(u.ink.rgb, vec3f(0.3, 0.5, 0.2)));
-  let rgb = mix(u.ink.rgb, grey, 0.3 * v.c.y);
+  let hue = select(vec3f(1.0, 0.88, 0.75), vec3f(0.70, 0.80, 1.0), v.c.w < 0.0);
+  let rgb = mix(mix(u.ink.rgb, grey, 0.3 * v.c.y), hue, abs(v.c.w));
   let alpha = clamp(cover * v.b.z, 0.0, 1.0);
   return vec4f(rgb * alpha, alpha);
 }
@@ -139,7 +153,8 @@ void main() {
     cover = (1.0 - smoothstep(0.0, 0.25 + soft, abs(r - 0.85))) * smoothstep(-0.05, 0.2, local.y);
   }
   if (cover <= 0.002) discard;
-  vec3 rgb = mix(ink.rgb, vec3(dot(ink.rgb, vec3(0.3, 0.5, 0.2))), 0.3 * vc.y);
+  vec3 hue = vc.w < 0.0 ? vec3(0.70, 0.80, 1.0) : vec3(1.0, 0.88, 0.75);
+  vec3 rgb = mix(mix(ink.rgb, vec3(dot(ink.rgb, vec3(0.3, 0.5, 0.2))), 0.3 * vc.y), hue, abs(vc.w));
   float alpha = clamp(cover * vb.z, 0.0, 1.0);
   colour = vec4(rgb * alpha, alpha);
 }`;

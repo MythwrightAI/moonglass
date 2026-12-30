@@ -1,6 +1,11 @@
 {
   "since": "8843f56",
   "options": {
+    "src/backdrop/scene#SceneEngine.point": "as before",
+    "src/backdrop/scene#SceneEngine.redrawsCleared": "as before",
+    "src/backdrop/scene#SceneEngine.rush": "as before",
+    "src/backdrop/weather/paint#SpriteAsk.plain": "as before",
+    "src/core/weather#Sprite.tint": "as before",
     "src/preact/code#CodeViewProps.indent": "as before",
     "src/core/code#indented.step": "as before",
     "src/core/graph#GraphNode.beside": "as before",

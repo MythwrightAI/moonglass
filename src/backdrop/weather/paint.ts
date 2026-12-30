@@ -10,6 +10,8 @@ export interface SpriteAsk {
   ink: [number, number, number];
   /** 1 at full, less at reduced: no softness and no crystal's arms below full. */
   quality: number;
+  /** The ground is its own colour alone, with no light over it and no darker edge (empty space's, decision 0233). */
+  plain?: boolean;
 }
 
 export interface SpritePainter {

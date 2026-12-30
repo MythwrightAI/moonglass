@@ -37,7 +37,7 @@ export function rain(options: RainOptions = {}): BackdropScene<RainOptions> {
   return { name: 'rain', options, build: (device, page) => rainEngine(device, options, page.ground), remake: rain };
 }
 
-function painterFor(device: Device, label: string): SpritePainter {
+export function painterFor(device: Device, label: string): SpritePainter {
   if (device.rung === 'webgpu') return webGpuSprites(device, label);
   if (device.rung === 'webgl2') return webGl2Sprites(device);
   return canvas2dSprites(device);
