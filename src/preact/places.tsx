@@ -196,12 +196,16 @@ function useKeptScroll(app: MoonGlass, tab: string, shown: boolean, holder: { cu
       one.scrollLeft = at[1];
     }
   };
+  // A box out of sight, in a panel folded or put away, reads 0 wherever it stands: its place is not read then.
+  const keep = (one: HTMLElement) => {
+    if (one.getClientRects().length) app.places.keep(thing(), `mg.scroll.${one.dataset.kept}`, [one.scrollTop, one.scrollLeft]);
+  };
   // Every scroller's place kept as it is: a scroll made just before leaving (the keyboard taken to a line, which
   // scrolls it into sight) is told by its event only a frame later, after the place has gone.
   const keepAll = () => {
     const into = holder.current;
     if (!into || into.hidden) return;
-    for (const one of [into, ...into.querySelectorAll<HTMLElement>('[data-kept]')]) app.places.keep(thing(), `mg.scroll.${one.dataset.kept}`, [one.scrollTop, one.scrollLeft]);
+    for (const one of [into, ...into.querySelectorAll<HTMLElement>('[data-kept]')]) keep(one);
   };
   useLayoutEffect(() => {
     if (!shown) return;
@@ -219,7 +223,7 @@ function useKeptScroll(app: MoonGlass, tab: string, shown: boolean, holder: { cu
     const scrolled = (event: Event) => {
       const one = event.target;
       if (!(one instanceof HTMLElement) || !one.dataset.kept || into.hidden) return;
-      app.places.keep(thing(), `mg.scroll.${one.dataset.kept}`, [one.scrollTop, one.scrollLeft]);
+      keep(one);
     };
     into.addEventListener('scroll', scrolled, true);
     return () => into.removeEventListener('scroll', scrolled, true);

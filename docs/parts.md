@@ -1511,7 +1511,9 @@ nothing for this. A view dragged to another group is made anew.
 A panel folded, or put away in a narrow window, is **hidden and not taken down** (decision 0220), as a tab that is not
 shown is: its views take no keyboard, a surface is told it is hidden, and shown again it is as it was left. A view is
 built only as it is first shown, and taken down once it is closed. **A view's own effects, timers and frame drawing go
-on while it is hidden.** A view that should be taken down instead says so:
+on while it is hidden.** A view that is hidden is not told so unless it is a surface, so a list of the app's own that
+goes to its newest line has to do it as lines come and as its box gets a height again; it says `data-own-place` on the
+box it scrolls, so that the dock puts no earlier place back in it. A view that should be taken down instead says so:
 
 ```ts
 app.views.add({ id: 'preview', title: 'Preview', putAway: 'down', body });

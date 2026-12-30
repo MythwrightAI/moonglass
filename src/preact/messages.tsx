@@ -606,7 +606,7 @@ export function MessageList(props: MessageListProps) {
 
   return (
     <div ref={root} class={`mg-messages${thread ? ' has-thread' : ''}`}>
-      <div class="mg-messages-list" ref={box} data-look={look} role="list" aria-label={label} onKeyDown={onKeyDown}>
+      <div class="mg-messages-list" ref={box} data-own-place data-look={look} role="list" aria-label={label} onKeyDown={onKeyDown}>
         {shows.shows === 'empty' && !fetching ? (
           <p class="mg-messages-empty">{empty ?? 'No messages yet.'}</p>
         ) : shows.shows !== 'lines' && !fetching ? (

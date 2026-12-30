@@ -148,8 +148,15 @@ export function LogView(props: LogViewProps) {
   const reading = useRef(read);
   reading.current = read;
   // Its box another height: at the foot it stays there, and only then is it read.
+  // Another width wraps the lines anew: measured again, or what was read stands where the old heights put it, as after a
+  // panel slid open (moonglass-414).
+  const wide = useRef(0);
   const resized = () => {
     const el = box.current;
+    if (el?.clientWidth && el.clientWidth !== wide.current) {
+      wide.current = el.clientWidth;
+      remeasured((n) => n + 1);
+    }
     if (el && keepPlace(el, tall, el.scrollHeight, following.current, () => keptAt(current.current.keys, current.current.laid, anchor.current))) read();
   };
   const resizing = useRef(resized);
@@ -336,7 +343,7 @@ export function LogView(props: LogViewProps) {
           {end}
         </div>
       )}
-      <div class="mg-log-lines" ref={box} role="log" aria-label={label} aria-live="off" tabIndex={0} onKeyDown={onLinesKey}>
+      <div class="mg-log-lines" ref={box} data-own-place role="log" aria-label={label} aria-live="off" tabIndex={0} onKeyDown={onLinesKey}>
         {!fetching && shows.shows !== 'lines' && shows.shows !== 'empty' ? (
           <ListStanding label={label} shows={shows} tall={18} again={source.again && (() => source.again!())} />
         ) : lines.length === 0 && !fetching ? (

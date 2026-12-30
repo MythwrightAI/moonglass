@@ -69,7 +69,18 @@ export function Workbench({ app, icon, density = 'comfortable', main, viewport }
   const drawn = narrow.width > 0 ? drawnGroups(app.dock.root, narrow.away).filter((one) => one.away === undefined || one.away === app.shownAway || kept.groups.has(one.key)) : [];
   // A drawer's slot comes and goes in its own time: the groups are placed and drawn again then.
   const [, placeAgain] = useReducer((n: number) => n + 1, 0);
-  const slots = useRef<Slots>({ came: () => placeAgain(0), goes: (slot) => { restFrom(kept, box.current!, slot); placeAgain(0); } }).current;
+  const slots = useRef<Slots>({
+    // Drawn again only for a group that found no slot: one placed already would be drawn twice for nothing.
+    came: (split) => {
+      if ([...kept.groups.values()].some((one) => one.awaits === split)) placeAgain(0);
+    },
+    goes: (slot) => {
+      // A dock that goes takes its panels with it: its box is let go of before what is under it is taken down.
+      if (!box.current) return;
+      restFrom(kept, box.current, slot);
+      placeAgain(0);
+    },
+  }).current;
   return (
     <div ref={box} class="mg-workbench" data-dock-width={narrow.width} data-density={density} data-viewport={under ? 'over' : undefined}>
       <Parking kept={kept} drawn={drawn} box={box}>
@@ -169,7 +180,7 @@ function Away({ app, split, part, icon }: { app: MoonGlass; split: Split; part: 
 
 /** What a drawer's slot says as it comes into the page and before it goes. */
 interface Slots {
-  came: () => void;
+  came: (split: string) => void;
   goes: (slot: HTMLElement) => void;
 }
 
@@ -178,7 +189,7 @@ function AwaySlot({ split, slots, children }: { split: string; slots: Slots; chi
   const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const at = slot.current!;
-    slots.came();
+    slots.came(split);
     return () => slots.goes(at);
   }, []);
   return (
@@ -188,7 +199,7 @@ function AwaySlot({ split, slots, children }: { split: string; slots: Slots; chi
   );
 }
 
-function NodeView({ app, node, icon, under, narrow, slots }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow:Narrowed & { moved?: (root: DockNode, id: string) => void }; slots: Slots }) {
+function NodeView({ app, node, icon, under, narrow, slots }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow: Narrowed & { moved?: (root: DockNode, id: string) => void }; slots: Slots }) {
   // A group's place is left empty, for its own element to be put there.
   if (node.kind === 'group') return null;
   // A part that holds the group under the panels lets it out: its body is laid over the whole dock.

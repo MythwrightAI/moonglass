@@ -7,6 +7,8 @@ import { MoonGlass } from '../src/core/app.ts';
 import { dock, fold, group, move, open, openBeside, resize, split, close } from '../src/core/dock.ts';
 import type { Dock } from '../src/core/dock.ts';
 import type { Message, MessageSource } from '../src/core/messages.ts';
+import type { TableSource } from '../src/core/windowed.ts';
+import { LogView } from '../src/preact/logs.tsx';
 import { MessageList } from '../src/preact/messages.tsx';
 import { Workbench } from '../src/preact/workbench.tsx';
 
@@ -54,6 +56,41 @@ const Talk = () => (
 // What the surface was told and drew: it draws in every frame asked for while it is shown.
 const surf = { mounted: 0, gone: 0, shown: false, drawn: 0 };
 
+// A view the app has taken down, scrolled itself and holding a box of its own that says it is kept.
+const Deep = () => (
+  <div style={{ paddingBottom: '1500px' }}>
+    {/* Its lines never wrap, so that a narrow strip it slides open from moves nothing in it. */}
+    <div data-kept="own" id="own" style={{ height: '100px', overflow: 'auto', whiteSpace: 'nowrap' }}>{rows.map((row) => <p key={row}>{row}</p>)}</div>
+  </div>
+);
+
+// The kit's three lists that keep their own place, each fed by lines that can be pushed to it while it is hidden.
+function feed<T>(of: (n: number) => T) {
+  let lines = Array.from({ length: 200 }, (_, at) => of(at + 1));
+  const heard = new Set<() => void>();
+  return {
+    lines: () => lines,
+    listen: (one: () => void) => (heard.add(one), () => void heard.delete(one)),
+    push: (count: number) => {
+      lines = [...lines, ...Array.from({ length: count }, (_, at) => of(lines.length + at + 1))];
+      for (const one of heard) one();
+    },
+  };
+}
+const messages = feed<Message>((n) => ({ id: `k${n}`, author: 'ana', name: 'ana', at: Date.now() - 3_600_000 + n * 1000, text: `message ${n}` }));
+const logged = feed((n) => ({ n, text: `line ${n}` }));
+const tailed = feed((n) => ({ what: `entry ${n}` }));
+const full = (list: preact.ComponentChildren) => () => <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>{list}</div>;
+const Messages = full(<MessageList source={{ messages: messages.lines, listen: messages.listen, stands: () => 'here' }} label="Messages" />);
+const Logged = full(<LogView source={{ lines: logged.lines, listen: logged.listen, stands: () => 'here' }} label="Log" />);
+const table: TableSource = {
+  fields: [{ id: 'what', name: 'What' }],
+  count: () => tailed.lines().length,
+  read: (from, to) => tailed.lines().slice(from, to),
+  listen: tailed.listen,
+  stands: () => 'here',
+};
+
 const layout = (third = 'other', first = 'box', folded = false): Dock => {
   const made = dock(split('s-a', 'row', { secondPx: 300 }, split('s-b', 'row', { firstPx: 320 }, group('one', [first]), group('two', ['mid'])), group('three', [third])));
   return folded ? fold(made, 'one', true) : made;
@@ -66,6 +103,9 @@ function mount(main?: string, third?: string, first?: string, folded?: boolean) 
   for (const id of ['mid', 'other', 'extra']) app.views.add({ id, title: id, body: { kind: 'custom', component: plain(id) } });
   for (const [id, component] of [['refs', Refs], ['long', Long], ['throws', Throws], ['talk', Talk]] as const) app.views.add({ id, title: id, body: { kind: 'custom', component } });
   app.views.add({ id: 'drops', title: 'drops', putAway: 'down', body: { kind: 'custom', component: plain('drops') } });
+  app.views.add({ id: 'deep', title: 'deep', putAway: 'down', body: { kind: 'custom', component: Deep } });
+  for (const [id, component] of [['messages', Messages], ['logged', Logged]] as const) app.views.add({ id, title: id, body: { kind: 'custom', component } });
+  app.views.add({ id: 'tailed', title: 'tailed', body: { kind: 'table', source: table, follow: true } });
   app.views.add({
     id: 'surf',
     title: 'surf',
@@ -113,6 +153,8 @@ Object.assign(window, {
   seen,
   read,
   surf,
+  push: { messages: messages.push, logged: logged.push, tailed: tailed.push },
+  off: (one: ReturnType<typeof mount>) => render(null, one.root),
   start: (main?: string, third?: string, first?: string, folded?: boolean) => (made = mount(main, third, first, folded)),
   second: () => mount(),
   stop: (one: ReturnType<typeof mount>) => {

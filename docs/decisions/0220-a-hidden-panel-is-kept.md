@@ -54,7 +54,11 @@ app can still have a panel of its own taken down.
 - Hidden panels hold memory. Ten test panels, each with a textarea, 400 lines and a page in a frame, folded: 10.7 MB of
   JS heap and 12,441 nodes against 2.6 MB and 211 taken down; no frame asked for and no task at rest either way. The demo
   at 390 px, its seven views opened once and put away: 11.3 MB and 1,739 nodes against 10.9 MB and 1,655.
-- Showing a panel again in the demo at 390 px took 38 ms against 14 ms (two frames waited, median of three).
+- Showing a panel again in the demo at 390 px takes 14 ms against 15 ms taken down (two frames waited, median of three).
+- A list that keeps its own place says so on the box it scrolls (`data-own-place`), and no place is put back in it: the
+  kit's messages and log, and a table while it follows its end. The log measures its lines again as its width changes.
+- What is put back once the slide is over is left out where somebody has turned the wheel, pressed, touched or typed in
+  the panel since.
 
 ## Where it lives
 

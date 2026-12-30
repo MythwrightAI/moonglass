@@ -7,11 +7,11 @@
 // tree is drawn, and before anything is drawn into the element (`Placing`), it is put where it belongs. `moveBefore` keeps the keyboard, a frame's page and what runs; the
 // marked words and the scroll of a box of one's own it does not keep, and where a browser has none of it, neither the
 // keyboard nor any scroll: all are put back by hand. The browser's undo is not kept by any move.
-
 //
 // A group folded, or put away for want of room, is hidden and not taken down (decision 0220): folded, its body stays in
 // it beside the strip; put away, its element stands in the dock's place of rest (`.mg-resting`, hidden and inert) until
-// the drawer that shows it over the middle has a slot for it. A scroll that being hidden loses is noted and put back.
+// the drawer that shows it over the middle has a slot for it. A scroll that being hidden loses is noted and put back,
+// unless somebody has moved it since, or the list it is in keeps its own place (`data-own-place` on its box).
 
 import { Component } from 'preact';
 import type { ComponentChildren } from 'preact';
@@ -28,6 +28,10 @@ export interface KeptGroup {
   drawn?: { seen: boolean; which: string; views: ComponentChildren };
   /** The scrolls it had as it was last about to be hidden or moved, put back once it is in sight. */
   scrolls?: Scrolled;
+  /** Those being put back while it slides open, until somebody moves something in it. */
+  late?: { scrolls: Scrolled; end: () => void };
+  /** The split whose drawer had no slot for it yet as it was placed. */
+  awaits?: string;
 }
 
 /** A dock's elements, by group, and what is to be put back once they stand again. */
@@ -57,8 +61,40 @@ export const rests = (element: Element) => element.parentElement?.classList.cont
 const bodyInSight = (element: HTMLElement) => Boolean(element.querySelector(':scope > .mg-body')?.getClientRects().length);
 
 const noteScrolls = (one: KeptGroup) => {
-  if (bodyInSight(one.element)) one.scrolls = scrollsIn([one.element]);
+  // Hidden again before they were all put back: what stands now was read halfway.
+  if (one.late) one.scrolls = one.late.scrolls;
+  // A list that keeps its own place is left to itself.
+  else if (bodyInSight(one.element)) one.scrolls = scrollsIn([one.element]).filter(([at]) => !at.hasAttribute('data-own-place'));
 };
+
+/** What a person does in a panel: from then on the places in it are theirs. */
+const HANDS = ['wheel', 'pointerdown', 'touchstart', 'keydown', 'beforeinput'];
+
+/**
+ * Puts the places back in a panel shown again: at once, then what is drawn a frame later (a windowed list's rows), and
+ * again once it has slid open (decision 0044), since at the strip's width the text is laid out otherwise. What is put
+ * back late is only what nobody has moved since.
+ */
+function scrollBackUntilTouched(one: KeptGroup, scrolls: Scrolled): void {
+  one.late?.end();
+  const end = () => {
+    for (const type of HANDS) one.element.removeEventListener(type, end, true);
+    if (one.late === late) one.late = undefined;
+  };
+  const late = { scrolls, end };
+  one.late = late;
+  for (const type of HANDS) one.element.addEventListener(type, end, { capture: true, passive: true });
+  const again = () => {
+    if (one.late === late && bodyInSight(one.element)) scrollBack(scrolls);
+  };
+  scrollBack(scrolls);
+  const frame = new Promise<void>((done) => requestAnimationFrame(() => done(again())));
+  const sliding = one.element.closest('.mg-part')?.getAnimations() ?? [];
+  void Promise.allSettled([frame, ...sliding.map((each) => each.finished)]).then(() => {
+    again();
+    end();
+  });
+}
 
 /** The keyboard does not stay in what has been hidden. */
 function letGo(element: HTMLElement): void {
@@ -200,6 +236,7 @@ export function Placing({ kept, drawn, box }: Places) {
       const one = kept.groups.get(each.key)!;
       // A part put away stands in its drawer's slot while there is one, else at rest.
       const slot = each.away === undefined ? dock : slotIn(dock, each.away);
+      one.awaits = slot ? undefined : each.away;
       const into = slot ? placeAt(slot, each.way) : restIn(dock);
       if (one.element.parentNode !== into) put(into, one.element);
       one.way = wayOf(each);
@@ -221,13 +258,7 @@ export function Placing({ kept, drawn, box }: Places) {
       const scrolls = one.scrolls;
       if (!scrolls || !bodyInSight(one.element)) continue;
       one.scrolls = undefined;
-      scrollBack(scrolls);
-      // What is drawn a frame later (a windowed list's rows) is scrolled to as well.
-      requestAnimationFrame(() => scrollBack(scrolls));
-      // A panel unfolding slides open (decision 0044): at the strip's width the text is laid out otherwise, so the
-      // places are put back once it has its own.
-      const sliding = one.element.closest('.mg-part')?.getAnimations() ?? [];
-      if (sliding.length) void Promise.allSettled(sliding.map((each) => each.finished)).then(() => scrollBack(scrolls));
+      scrollBackUntilTouched(one, scrolls);
     }
   });
   return null;

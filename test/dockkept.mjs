@@ -403,6 +403,232 @@ async function hidden() {
   }
 }
 
+/** A page with a dock at `width`, its view `view` as a tab of the first group and shown, over the middle where narrow. */
+async function showing(view, { width = 1280, motion = 'eased', caught } = {}) {
+  const page = await open({ motion, ...(caught ? { caught } : {}) });
+  if (view !== 'box') await call(page, 'tab', view);
+  await still(page);
+  if (width !== 1280) {
+    await page.setViewportSize(NARROW);
+    await page.waitForSelector('.case [data-away]');
+  }
+  await app(page, 'openView', view);
+  await still(page);
+  return page;
+}
+
+/** A dock taken off the page while a panel is shown over the middle, or on its way out. */
+async function takenOff() {
+  for (const [when, two] of [['open', false], ['on its way out', false], ['open', true], ['on its way out', true]]) {
+    const thrown = [];
+    const page = await showing('surf', { width: 390, caught: thrown });
+    if (two) {
+      await page.evaluate(() => ((window.other = window.second()), void (window.other.root.style.top = '50%')));
+      await still(page);
+    }
+    const failed = await page.evaluate(async (leaving) => {
+      const one = window.made();
+      if (leaving) {
+        one.app.showAway(null);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }
+      try {
+        window.off(one);
+        return '';
+      } catch (error) {
+        return error.message;
+      }
+    }, when !== 'open');
+    await page.waitForTimeout(700);
+    const found = await page.evaluate(() => {
+      const root = window.made().root;
+      return { left: root.childElementCount, groups: root.querySelectorAll('.mg-group').length, disposed: window.surf.gone, mounted: window.surf.mounted };
+    });
+    let other = true;
+    if (two) {
+      await page.evaluate(() => window.other.app.openView('box'));
+      await still(page);
+      other = await present(page, '.mg-part-over #text');
+    }
+    said(!failed && !thrown.length && found.left === 0 && found.groups === 0 && found.disposed === 1 && found.mounted === 1 && other, `a dock taken off the page with a panel over the middle ${when}${two ? ', a second dock beside it going on' : ''}: no error, nothing left, its surface disposed once (${JSON.stringify(found)}${failed ? `; ${failed}` : ''}${thrown.length ? `; ${thrown[0]}` : ''})`);
+    await page.close();
+  }
+}
+
+/** A view the app has taken down keeps its place, by each way of hiding it. */
+async function downKeeps() {
+  const places = (page) => page.evaluate(() => [document.querySelector('.case [data-view="deep"]'), document.querySelector('.case #own')].map((one) => (one ? Math.round(one.scrollTop) : 'gone')).join(' '));
+  for (const name of ['folded and unfolded', 'put away by its mark', 'put away by opening in the middle', 'the window narrowed and widened']) {
+    const way = AWAY[name];
+    const narrow = way.from === 390;
+    const page = await showing('deep', { width: way.from });
+    const hide = narrow && name === 'put away by its mark' ? () => page.locator('.case [data-away] .mg-fold-tab[aria-label="deep"]').click() : () => (name.includes('opening') ? app(page, 'openView', 'mid') : way.hide(page));
+    const show = narrow ? () => app(page, 'openView', 'deep') : () => (name.includes('narrowed') ? way.show(page) : app(page, 'foldGroup', 'one', false));
+    await page.evaluate(() => [document.querySelector('.case [data-view="deep"]'), document.querySelector('.case #own')].forEach((one) => (one.scrollTop = 300)));
+    await still(page);
+    const before = await places(page);
+    await hide();
+    await still(page);
+    const down = await page.evaluate(() => !document.querySelector('.case #own')?.getClientRects().length);
+    await show();
+    await still(page);
+    const after = await places(page);
+    said(down && before === '300 300' && after === before, `a view taken down, ${name}: it stands where it was, itself and its kept box (${before} → ${after})`);
+    await page.close();
+  }
+}
+
+/** Reads `of` after each frame is painted, for `ms`. */
+const everyFrame = (page, ms, of) =>
+  page.evaluate(
+    ([ms, of]) =>
+      new Promise((done) => {
+        const read = new Function(`return (${of})()`);
+        const found = [];
+        const until = performance.now() + ms;
+        const frame = () =>
+          requestAnimationFrame(() =>
+            setTimeout(() => {
+              found.push(read());
+              if (performance.now() < until) frame();
+              else done(found);
+            }),
+          );
+        frame();
+      }),
+    [ms, String(of)],
+  );
+
+const PUT = {
+  folded: { width: 1280, hide: (page) => app(page, 'foldGroup', 'one', true), show: (page) => app(page, 'foldGroup', 'one', false) },
+  'put away': { width: 390, hide: (page) => app(page, 'showAway', null), show: (page, view) => app(page, 'openView', view) },
+};
+
+/** What somebody does while the panel is still sliding stays: nothing put back late takes the place from them. */
+async function nobodyMoved() {
+  const acts = {
+    'the wheel turned': {
+      id: 'list',
+      was: 500,
+      act: async (page) => {
+        const at = await page.evaluate(() => {
+          const box = document.querySelector('.case #list').getBoundingClientRect();
+          return { x: Math.min(box.x + box.width / 2, innerWidth - 2), y: box.y + 20 };
+        });
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.wheel(0, 200);
+      },
+    },
+    'letters written at the end': {
+      id: 'text',
+      was: 300,
+      act: async (page) => {
+        await page.evaluate(() => {
+          const text = document.querySelector('.case #text');
+          text.focus({ preventScroll: true });
+          text.setSelectionRange(text.value.length, text.value.length);
+        });
+        await page.keyboard.type('yz');
+      },
+    },
+  };
+  for (const [how, way] of Object.entries(PUT)) {
+    for (const motion of ['eased', 'calm']) {
+      for (const [what, { id, was, act }] of Object.entries(acts)) {
+        const page = await showing('box', { width: way.width, motion });
+        await ready(page, 'text');
+        await page.evaluate(() => (window.kept.text.scrollTop = 300));
+        await settle(page);
+        await way.hide(page);
+        await still(page);
+        await way.show(page, 'box');
+        await page.waitForTimeout(100);
+        await act(page);
+        const then = await everyFrame(page, 700, `() => Math.round(document.querySelector('.case #${id}').scrollTop)`);
+        const left = then.findIndex((one) => Math.abs(one - was) > 3);
+        const back = left < 0 || then.slice(left).some((one) => Math.abs(one - was) <= 3);
+        said(!back && Math.abs(then.at(-1) - was) > 10,`${how}, ${motion === 'calm' ? 'motion off' : 'sliding'}, ${what} 100 ms after: it stays (put back ${was}; after ${[...new Set(then)].join(' ')})`);
+        await page.close();
+      }
+    }
+  }
+}
+
+/** A panel hidden again before its slide is over keeps the places it was left with, not those read halfway. */
+async function hiddenHalfway() {
+  const page = await showing('box');
+  await ready(page, 'text');
+  const places = () => page.evaluate(() => [window.kept.text.scrollTop, document.querySelector('.case #list').scrollTop].map(Math.round).join(' '));
+  await page.evaluate(() => ((window.kept.text.scrollTop = 300), (document.querySelector('.case #list').scrollTop = 500)));
+  await settle(page);
+  const before = await places();
+  await app(page, 'foldGroup', 'one', true);
+  await still(page);
+  await app(page, 'foldGroup', 'one', false);
+  await page.waitForTimeout(60);
+  await app(page, 'foldGroup', 'one', true);
+  await still(page);
+  await app(page, 'foldGroup', 'one', false);
+  await still(page);
+  const after = await places();
+  said(after === before, `folded again while still sliding open, then unfolded: the places are the ones it was left with (${before} → ${after})`);
+  await page.close();
+}
+
+const LISTS = {
+  messages: ['.mg-messages-list', '.mg-messages-line[data-key]'],
+  logged: ['.mg-log-lines', '.mg-log-line[data-key]'],
+  tailed: ['.mg-table', '.mg-table-rows > *'],
+};
+
+/** The kit's lists that keep their own place are left to it: at their end, or at what was read. */
+async function ownPlaces() {
+  for (const [view, [box, line]] of Object.entries(LISTS)) {
+    const reading = `() => {
+      const box = document.querySelector('.case [data-view="${view}"] ${box}');
+      const top = box.getBoundingClientRect().top;
+      const first = [...box.querySelectorAll('${line}')].map((one) => [one.textContent, Math.round(one.getBoundingClientRect().top - top)]).filter((one) => one[1] >= 40).sort((a, b) => a[1] - b[1])[0];
+      return {
+        seen: box.clientHeight > 0,
+        sliding: box.closest('.mg-part')?.getAnimations().length > 0,
+        end: Math.round(box.scrollHeight - box.clientHeight - box.scrollTop),
+        first: first ? first.join(' @ ') : '',
+      };
+    }`;
+    const now = (page) => page.evaluate((of) => new Function(`return (${of})()`)(), reading);
+    for (const [how, way] of Object.entries(PUT)) {
+      for (const motion of ['eased', 'calm']) {
+        for (const up of [false, true]) {
+          for (const come of [5, 0]) {
+            const page = await showing(view, { width: way.width, motion });
+            if (up) {
+              await page.evaluate(([view, box]) => (document.querySelector(`.case [data-view="${view}"] ${box}`).scrollTop -= 400), [view, box]);
+              await still(page);
+            }
+            const before = await now(page);
+            await way.hide(page);
+            await still(page);
+            await page.evaluate(([view, come]) => window.push[view](come), [view, come]);
+            await still(page);
+            const frames = everyFrame(page, 900, reading);
+            await way.show(page, view);
+            const all = (await frames).filter((one) => one.seen);
+            const rest = all.slice(all.findIndex((one) => !one.sliding));
+            const holds = (one) => (up ? one.first === before.first : one.end <= 1);
+            const wrong = rest.filter((one) => !holds(one));
+            await page.evaluate((view) => window.push[view](1), view);
+            await still(page);
+            const next = await now(page);
+            const name = `${view}, ${how}, ${motion === 'calm' ? 'motion off' : 'sliding'}, ${up ? 'read 400 px up' : 'at its end'}, ${come} lines come`;
+            said(rest.length > 3 && !wrong.length && holds(next), `${name}: ${up ? 'what was read stands where it stood' : 'it stands at its end and follows'} (${up ? `${before.first} → ${[...new Set(wrong.map((one) => one.first))].join(' | ') || 'kept'}, then ${next.first}` : `from the end ${[...new Set(rest.map((one) => one.end))].join(' ')}, then ${next.end}`}; ${wrong.length} of ${rest.length} frames wrong)`);
+            await page.close();
+          }
+        }
+      }
+    }
+  }
+}
+
 /** What the page's renderer holds: its JS heap and elements after a collection, and its process's memory. */
 async function memory(page) {
   const cdp = await page.context().newCDPSession(page);
@@ -691,6 +917,11 @@ try {
 
   // What is folded or put away is hidden, not taken down (moonglass-414).
   await hidden();
+  await takenOff();
+  await downKeeps();
+  await nobodyMoved();
+  await hiddenHalfway();
+  await ownPlaces();
 
   // The dock's elements in each other, as the dock says, in the pages that ship.
   const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'];

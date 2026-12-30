@@ -912,6 +912,7 @@ never a deletion.
 - **Playback keeps its keys and timeline** in narrow panels (moonglass-345). Run `node test/transportfit.mjs` for the folding order, speed picker, drag and TopBar.
 - **The middle of the dock keeps a least** (0186), `dock-middle`: in a narrow window the panels beside it give way and are put away to a
   strip (`src/core/narrow.ts`), never by changing the layout kept.
+- **A panel folded or put away is hidden and kept** (0220), a view built as it is first shown; `putAway: 'down'` is for one that is not.
 - **A guided tour is data** (0165): `readTour`'s steps, each lighting its target or its `light` (moonglass-144), waiting for Next unless Autoplay is ticked (0178), played by `TourPlayer` over a page, in a frame of no origin
   through `framedTourPage` and the page's `bridgeTour` (a template's in `TEMPLATE_TOUR_WORD`), or over its own page.
 - **An editor template is data plus parts** (0017): its panels, dock and options as data (`info.ts`, pure, tested

@@ -704,7 +704,7 @@ export function TableView(props: TableViewProps) {
       data-cards={asCards ? '' : undefined}
       data-pinned={laid.pinned ? '' : undefined}
       data-adds={laid.add ? '' : undefined}
-      ref={box}
+      ref={box} data-own-place={follow && following.current ? '' : undefined /* at its end, a dock puts no place back */}
       tabIndex={0}
       role="grid"
       aria-label={label}
