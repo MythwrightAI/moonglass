@@ -166,7 +166,12 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const told = useRef({ onChoose, onOpen, nodes });
   told.current = { onChoose, onOpen, nodes };
   // A person's press or arrow: no glide the app asked for goes on, nor waits for its thing.
-  const theirs = () => (state.current.seek = state.current.travel = null);
+  const theirs = () => {
+    const now = state.current;
+    // In a stage too small for a fit to be kept, the view stays where the app's choice has led it.
+    if (now.seek !== null && now.unkept !== null && now.shown.has(now.seek)) [now.fitted, now.unkept] = [true, null];
+    now.seek = now.travel = null;
+  };
   const choose = (id: string | null) => {
     theirs();
     const sent = handed.current;
@@ -623,8 +628,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const nudged = (dx: number, dy: number, at: ReadonlyMap<string, Point>, about: Point): boolean => {
     const now = state.current;
     theirs();
-    // By where things are seen, which a zoom across alone changes.
-    const places = asSeen(at, now.view);
+    // By where things are seen, which a zoom across alone changes; three dimensions hand them over as seen.
+    const places = dims === 3 ? at : asSeen(at, now.view);
     const middle = places === at ? about : { x: about.x * now.view.scale, y: about.y * now.view.down! };
     if (!now.chosen || !places.has(now.chosen)) {
       let best: string | null = null;

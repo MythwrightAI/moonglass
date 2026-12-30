@@ -446,6 +446,30 @@ try {
     await zoomed.page.close();
   }
 
+  // Things nearly level: the view is kept as they are fitted, and one that comes later does not move it.
+  {
+    const level = await opening({ things: [[node('a', 0, 0), node('b', 270, 5)], []] });
+    const was = await level.raw();
+    await level.page.evaluate(() => window.change((nodes, links) => [[...nodes, { id: 'c', label: 'c', at: { x: 5000, y: 0 } }], links]));
+    await level.frames();
+    said((await level.raw()) === was, `things that stand nearly level are fitted once, and one added later does not move the view (${was} → ${await level.raw()})`);
+    await level.page.close();
+  }
+
+  // In a stage too small for the boxes, a press leaves the view where the app's choice has led it.
+  {
+    const led = await opening({ initial: { tools: false }, width: 200, height: 200 });
+    const whole = await led.raw();
+    await led.page.evaluate(() => window.draw({ chosen: 'oak-beam' }));
+    await led.frames();
+    const there = await led.raw();
+    await led.press({ x: 6, y: 6 });
+    await led.page.evaluate(() => window.draw({ chosen: null }));
+    await led.frames();
+    said(there !== whole && (await led.raw()) === there, `in a small stage a press leaves the view where the app's choice led it (${whole}; ${there} → ${await led.raw()})`);
+    await led.page.close();
+  }
+
   // A very wide graph, seen whole again after zooming in.
   {
     const wide = await opening({ things: [[node('here', 0, 0), node('far', 100000, 0)], []] });

@@ -276,6 +276,14 @@ test('where the boxes do not fit however far out, the middles of the things are 
   assert.equal(fitView(three(), 100, 400, { ...whole, min: 0.5 })!.scale, 0.5, 'limits hold');
 });
 
+test('things that stand nearly level in a stage with room for their boxes are no stage too small', () => {
+  const lanes = [room(0, 0, 216, 70), room(300, 20, 216, 70), room(900, 0, 216, 70)];
+  assert.equal(fitView([room(0, 0, 216, 70), room(270, 5, 216, 70)], 1440, 800, whole)!.cramped, undefined);
+  assert.equal(fitView(lanes, 1440, 800, { ...whole, max: 1 })!.cramped, undefined);
+  assert.equal(fitView(lanes, 1440, 800, { ...whole, across: true })!.cramped, undefined);
+  assert.equal(fitView(lanes, 1440, 64, whole)!.cramped, true, 'a stage lower than a box still is');
+});
+
 test('across alone, a stage too small for the boxes keeps the graph in it both ways', () => {
   const narrow = fitView(three(), 100, 400, { ...whole, across: true })!;
   assert.ok(Math.abs(narrow.scale - 84 / 540) < 1e-9 && narrow.down === 1, `${narrow.scale} ${narrow.down}`);

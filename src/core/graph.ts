@@ -255,8 +255,9 @@ export function fitView(things: readonly Room[], width: number, height: number, 
       from = Math.min(from, one[key] * scale - one[size] / 2);
       to = Math.max(to, one[key] * scale + one[size] / 2);
     }
-    // Marks that fit with their middles a few pixels apart are no graph to look at.
-    if (to - from <= room + 1e-6 && scale * range >= Math.min(2 * MARGIN, room - MARGIN)) return { scale, cramped: false };
+    // Marks squeezed until their middles are a few pixels apart are no graph to look at. Things that stand nearly level
+    // are as far apart as they get: nothing is squeezed there.
+    if (to - from <= room + 1e-6 && (scale >= most || scale * range >= Math.min(2 * MARGIN, room - MARGIN))) return { scale, cramped: false };
     return { scale: room > MARGIN ? Math.min(most, (room - MARGIN) / range) : 1, cramped: true };
   };
   const middle = (key: 'x' | 'y', size: 'width' | 'height', scale: number) => {
