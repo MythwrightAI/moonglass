@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Box } from '../src/core/graphboxes.ts';
-import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine, pictured, pictureSizeOf, stillsKept } from '../src/core/graphboxes.ts';
+import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine, pictured, pictureSizeOf, stillsKept, titleLinesOf } from '../src/core/graphboxes.ts';
 
 /** Six pixels a letter, whichever line. */
 const measure = (text: string) => text.length * 6;
@@ -122,4 +122,66 @@ test('how far a point is from a line is measured to the line between its ends, n
   assert.equal(nearLine({ x: 5, y: 3 }, { x: 0, y: 0 }, { x: 10, y: 0 }), 3);
   assert.equal(nearLine({ x: 14, y: 3 }, { x: 0, y: 0 }, { x: 10, y: 0 }), 5);
   assert.equal(nearLine({ x: 3, y: 4 }, { x: 0, y: 0 }, { x: 0, y: 0 }), 5);
+});
+
+/** A box whose title may take this many lines, at six pixels a letter: without a picture its room is 166 px, 27 letters. */
+const broken = (title: string, lines: number, second?: string) => boxSize(title, second, measure, false, lines);
+
+test('one title line gives the numbers there were before there was a choice', () => {
+  for (const title of ['', '   ', 'Pump', 'Two  spaces', 'A break\nin it', 'A very long name that could never fit in two hundred pixels of a box']) {
+    for (const second of [undefined, 'Keeps the pressure up']) {
+      for (const picture of [false, true]) assert.deepEqual(boxSize(title, second, measure, picture, 1), boxSize(title, second, measure, picture), title);
+    }
+  }
+});
+
+test('a title is broken at spaces into as many lines as it may have, each line more making the box 17 px taller', () => {
+  const title = 'The mill pond is filled twice a day by the tide';
+  const two = broken(title, 2);
+  assert.deepEqual(two.lines, ['The mill pond is filled', 'twice a day by the tide']);
+  assert.deepEqual([two.width, two.height, two.title], [10 + 8 + 6 + 23 * 6 + 10, 47, title]);
+  const three = broken(`${title} and drained by the wheel`, 3);
+  assert.equal(three.lines?.length, 3);
+  assert.equal(three.height, 64);
+  assert.equal(broken(title, 3, 'Under').height, 46 + 17);
+  assert.equal(boxSize(title, 'Under', measure, { width: 80, height: 48 }, 2).height, 48 + 46 + 17);
+});
+
+test('a title that fits one line stays as it was, with no lines of its own', () => {
+  assert.deepEqual(broken('Pump', 3), boxSize('Pump', undefined, measure));
+  assert.equal('lines' in broken('Pump', 3, 'Under'), false);
+});
+
+test('what does not fit the last line is cut at its end with three dots', () => {
+  const long = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen';
+  const two = broken(long, 2);
+  assert.equal(two.lines?.length, 2);
+  assert.match(two.lines![1]!, /…$/);
+  assert.ok(two.lines!.every((line) => measure(line) <= 166), two.lines!.join(' | '));
+  assert.ok(long.startsWith(two.title.slice(0, -1)));
+});
+
+test('a word wider than the room is cut, and is a line of its own only where it has to be', () => {
+  const word = 'x'.repeat(40);
+  assert.equal(broken(word, 3).title, boxSize(word, undefined, measure).title);
+  assert.equal(broken(word, 3).lines, undefined);
+  assert.deepEqual(broken(`Ab ${word} cd`, 3).lines, ['Ab', cutToFit(word, 166, measure), 'cd']);
+  assert.deepEqual(broken(`Ab ${word} cd`, 2).lines, ['Ab', cutToFit(`${word} cd`, 166, measure)]);
+});
+
+test('only spaces are no words, and a line break in a title counts as a space', () => {
+  assert.equal(broken('     ', 3).title, '');
+  assert.equal(broken('     ', 3).lines, undefined);
+  assert.deepEqual(broken('Pump\nhouse', 3), broken('Pump house', 3));
+  assert.deepEqual(broken('  The mill pond is filled\r\ntwice a day by the tide  ', 2).lines, ['The mill pond is filled', 'twice a day by the tide']);
+});
+
+test('a wider picture gives the title’s lines its room, and a narrower one leaves them theirs', () => {
+  const title = 'The mill pond is filled twice a day by the tide';
+  assert.equal(boxSize(title, undefined, measure, { width: 320, height: 240 }, 3).lines, undefined);
+  assert.deepEqual(boxSize(title, undefined, measure, { width: 80, height: 48 }, 3).lines, broken(title, 3).lines);
+});
+
+test('the app’s number of title lines is 1, 2 or 3, and 1 where not said', () => {
+  assert.deepEqual([undefined, 0, 1, 2, 3, 9, NaN].map((one) => titleLinesOf(one)), [1, 1, 1, 2, 3, 3, 1]);
 });

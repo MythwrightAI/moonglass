@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { GraphLink, GraphNode } from '../src/core/graph.ts';
-import { arranged, asSeen, dotRadius, fitView, givenPlaces, inSight, inkOf, INK_UNSAID, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
+import type { GraphLink, GraphNode, NextThing } from '../src/core/graph.ts';
+import { arranged, arrowToward, asSeen, dotRadius, fitView, givenPlaces, inSight, inkOf, INK_UNSAID, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
 import type { LayoutKit, LayoutTold } from '../src/core/graphkit.ts';
 import { graphLayoutKit, graphWorkerMain } from '../src/core/graphkit.ts';
 
@@ -304,6 +304,21 @@ test('a mark is in sight where the whole of it is in the room', () => {
   assert.equal(inSight({ x: 50, y: 20 }, box, stage), true);
   assert.equal(inSight({ x: 49, y: 300 }, box, stage), false);
   assert.equal(inSight({ x: 400, y: 581 }, box, stage), false);
+});
+
+test('an arrow goes where the app says, nowhere where it says none, and along the links where it leaves it to them', () => {
+  const places = new Map([['a', { x: 0, y: 0 }], ['b', { x: 100, y: 0 }], ['c', { x: -500, y: 900 }]]);
+  const neighbours = neighboursOf([{ from: 'a', to: 'b' }]);
+  const toward = (next?: NextThing, shown = new Set(['a', 'b', 'c'])) => arrowToward('a', 'ArrowRight', places, neighbours, shown, next);
+  const asked: string[] = [];
+  assert.deepEqual(toward((from, key) => (asked.push(`${from} ${key}`), 'c')), { to: 'c', named: true });
+  assert.deepEqual(asked, ['a ArrowRight']);
+  assert.deepEqual(toward(() => null), { to: null, named: true });
+  assert.deepEqual(toward(() => undefined), { to: 'b', named: false });
+  assert.deepEqual(toward(), { to: 'b', named: false });
+  assert.deepEqual(toward(() => 'gone'), { to: null, named: true }, 'one not there: nothing, and not the links');
+  assert.deepEqual(toward(() => 'c', new Set(['a', 'b'])), { to: null, named: true }, 'one filtered away');
+  assert.deepEqual(toward(undefined, new Set(['a'])), { to: null, named: false });
 });
 
 test('words are searched for in the second line too', () => {

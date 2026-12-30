@@ -321,6 +321,25 @@ const source: GraphSource = {
 - A stage too small for the marks fits their middles, and the graph is fitted again as the stage grows. Among boxes the
   fit leaves the line at the foot free. With `zoom="across"` the arrows go by where things are seen.
 - `onPressLink`: a press on a line, or Shift and an arrow toward the thing at its other end from the chosen one.
+- `titleLines={2}` or `{3}` (decision 0228; 1 where not given), for the whole graph: a title is broken at spaces into at
+  most that many lines, a line break in it counting as a space; what does not fit is cut at the end of the last, and a
+  word wider than the box where it stands. Each line more makes that box 17 px taller; `second` stays one line under
+  the title. It may be changed while the graph is shown. Dots' titles stay on one line. An app that calls `boxSize`
+  itself hands it the number, and reads the lines from `lines` where there is more than one.
+- `next={(from, key) => …}` (decision 0228) gives the arrows the app's own order. It is asked at each plain arrow with a
+  thing chosen, `key` being `'ArrowLeft'`, `'ArrowRight'`, `'ArrowUp'` or `'ArrowDown'`: an id chooses that thing, and
+  the view goes there where it is not whole in sight; `null` does nothing; `undefined` goes along the links. An id that
+  is not there or is filtered away does nothing. Shift and an arrow stays along the links; in three dimensions the
+  choice is made and the view stays. In a graph handed over in part the next thing may not be there yet: then go there
+  yourself and answer null.
+
+  ```tsx
+  next={(from, key) => {
+    const to = world.after(from, key);             // your own order; null at its end
+    if (!to || handed.has(to.id)) return to?.id ?? null;
+    setChosen(to.id); seen.current!.show(to.box); return null;  // `show` of `onView`; it is handed over as it comes
+  }}
+  ```
 - `rest="lit"` (decision 0227; `"quiet"` where not given), with every mark and in three dimensions: while one thing is
   chosen or pointed at, nothing else goes faint. The chosen thing keeps its edge or ring and its lines their stronger
   ink. It may be changed at any time, also while a thing is chosen.

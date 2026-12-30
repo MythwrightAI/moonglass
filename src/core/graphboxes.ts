@@ -3,12 +3,15 @@
 // is worked out thing by thing (`boxSize`); every rule here goes by that size, never by one height for all.
 
 import type { GraphPicture, Point } from './graph.ts';
+import { wrapped } from './sketchpaint.ts';
 
 export interface BoxSize {
   width: number;
   height: number;
   /** The title and the second line as they fit, cut with three dots where longer. */
   title: string;
+  /** The title's lines, only where it takes more than one (decision 0228). */
+  lines?: string[];
   second?: string;
   /** The room its thing's picture has over the words, where it holds one. */
   picture?: PictureSize;
@@ -35,9 +38,14 @@ export interface Box extends Point {
 /**
  * A box's measures: at most this wide (wider only for a wider picture); `pad` at each side, the kind's mark and the gap
  * after it before the words; a picture's room over them where the app says no other, 5 to 3 as the field its shapes
- * stand in.
+ * stand in; `line` for each title line past the first.
  */
-export const BOX = { most: 200, pad: 10, mark: 8, gap: 6, one: 30, two: 46, picture: { width: 160, height: 96 } } as const;
+export const BOX = { most: 200, pad: 10, mark: 8, gap: 6, one: 30, two: 46, line: 17, picture: { width: 160, height: 96 } } as const;
+
+/** The number of lines a graph's titles may take (decision 0228): 1, 2 or 3, and 1 where not said. */
+export function titleLinesOf(said: number | undefined): number {
+  return said !== undefined && Number.isFinite(said) ? Math.max(1, Math.min(3, Math.round(said))) : 1;
+}
 
 /**
  * The picture size a graph goes by (decision 0227): whole pixels, 40 to 320 across and 24 to 240 down, the usual for a
@@ -66,21 +74,37 @@ export function cutToFit(text: string, room: number, measure: (text: string) => 
   return `${text.slice(0, low).trimEnd()}…`;
 }
 
-/** A thing's box. `picture`: the size of the picture it holds (`true` for the usual one), false for none. */
-export function boxSize(title: string, second: string | undefined, measure: (text: string, line: 'title' | 'second') => number, picture: PictureSize | boolean = false): BoxSize {
+/**
+ * A title broken at spaces into at most `most` lines of `room` pixels, a line break in it counting as a space; what
+ * does not fit is cut at the end of the last line, and a word wider than the room where it stands.
+ */
+function broken(title: string, room: number, most: number, measure: (text: string) => number): string[] {
+  // Not `\s`: a space that may not break stays in its word.
+  const lines = wrapped(title.replace(/[ \t\r\n\f\v]+/g, ' ').trim(), room, measure);
+  if (lines.length > most) lines.splice(most - 1, lines.length, lines.slice(most - 1).join(' '));
+  return lines.map((line) => cutToFit(line, room, measure));
+}
+
+/**
+ * A thing's box. `picture`: the size of the picture it holds (`true` for the usual one), false for none. `lines`: how
+ * many its title may take.
+ */
+export function boxSize(title: string, second: string | undefined, measure: (text: string, line: 'title' | 'second') => number, picture: PictureSize | boolean = false, lines = 1): BoxSize {
   const held = picture === true ? BOX.picture : picture || undefined;
   const lead = BOX.pad + BOX.mark + BOX.gap;
   const most = Math.max(BOX.most, held?.width ?? 0);
   const room = most - lead - BOX.pad;
-  const first = cutToFit(title, room, (text) => measure(text, 'title'));
+  const titleWidth = (text: string) => measure(text, 'title');
+  const rows = lines > 1 ? broken(title, room, lines, titleWidth) : [cutToFit(title, room, titleWidth)];
   const under = second ? cutToFit(second, room, (text) => measure(text, 'second')) : undefined;
-  const words = Math.max(measure(first, 'title'), under ? measure(under, 'second') : 0);
+  const words = Math.max(...rows.map(titleWidth), under ? measure(under, 'second') : 0);
   const width = Math.min(most, Math.ceil(lead + words + BOX.pad));
-  const height = under ? BOX.two : BOX.one;
+  const height = (under ? BOX.two : BOX.one) + (rows.length - 1) * BOX.line;
   return {
     width: held ? Math.max(held.width, width) : width,
     height: held ? held.height + height : height,
-    title: first,
+    title: rows.join(' '),
+    ...(rows.length > 1 ? { lines: rows } : {}),
     ...(under ? { second: under } : {}),
     ...(held ? { picture: { width: held.width, height: held.height } } : {}),
   };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Box } from '../src/core/graphboxes.ts';
-import { boxesChosen } from '../src/core/graphboxes.ts';
+import { boxesChosen, boxSize, pictureSizeOf } from '../src/core/graphboxes.ts';
 import { fitView, onScreen } from '../src/core/graph.ts';
 import { between, boxSeen, cornersOf, crosses, manyOf, manyRadius, PlaceGlide, reaches, SIGHT, viewShowing, viewTeller } from '../src/core/graphsight.ts';
 
@@ -51,6 +51,16 @@ test('the corners leave room as wide and as tall as the app’s picture size ask
   assert.deepEqual(cornersOf(all, 'boxes', { width: 320, height: 240 }, 60)[0], { x: 0, y: 0, width: 336, height: 46 + 240 + 24 });
   assert.deepEqual(cornersOf(all, 'boxes', { width: 80, height: 48 }, 60)[0], { x: 0, y: 0, width: 216, height: 46 + 48 + 24 });
   assert.deepEqual(cornersOf(all, 'boxes', { width: 160, height: 96 }, 60), cornersOf(all, 'boxes', true, 60));
+});
+
+test('the corners leave room for the tallest box the title lines can make, half of which is within the margin still drawn', () => {
+  const all = { x: 0, y: 0, width: 300, height: 1000 };
+  assert.equal(cornersOf(all, 'boxes', false, 60, 3)[0]!.height, 46 + 34 + 24);
+  assert.equal(cornersOf(all, 'boxes', { width: 320, height: 240 }, 60, 3)[0]!.height, 320 + 24);
+  assert.deepEqual(cornersOf(all, 'boxes', true, 60, 1), cornersOf(all, 'boxes', true, 60));
+  const largest = boxSize('one two three four five six seven eight nine ten eleven twelve '.repeat(3), 'Under', (text) => text.length * 9, pictureSizeOf({ width: 999, height: 999 }), 3);
+  assert.equal(largest.height, 320);
+  assert.ok(largest.height / 2 <= SIGHT);
 });
 
 test('the box in sight is in the app’s own units, also with a zoom across alone', () => {

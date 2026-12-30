@@ -175,6 +175,24 @@ export function linkedToward(from: string, key: string, places: ReadonlyMap<stri
   return best;
 }
 
+export type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
+
+/**
+ * An app's own order for the arrows (decision 0228): the thing an arrow goes to from the chosen one, null for none, or
+ * undefined to leave it to the links.
+ */
+export type NextThing = (from: string, key: ArrowKey) => string | null | undefined;
+
+/**
+ * Where an arrow goes from the chosen thing: where `next` says (`named`), and along the links where it says undefined
+ * or there is none. Nowhere (`to` null) for a thing not shown.
+ */
+export function arrowToward(from: string, key: ArrowKey, places: ReadonlyMap<string, Point>, neighbours: ReadonlyMap<string, ReadonlySet<string>>, shown: { has(id: string): boolean }, next?: NextThing): { to: string | null; named: boolean } {
+  const said = next?.(from, key);
+  const to = said === undefined ? linkedToward(from, key, places, neighbours) : said;
+  return { to: to !== null && shown.has(to) ? to : null, named: said !== undefined };
+}
+
 /** A view of the graph: where its middle is drawn, and how large. */
 export interface GraphView {
   x: number;

@@ -1,6 +1,8 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/graph#GraphCanvasProps.titleLines": "as before",
+    "src/preact/graph#GraphCanvasProps.next": "as before",
     "src/core/graph#GraphDeepView.rest": "as before",
     "src/preact/graph#GraphCanvasProps.pictureSize": "as before",
     "src/preact/graph#GraphCanvasProps.rest": "as before",

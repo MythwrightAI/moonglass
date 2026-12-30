@@ -287,7 +287,9 @@ function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSi
   g.lineWidth = 1;
   // Where the words begin: under the picture, where the box holds one.
   const under = top + (box.picture?.height ?? 0);
-  const first = under + (box.second ? 15 : (box.height - (under - top)) / 2);
+  // The first title line, which the kind's mark stands at: the middle of a box of one line.
+  const first = under + 15;
+  const rows = box.lines ?? [box.title];
   g.fillStyle = paint.colour(node.kind ?? '');
   g.beginPath();
   g.arc(left + BOX.pad + BOX.mark / 2, first, BOX.mark / 2, 0, Math.PI * 2);
@@ -296,11 +298,11 @@ function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSi
   g.textBaseline = 'middle';
   g.fillStyle = paint.ink;
   g.font = style.title;
-  g.fillText(box.title, words, first);
+  rows.forEach((row, i) => g.fillText(row, words, first + i * BOX.line));
   if (!box.second) return;
   g.fillStyle = paint.dim;
   g.font = style.second;
-  g.fillText(box.second, words, under + 32);
+  g.fillText(box.second, words, under + 32 + (rows.length - 1) * BOX.line);
 }
 
 /** Whether a thing's middle is on the stage: only those take of the places there are for titles. */

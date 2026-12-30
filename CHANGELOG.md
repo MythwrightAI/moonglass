@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.444.0 (2026-12-30)
+
+- A graph's boxes can show long titles whole: with `titleLines={2}` or `{3}` a title is broken between words and its box
+  grows taller. And with `next` the arrow keys go where the app says, such as to the next event in time, with the view
+  following. An app that says neither sees what it saw before. Apps have nothing to do.
+
 ## 0.443.0 (2026-12-30)
 
 - A play can open an app's page at an address with something after the question mark, such as `?event=landing`, so an
