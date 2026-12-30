@@ -1,0 +1,24 @@
+{
+  "version": "0.438.0",
+  "changes": [
+    {
+      "id": "graph-titles-in-sight",
+      "kind": "looks",
+      "says": "A graph of more than sixty things with titles under dots, or beside small squares zoomed out, names the first sixty of those on the stage, where it named the first sixty of all.",
+      "kept": [
+        "kept/uses-graph-canvas.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<GraphCanvas"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

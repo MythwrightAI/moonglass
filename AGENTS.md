@@ -94,6 +94,10 @@ columns and cards as tall as their face, still windowed; the shots `board-lanes`
 `node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
 `node test/graph.mjs` (the supply graph: laid out in a worker then still, to the same places on the page, the arrows
 along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things),
+`node test/graphsight.mjs` (a very large graph, 100,000 things of which an app hands over what is in sight: the view
+told as it is moved by the keys, the wheel and a drag, everything in sight there once it rests, the pixels of handing
+over all, blocks that stand for many opened, the chosen one away and back, a late answer, nothing at rest; it needs
+`./build` and no server; `--measure` says the time of a frame, `--before` with everything drawn; the shot `graph-many`),
 `node test/graphplaces.mjs` (a graph whose places the app gives, as boxes, on a page of its own: each thing where it was put,
 one added moving neither the others nor the view, a box pressed to its corners, the arrows and a line pressed, an arrowhead
 and a dashed line, a choice from the app glided to, a zoom across alone, no frame at rest and 5,000 things timed; it needs
@@ -748,7 +752,7 @@ the keyboard, caret, marked words, scroll, a frame's page and a view's state as 
 `moveBefore`; a panel folded, or put away in a narrow window by each way there is, shown again as it was left and out of
 every key's reach while hidden; at 390 px the browser's undo going on in it, its drawer on the page shut, in
 `test/dockkeptundo.mjs`; the dock's elements in each other in the demo, the starter and the templates).
-All two hundred and fifty-one use `src/check/browser.mjs`.
+All two hundred and fifty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

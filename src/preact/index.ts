@@ -287,6 +287,7 @@ export { pagedView, queryKey, queryOf } from '../core/pagedview.ts';
 export type { PagedView, PagedViewAsk, ViewedCount, ViewedEntry, ViewQuery, ViewTaker } from '../core/pagedview.ts';
 export { GraphCanvas } from './graph.tsx';
 export type { GraphCanvasProps } from './graph.tsx';
+export type { GraphBox, GraphSeen } from '../core/graphsight.ts';
 export { arranged, dotRadius, FORCES, hitAt, INK_UNSAID, inkOf, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placedBack, placesOf, STEPS, strengthAt } from '../core/graph.ts';
 export { graphLayoutKit, graphWorkerMain, layoutWorkerText } from '../core/graphkit.ts';
 export type { LayoutAsk, LayoutKit, LayoutTold } from '../core/graphkit.ts';

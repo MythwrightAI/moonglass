@@ -22,6 +22,8 @@ export interface GraphNode {
   at?: Point;
   /** A small picture over the words of its box (`marks="boxes"`), played once as the thing is chosen. */
   picture?: GraphPicture;
+  /** How many things it stands for: a round mark sized by it with the number in it, on the flat stage (decision 0224). */
+  many?: number;
 }
 
 /** A thing's picture: its steps, the last standing still, and what it shows in words. */
@@ -46,6 +48,11 @@ export interface GraphSource {
   nodes(): readonly GraphNode[];
   links(): readonly GraphLink[];
   listen?(heard: () => void): () => void;
+  /**
+   * The box round everything there is, in the units of the places, where only what is in sight is handed over
+   * (`places="given"`, decision 0224): the first fit and 0 go by it.
+   */
+  extent?(): { x: number; y: number; width: number; height: number } | null | undefined;
 }
 
 export interface Point {
@@ -329,24 +336,29 @@ export function hitAt(point: Point, places: ReadonlyMap<string, Point>, view: Gr
  * The labels drawn, as boxes on the canvas: those asked for first (the thing chosen, its neighbours), then the rest in
  * order, each placed only where it covers no label placed before it. `measure` gives a label's width in pixels. Beside
  * (the usual), a label stands to the right of its thing; `under` (gap 65), centred under its thing's mark (`r` its
- * radius), else over it, the first in the order (the one chosen) under it whatever it covers.
+ * radius), else over it, the first in the order (the one chosen) under it whatever it covers. At most `most` are placed
+ * of those `counts` says count (all, where not said).
  */
-export function labelsPlaced(order: readonly { id: string; label: string; at: Point; r?: number }[], measure: (label: string) => number, height = 14, most = 400, where: 'beside' | 'under' = 'beside', free?: (x: number, y: number, width: number, height: number) => boolean): { id: string; x: number; y: number; width: number }[] {
+export function labelsPlaced(order: readonly { id: string; label: string; at: Point; r?: number }[], measure: (label: string) => number, height = 14, most = 400, where: 'beside' | 'under' = 'beside', free?: (x: number, y: number, width: number, height: number) => boolean, counts?: (one: { at: Point }) => boolean): { id: string; x: number; y: number; width: number }[] {
   const placed: { id: string; x: number; y: number; width: number }[] = [];
+  let counted = 0;
   const clear = (box: { x: number; y: number; width: number }) => (!free || free(box.x, box.y, box.width, height)) && !placed.some((other) => box.x < other.x + other.width + 4 && box.x + box.width + 4 > other.x && box.y < other.y + height && box.y + height > other.y);
   for (const one of order) {
-    if (placed.length >= most) break;
+    if (counted >= most) break;
     const width = measure(one.label);
+    let box: { id: string; x: number; y: number; width: number } | null;
     if (where === 'under') {
       const r = one.r ?? 4;
       const under = { id: one.id, x: one.at.x - width / 2, y: one.at.y + r + 3, width };
       const over = { id: one.id, x: under.x, y: one.at.y - r - 3 - height, width };
-      const box = (placed.length === 0 && !free) || clear(under) ? under : clear(over) ? over : null;
-      if (box) placed.push(box);
-      continue;
+      box = (placed.length === 0 && !free) || clear(under) ? under : clear(over) ? over : null;
+    } else {
+      const beside = { id: one.id, x: one.at.x + 7, y: one.at.y - height / 2, width };
+      box = clear(beside) ? beside : null;
     }
-    const box = { id: one.id, x: one.at.x + 7, y: one.at.y - height / 2, width };
-    if (clear(box)) placed.push(box);
+    if (!box) continue;
+    placed.push(box);
+    if (!counts || counts(one)) counted += 1;
   }
   return placed;
 }

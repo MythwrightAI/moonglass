@@ -95,18 +95,32 @@ export function gridOf(boxes: readonly Box[]): ReturnType<typeof boxGrid> {
 
 /**
  * Which things are boxes: in the order given, each that covers none taken before it (`gap` pixels between), the
- * chosen one first and always. It goes by where things stand to each other, so a pan changes nothing.
+ * chosen one first and always. It goes by where things stand to each other, so a pan changes nothing. Where things come
+ * and go (decision 0224), those `held` (the boxes there were at this zoom) are taken next, so that what comes at the
+ * edges changes nothing further in; `blocks` are marks no box but the chosen one's may cover.
  */
-export function boxesChosen(all: readonly Box[], chosen: string | null, gap = 2): Set<string> {
-  const grid = boxGrid(Math.max(1, ...all.map((one) => one.width + gap)), Math.max(1, ...all.map((one) => one.height + gap)));
+export function boxesChosen(all: readonly Box[], chosen: string | null, gap = 2, held?: ReadonlySet<string>, blocks: readonly Box[] = []): Set<string> {
+  let width = 1;
+  let height = 1;
+  for (const many of [all, blocks]) {
+    for (const one of many) {
+      width = Math.max(width, one.width + gap);
+      height = Math.max(height, one.height + gap);
+    }
+  }
+  const grid = boxGrid(width, height);
   const taken = new Set<string>();
+  const block = (one: Box) => grid.add({ ...one, width: one.width + gap, height: one.height + gap });
   const take = (one: Box) => {
-    grid.add({ ...one, width: one.width + gap, height: one.height + gap });
+    block(one);
     taken.add(one.id);
   };
+  const room = (one: Box) => !taken.has(one.id) && !grid.covers(one.x, one.y, one.width + gap, one.height + gap);
   const first = chosen === null ? undefined : all.find((one) => one.id === chosen);
   if (first) take(first);
-  for (const one of all) if (one !== first && !grid.covers(one.x, one.y, one.width + gap, one.height + gap)) take(one);
+  for (const one of blocks) block(one);
+  if (held) for (const one of all) if (held.has(one.id) && room(one)) take(one);
+  for (const one of all) if (room(one)) take(one);
   return taken;
 }
 

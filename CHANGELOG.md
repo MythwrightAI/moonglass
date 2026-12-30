@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.438.0 (2026-12-30)
+
+- A graph whose places the app gives can now be very large. The app hands over only what is in sight: it is told what
+  that is as you move and zoom, and says how large the whole is, so that showing all of it still works. One thing can
+  stand for many, showing how many, and opening it takes you nearer. All graphs draw only what is in sight, so a large
+  one zoomed in moves smoothly. In a graph of more than sixty things with titles under dots or beside small squares,
+  zoomed in, the titles are now those of the things you see. Apps have nothing to do.
+
 ## 0.437.0 (2026-12-30)
 
 - A box in a graph can hold a small picture made of simple shapes. It stands still in every box, and plays once in the

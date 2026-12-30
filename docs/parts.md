@@ -311,7 +311,8 @@ const source: GraphSource = {
 - `zoom="across"` stretches the places sideways only. `limits={{ min, max }}` bounds the zoom and the fit; with given
   places and none said, both go out as far as the graph needs.
 - With `dims={3}` a given place's `z` is taken (else 0); boxes, dashes and arrowheads are the flat stage's alone.
-- Pure: `givenPlaces`, `fitView`; in `src/core/graphboxes.ts`, `boxSize`, `boxesChosen`, `boxAt`, `lineBetween`,
+- Pure: `givenPlaces`, `fitView`; in `src/core/graphsight.ts`, `boxSeen`, `viewShowing`, `viewTeller`, `reaches`,
+  `crosses`; in `src/core/graphboxes.ts`, `boxSize`, `boxesChosen`, `boxAt`, `lineBetween`,
   `nearLine`.
 
 ### A picture in a box (decision 0223)
@@ -335,6 +336,44 @@ const stones = { id: 'stones', label: 'Stone pair', picture: { label: 'Grain goe
 - Words in so small a picture stay at 12 px and soon cover the shapes: draw with shapes.
 - A box with a picture is about 142 px tall, and the fit keeps the line at the foot free: give the stage **at least 200 px
   of height**, or it counts as too small for its marks.
+
+### A very large graph: only what is in sight (decision 0224)
+
+```tsx
+const source: GraphSource = {
+  nodes: () => handed,             // what is in sight, and a little round it
+  links: () => lines,              // both ends of each are among the nodes
+  listen: (heard) => world.on('handed', heard),
+  extent: () => ({ x: 0, y: 0, width: 92000, height: 22000 }),
+};
+<GraphCanvas app={app} source={source} label="Parts" places="given" marks="boxes"
+  onView={(view) => world.handOver(view.box, view.scale)}
+  onOpen={(node) => { const block = world.blockOf(node.id); if (block) seen.current!.show(block); }} />
+```
+
+- Every flat graph draws only what reaches the stage, or 160 px round it: a mark, a box or a title, and a line that
+  crosses it, also with both its ends outside. In a graph of more than sixty things with titles under dots (or small
+  squares zoomed out), the sixty named are the first sixty **of those on the stage**.
+- `onView`, with `places="given"`: told the `box` in sight in the app's units, `scale` (and `down`), the stage's `size`
+  in pixels, and `resting`; with `whole()` and `show(box)` to steer. Told as the view is first fitted (`resting`), then
+  at most once a frame while it changes, and once more after it has stood 150 ms. Nothing at rest. Keep the last one to
+  call `show` later (`seen.current = view`).
+- The app answers by changing what `nodes()` and `links()` say and calling the source's listener, at once or later.
+  Until it does, what there was stays drawn. Hand over what is **in the box and 400 px round it** (`400 / scale`
+  units), so that titles and boxes at the edges are there, in the same order each time, and both ends of every line that
+  crosses it. A dot's size goes by the links handed over.
+- `extent()`: the box round everything there is. The first fit, 0 and `whole()` go by it; without it, by what was
+  handed over, so hand something over at the start.
+- With `onView` or `extent`, what comes into sight neither fades nor glides (with `glide`, only a thing whose own `at`
+  changed glides), boxes that were boxes stay boxes until the zoom, the words or the kinds change, and kinds keep the
+  colour they were first given. Give `colourOf` where a kind's colour matters: else it goes by the order first met.
+- `many` on a thing: it stands for that many, a round mark with the number in it, the same size at every zoom, in every
+  kind of marks on the flat stage, with no box and no picture. Titles do not cover it. Opening it is `onOpen`, as for
+  any thing. The kit works out no groups: the app hands them over, and goes nearer with `show(box)`.
+- The chosen thing stays chosen while it is not handed over, and is lit again as it comes back; `onChoose` tells only
+  what a person changes. Meanwhile nothing is quiet because of it, Enter and F do nothing, the status says nothing is
+  chosen, and an arrow chooses the thing nearest the middle. A thing the app chooses that is far off never comes by
+  itself: go there with `show(box)`, or hand it over at once.
 
 ### Drawn as Mythwright's graph (gap 65)
 

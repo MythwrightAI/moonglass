@@ -6,90 +6,11 @@
 //
 //   node test/graphplaces.mjs [--accept] [--shots]     it needs ./build's node_modules and no server
 import assert from 'node:assert/strict';
-import { build } from 'esbuild';
 import { baselines } from '../src/check/baseline.mjs';
 import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
+import { graphBundle, graphOpener, stageOf } from './graphpage.mjs';
 
-const bundle = await build({
-  stdin: {
-    resolveDir: process.cwd(),
-    loader: 'js',
-    contents: `
-import './src/styles/moonglass.css';
-import './src/styles/looks/mythwright.css';
-import { h, render } from 'preact';
-import { MoonGlass } from './src/core/app.ts';
-import { boxSize } from './src/core/graphboxes.ts';
-import { GraphCanvas } from './src/preact/graph.tsx';
-import { hearKeys } from './src/preact/keys.ts';
-
-const columns = [
-  [['Oak beam','Timber, seasoned'],['Elm paddle','Timber'],['Bronze bush','Cast'],['Iron band','Forged'],['Leather strap','Tanned'],['Peg','Ash'],['Grit stone','Quarried'],['Hemp rope','Laid'],['Tallow','Rendered'],['Copper nail','Drawn'],['Pitch','Boiled'],['Wedge']],
-  [['Wheel rim','Eight segments'],['Paddle set','Twenty four boards'],['Axle','Turned oak'],['Bearing block','Bronze lined'],['Pit wheel','Cogs of ash'],['Wallower','Lantern gear'],['Upright shaft','Oak'],['Runner stone','Dressed'],['Bed stone','Dressed'],['Sluice gate','Boards and iron'],['Hoist']],
-  [['Water wheel','Undershot'],['Main drive','Axle and gears'],['Stone pair','Grinds the grain'],['Sluice','Holds back the tide'],['Sack hoist','Lifts to the loft'],['Hopper','Feeds the stones'],['Meal spout','To the bins'],['Tentering gear','Sets the gap between the stones'],['Governor']],
-  [['Power train','Wheel to spindle'],['Milling floor','Stones and feed'],['Water works','Pond, gate and race'],['Loft','Grain store'],['Bins','Meal store'],['Brake']],
-  [['Tide mill','The whole machine'],['Mill pond','Filled twice a day']],
-];
-const kinds = ['material', 'part', 'assembly', 'system', 'mill'];
-const id = (label) => label.toLowerCase().replaceAll(' ', '-');
-let nodes = columns.flatMap((column, x) => column.map(([label, second], y) => ({ id: id(label), label, ...(second ? { second } : {}), kind: kinds[x], at: { x: x * 270, y: (y - (column.length - 1) / 2) * 64 } })));
-const link = (from, to, more) => ({ from: id(from), to: id(to), ...more });
-let links = [
-  link('Oak beam','Wheel rim',{arrow:true}), link('Elm paddle','Paddle set',{arrow:true}), link('Bronze bush','Bearing block',{arrow:true}), link('Iron band','Wheel rim',{arrow:true}),
-  link('Leather strap','Sluice gate',{dashed:true}), link('Peg','Pit wheel'), link('Grit stone','Runner stone',{arrow:true}), link('Grit stone','Bed stone',{arrow:true}),
-  link('Hemp rope','Hoist'), link('Tallow','Bearing block',{dashed:true}), link('Copper nail','Sluice gate'), link('Pitch','Paddle set',{dashed:true}), link('Wedge','Wallower'),
-  link('Wheel rim','Water wheel',{arrow:true}), link('Paddle set','Water wheel',{arrow:true}), link('Axle','Main drive',{arrow:true}), link('Bearing block','Main drive'),
-  link('Pit wheel','Main drive',{arrow:true}), link('Wallower','Main drive'), link('Upright shaft','Main drive'), link('Runner stone','Stone pair',{arrow:true}), link('Bed stone','Stone pair',{arrow:true}),
-  link('Sluice gate','Sluice',{arrow:true}), link('Hoist','Sack hoist',{arrow:true}),
-  link('Water wheel','Power train',{arrow:true}), link('Main drive','Power train',{arrow:true}), link('Stone pair','Milling floor',{arrow:true}), link('Hopper','Milling floor'),
-  link('Meal spout','Bins',{dashed:true,arrow:true}), link('Tentering gear','Milling floor',{dashed:true}), link('Sluice','Water works',{arrow:true}), link('Sack hoist','Loft',{dashed:true}),
-  link('Power train','Tide mill',{arrow:true,flow:false}), link('Milling floor','Tide mill',{arrow:true}), link('Water works','Tide mill',{arrow:true}), link('Water works','Mill pond',{dashed:true}), link('Brake','Tide mill',{dashed:true}),
-];
-let heard;
-const source = { nodes: () => nodes, links: () => links, listen: (f) => ((heard = f), () => {}) };
-const app = new MoonGlass({});
-// Said on the page, as the app's choice says it there.
-window.motion = (value) => (document.documentElement.dataset.motion = value === 'off' ? 'calm' : 'eased');
-window.motion('off');
-hearKeys(app);
-window.settled = [];
-window.pressedLinks = [];
-window.choices = [];
-let props = {};
-window.draw = (more = {}) => {
-  props = { ...props, ...more };
-  render(h(GraphCanvas, {
-    app, source, label: 'Mill', places: 'given', marks: 'boxes',
-    onSettled: (places) => window.settled.push([...places]),
-    onPressLink: (one) => window.pressedLinks.push(one.from + '>' + one.to),
-    onChoose: (node) => {
-      window.choices.push(node?.id ?? null);
-      // As an app that keeps the choice and hands it back late.
-      if (window.handBack) setTimeout(() => window.draw({ chosen: node?.id ?? null }), window.handBack);
-    },
-    ...props,
-  }), document.getElementById('stage'));
-};
-window.things = () => nodes.map((one) => ({ ...one }));
-window.fresh = () => window.draw({ source: { ...source } });
-window.change = (work) => { [nodes, links] = work(nodes, links); heard(); };
-window.size = (node) => {
-  const g = document.createElement('canvas').getContext('2d');
-  const family = getComputedStyle(document.querySelector('.mg-graph-canvas')).fontFamily;
-  return boxSize(node.label, node.second, (text, line) => { g.font = (line === 'title' ? '600 13px ' : '12px ') + family; return g.measureText(text).width; });
-};
-if (window.initialThings) [nodes, links] = window.initialThings;
-window.handBack = window.initial?.handBack;
-window.draw(window.initial);
-`,
-  },
-  bundle: true,
-  write: false,
-  outdir: 'out',
-  jsx: 'automatic',
-  jsxImportSource: 'preact',
-});
-const file = (ending) => bundle.outputFiles.find((one) => one.path.endsWith(ending)).text;
+const file = await graphBundle();
 
 const { said, end } = reporter();
 const pictures = baselines('graphplaces', said);
@@ -98,7 +19,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.setContent('<!doctype html><html data-tier="full"><body style="margin:0"><div id="stage" style="width:1440px;height:860px"></div></body></html>');
+  await page.setContent(stageOf(1440, 860));
   await page.addStyleTag({ content: file('.css') });
   await page.addScriptTag({ content: file('.js') });
   const surface = page.locator('.mg-graph-surface');
@@ -380,45 +301,7 @@ try {
   said(whole.panned > 5 && whole.frames > 5 && close.frames > 5 && whole.middle < 250 && close.middle < 250, `5,000 things panned: all in sight ${line(whole)}; zoomed in ${line(close)}`);
 
   // What follows has a page of its own each, opened as an app would open it.
-  const opening = async ({ initial = {}, things: ownThings, width = 1440, height = 860, css = '' } = {}) => {
-    const own = await browser.newPage({ viewport: { width: 1440, height: 860 } });
-    own.on('pageerror', (error) => errors.push(error.message));
-    await own.setContent(`<!doctype html><html data-tier="full"><body style="margin:0"><div id="stage" style="width:${width}px;height:${height}px"></div></body></html>`);
-    await own.addStyleTag({ content: file('.css') + css });
-    await own.evaluate(([initial, ownThings]) => Object.assign(window, { initial, initialThings: ownThings }), [initial, ownThings]);
-    await own.addScriptTag({ content: file('.js') });
-    const surface = own.locator('.mg-graph-surface');
-    const frames = () => own.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
-    await frames();
-    const raw = () => surface.getAttribute('data-view');
-    const view = async () => {
-      const [x, y, scale, down = scale] = (await raw()).split(' ').map(Number);
-      return { x, y, scale, down };
-    };
-    const on = async (at) => {
-      const box = await surface.boundingBox();
-      const seen = await view();
-      return { x: box.x + box.width / 2 + (at.x - seen.x) * seen.scale, y: box.y + box.height / 2 + (at.y - seen.y) * seen.down };
-    };
-    const things = () => own.evaluate(() => window.things());
-    const at = async (id) => on((await things()).find((one) => one.id === id).at);
-    const size = async (id) => own.evaluate((one) => window.size(one), (await things()).find((one) => one.id === id));
-    const press = async (point) => {
-      await own.mouse.click(point.x, point.y);
-      await frames();
-    };
-    const key = async (name, times = 1) => {
-      await surface.focus();
-      for (let i = 0; i < times; i += 1) await own.keyboard.press(name);
-      await frames();
-    };
-    const chosen = async () => /^Mill: (.+), \d+ linked$/.exec((await surface.getAttribute('aria-label')) ?? '')?.[1] ?? null;
-    const resize = async (width, height) => {
-      await own.evaluate(([w, h]) => Object.assign(document.getElementById('stage').style, { width: `${w}px`, height: `${h}px` }), [width, height]);
-      await frames();
-    };
-    return { page: own, surface, frames, raw, view, on, at, size, press, key, chosen, resize };
-  };
+  const opening = graphOpener(browser, file, errors);
   const node = (id, x, y) => ({ id, label: id, at: { x, y } });
   const sizes = [[80, 220], [140, 240], [220, 250], [300, 260], [500, 400], [800, 560], [1100, 700], [1440, 860]];
   const close_ = (a, b, by) => Math.abs(a - b) <= by;
@@ -934,7 +817,7 @@ try {
       ];
       const own = await browser.newPage({ viewport: { width: 1440, height: 860 } });
       own.on('pageerror', (error) => errors.push(error.message));
-      await own.setContent('<!doctype html><html data-tier="full"><body style="margin:0"><div id="stage" style="width:1440px;height:860px"></div></body></html>');
+      await own.setContent(stageOf(1440, 860));
       await own.addStyleTag({ content: file('.css') });
       await own.evaluate((things) => {
         const made = document.createElement.bind(document);
