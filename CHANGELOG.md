@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.439.0 (2026-12-30)
+
+- Marking a line of code in a long page no longer gives the panel a second scroll bar, with the page 12 px narrower. The
+  same could happen with page numbers, a plain list of values, a list of steps standing alone, a moving picture, a list
+  of messages that reads out new ones and a very low timeline. The words a screen reader reads out are as they were. Apps
+  have nothing to do. An app that put `position: relative` on `.mg-code` itself, or `overflow: hidden` and
+  `white-space: nowrap` on `.mg-code-marks`, may take them out.
+
 ## 0.438.0 (2026-12-30)
 
 - A graph whose places the app gives can now be very large. The app hands over only what is in sight: it is told what

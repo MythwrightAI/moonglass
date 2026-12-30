@@ -299,8 +299,12 @@
   box-shadow: var(--mg-unread-depth, var(--mg-depth));
 }
 
+/* At the corner of whatever is positioned (moonglass-421): `.mg-messages` positioned would move what an app's thread
+   beside the list places by something further out. */
 .mg-messages-announcement {
   position: absolute;
+  top: 0;
+  left: 0;
   clip-path: inset(50%);
   width: 1px;
   height: 1px;

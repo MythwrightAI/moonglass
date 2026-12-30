@@ -22,7 +22,8 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-.mg-turn { flex-wrap: wrap; }
+/* Holds the line that says the page turned to, read out and not seen (moonglass-421). */
+.mg-turn { position: relative; flex-wrap: wrap; }
 .mg-turn-line { white-space: nowrap; }
 .mg-paged > .mg-turn { padding-block: 4px; }
 .mg-turn-line button, .mg-size-choice, .mg-size-menu button {

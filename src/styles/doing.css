@@ -173,9 +173,11 @@
   }
 }
 
-/* Read out, not seen. */
+/* Read out, not seen. At the corner of whatever is positioned, since a list alone has no element round it (moonglass-421). */
 .mg-doing-voice {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

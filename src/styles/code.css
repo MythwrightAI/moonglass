@@ -3,6 +3,8 @@
    the rows with its letters clear, so only its caret and its choice are seen over the coloured words. */
 .mg-code {
   --mg-code-gutter: calc(var(--mg-code-digits, 2) * 1ch + 20px);
+  /* Holds the line that says the marked lines (moonglass-421). */
+  position: relative;
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -308,7 +310,9 @@
   width: 1px;
   height: 1px;
   margin: 0;
+  overflow: hidden;
   clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .mg-code[data-language] {

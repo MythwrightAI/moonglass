@@ -126,6 +126,6 @@ export function SceneView({ app, marks, label, glide, still = false }: SceneView
       const by = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
       choose(marks[(index+by+marks.length)%marks.length]!.key);
     }} />
-  <span role="status" style={{position:'absolute',width:1,height:1,overflow:'hidden',clipPath:'inset(50%)'}}>{active?.words}</span>
+  <span role="status" style={{position:'absolute',top:0,left:0,width:1,height:1,overflow:'hidden',clipPath:'inset(50%)'}}>{active?.words}</span>
   </>;
 }

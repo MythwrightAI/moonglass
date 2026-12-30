@@ -4,6 +4,8 @@
  */
 
 .mg-figures-scroll {
+  /* Holds the heads of a plain list, read out and not seen (moonglass-421). */
+  position: relative;
   min-width: 0;
   max-width: 100%;
 }

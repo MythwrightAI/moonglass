@@ -171,6 +171,10 @@ one refused, a chosen line's menu for them all, Enter opening the one; the shot 
 stays, the outline and a box of the app’s scrolling, group heads, small lines and two rows, a wheel turned while holding,
 over and under what is in sight, several carried, and a table’s sorts while their popover scrolls; the sentence a move is
 refused with held in sight in each layout, put away by a press or a drag; it needs `./build` and no server),
+`node test/hiddenlines.mjs` (the lines only a screen reader reads, low in a long page with scroll bars that take room: code with a
+marked line, a plain list of values, page numbers, a list of steps, a moving picture, messages and a very low timeline, each giving the
+panel and the page nothing to scroll to, moving nothing and read out as before; it needs `./build` and no server, `--shots <folder>`
+writes code with a marked line),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
@@ -752,7 +756,7 @@ the keyboard, caret, marked words, scroll, a frame's page and a view's state as 
 `moveBefore`; a panel folded, or put away in a narrow window by each way there is, shown again as it was left and out of
 every key's reach while hidden; at 390 px the browser's undo going on in it, its drawer on the page shut, in
 `test/dockkeptundo.mjs`; the dock's elements in each other in the demo, the starter and the templates).
-All two hundred and fifty-two use `src/check/browser.mjs`.
+All two hundred and fifty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -885,6 +889,8 @@ never a deletion.
   `choiceTone`'s. Words that may be longer than their room end in three dots, in an element of their own inside a flex box.
 - **The browser checks no spelling unless an app asks** (moonglass-220): every box that takes words says `spellcheck={false}`, or hands on the
   app's `spellcheck`, off by default; `test/spelling.test.ts` fails on one that says nothing.
+- **A line nobody sees gives nothing to scroll to** (moonglass-421): taken out of the flow and clipped away, it has `overflow: hidden`, and
+  `top: 0; left: 0` or an element of its part round it that is positioned, named in `test/hiddenlines.test.ts`.
 - **A row that scrolls sideways says so** (moonglass-212): it fades at the edge it is cut at, by `useCutEdges`, and nowhere where it fits; code and a diagram too, a line of code
   by itself and its number never (moonglass-322).
 - **A name that opens its thing is underlined as it is pointed at, with nothing behind it** (0198): a new kind goes in `src/styles/names.css` and
