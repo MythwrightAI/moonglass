@@ -11,6 +11,8 @@ checked with, and its own check says when the moon glass beside it is another.
   of messages that reads out new ones and a very low timeline. The words a screen reader reads out are as they were. Apps
   have nothing to do. An app that put `position: relative` on `.mg-code` itself, or `overflow: hidden` and
   `white-space: nowrap` on `.mg-code-marks`, may take them out.
+- What an app itself places with `position: absolute` in a code's head or in a cell of a `FigureTable`, with nothing
+  positioned of its own round it, is now placed by that code or table, no longer by something further out.
 
 ## 0.438.0 (2026-12-30)
 
