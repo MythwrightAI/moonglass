@@ -67,12 +67,25 @@ try {
   // A table's Sort lists its columns under a box to type in: the same rule.
   await page.click('.mg-view:not([hidden]) .mg-viewtools button[aria-label^="Sort"]');
   const offer = '.mg-view-pick:not([data-presence="leaving"]) .mg-find-offer';
+  const box = '.mg-view-pick:not([data-presence="leaving"]) .mg-find-offers-box';
   await page.waitForSelector(offer);
-  const offered = () => page.evaluate((offer) => [...document.querySelectorAll(offer)].findIndex((one) => one.getAttribute('aria-selected') === 'true'), offer);
-  const before = await offered();
+  // The line lit (-1 for none), and whether the keyboard is in the list's box.
+  const offered = () => page.evaluate(([offer, box]) => ({
+    lit: [...document.querySelectorAll(offer)].findIndex((one) => one.getAttribute('aria-selected') === 'true'),
+    keyboard: Boolean(document.activeElement?.matches(box)),
+  }), [offer, box]);
+  const saw = ({ lit, keyboard }) => `${lit < 0 ? 'no line' : `line ${lit}`} lit, the keyboard ${keyboard ? 'in' : 'not in'} the list`;
+  const drawnFirst = await offered();
+  // Clear of the list: a line the pointer happens to rest on would be lit by it.
+  await page.mouse.move(2, 2);
+  // The box is given the keyboard a frame after the list is drawn: a ↓ pressed before that lights nothing (moonglass-420).
+  await page.waitForFunction((box) => document.activeElement?.matches(box), box, { timeout: 5000 }).catch(() => {});
+  const ready = await offered();
+  said(drawnFirst.lit === -1 && ready.lit === -1 && ready.keyboard, `a table's Sort opens with nothing lit by a press (as first drawn: ${saw(drawnFirst)}; then: ${saw(ready)})`);
   await page.keyboard.press('ArrowDown');
   await page.waitForSelector(`${offer}[aria-selected="true"]`, { timeout: 3000 }).catch(() => {});
-  said(before === -1 && (await offered()) === 0, "a table's Sort opens with nothing lit by a press, and the first ↓ lights its first column");
+  const down = await offered();
+  said(down.lit === 0, `and the first ↓ lights its first column (${saw(down)})`);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.mg-view-pick', { state: 'detached', timeout: 5000 });
   const rows = () => page.evaluate((grid) => [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row`)].map((one, at) => (one.querySelector('.mg-at') ? at : -1)).filter((at) => at >= 0).join(), grid);

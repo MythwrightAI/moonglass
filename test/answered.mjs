@@ -5,11 +5,15 @@
 // hold ends for 1.5 s, and the times either axis turns back by more than 2 px are counted, as ArgoFab's check counts
 // them: the box pushing it once is one turn; more is jitter. It says the most a bubble moved in one frame besides.
 //
+// A copy ends one of three ways: judged; too slow to judge, its page drawing 30 frames or fewer in that window; or its
+// bubble not live in one of them though the page drew more, which fails by itself. Fewer than three copies in four
+// judged is a failure too, so a busy machine never passes for a quiet bubble (moonglass-420).
+//
 // Then the same box put 28.8 px into a bubble's room on four pages at once whose every frame is drawn 80 to 150 ms late:
 // eviction goes by the clock (decision 0025), so the bubble is out within 1.5 s of the box being read.
 //
 //   node test/answered.mjs [address] [--copies N]   the address defaults to http://127.0.0.1:7791 (./serve first);
-//                                                   24 copies by default, six at a time
+//                                                   24 copies by default, three at a time
 
 import { launch, reporter } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
@@ -19,6 +23,9 @@ const address = (await ownPage()) + '/bubbles/';
 const copies = Number(args[args.indexOf('--copies') + 1]) || 24;
 const { said, end } = reporter();
 const HOLD = 1500;
+// More than this many frames while it is followed, or a copy is not judged.
+const FEW = 30;
+const AT_ONCE = 3;
 const SIDES = ['above', 'below', 'left', 'right'];
 const ROOMS = [-3, -1.5, -0.9, 3];
 
@@ -59,18 +66,27 @@ async function copy(browser, n) {
     return { n, skipped: true };
   }
   const ask = { id: bubble.id, room: ROOMS[n % ROOMS.length], side: SIDES[Math.floor(n / ROOMS.length) % SIDES.length], hold: HOLD, at: HOLD - 60, stall: 80, stallAt: HOLD + (n % 3) * 20 };
-  const path = await page.evaluate(
+  const { path, frames, away } = await page.evaluate(
     ([ask, hold]) =>
       new Promise((done) => {
-        const out = [];
+        const path = [];
+        // The page's own frames in the window, whether the bubble lives or not, and the first of them without it live.
+        let frames = 0;
+        let away = null;
+        let seen = 'never seen';
         const began = performance.now();
         window.moonglassBubbles.answerPanel(ask);
         const look = () => {
           const now = performance.now() - began;
           const one = window.moonglassBubbles.probe().bubbles.find((b) => b.id === ask.id);
-          if (one && one.state === 'live' && now > hold - 200) out.push([one.x, one.y, one.room]);
-          if (now < hold + 1500 && one) requestAnimationFrame(look);
-          else done(out);
+          if (one) seen = one.state;
+          if (now > hold - 200) {
+            frames += 1;
+            if (one && one.state === 'live') path.push([one.x, one.y, one.room]);
+            else away ??= { seen: one ? seen : `${seen}, then not there`, at: Math.round(now - hold) };
+          }
+          if (now < hold + 1500) requestAnimationFrame(look);
+          else done({ path, frames, away });
         };
         requestAnimationFrame(look);
       }),
@@ -79,7 +95,7 @@ async function copy(browser, n) {
   await page.close();
   let leap = 0;
   for (let i = 1; i < path.length; i += 1) leap = Math.max(leap, Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
-  return { n, ask, samples: path.length, turns: Math.max(turns(path.map((p) => p[0])), turns(path.map((p) => p[1]))), leap, errors, path: path.map((p) => `${p[1].toFixed(1)}/${p[2].toFixed(1)}`).join(' ') };
+  return { n, ask, frames, away, turns: Math.max(turns(path.map((p) => p[0])), turns(path.map((p) => p[1]))), leap, errors, path: path.map((p) => `${p[1].toFixed(1)}/${p[2].toFixed(1)}`).join(' ') };
 }
 
 /** A bubble with a box put 28.8 px into its room, on a page whose every frame is drawn 80 to 150 ms late. */
@@ -134,8 +150,8 @@ const browser = await launch();
 const results = [];
 const slow = [];
 try {
-  for (let start = 0; start < copies; start += 6) {
-    const batch = Array.from({ length: Math.min(6, copies - start) }, (_, i) => copy(browser, start + i));
+  for (let start = 0; start < copies; start += AT_ONCE) {
+    const batch = Array.from({ length: Math.min(AT_ONCE, copies - start) }, (_, i) => copy(browser, start + i));
     results.push(...(await Promise.all(batch)));
   }
   // Then under load: four copies at once, each page drawing every frame late (80 to 150 ms of work in each), and a box
@@ -144,14 +160,24 @@ try {
 } finally {
   await browser.close();
 }
-const run = results.filter((one) => !one.skipped && one.samples > 30);
+const skipped = results.filter((one) => one.skipped).length;
+const followed = results.filter((one) => !one.skipped);
+const drew = followed.filter((one) => one.frames > FEW);
+const gone = drew.filter((one) => one.away);
+const run = drew.filter((one) => !one.away);
 const jittered = run.filter((one) => one.turns > 1);
 const worst = [...run].sort((a, b) => b.turns - a.turns || b.leap - a.leap)[0];
-const skipped = results.filter((one) => one.skipped).length;
-const short = results.filter((one) => !one.skipped && !(one.samples > 30)).length;
-said(run.length >= copies * 0.75, `${run.length} of ${copies} copies had a bubble free to put the question beside (${skipped} found none free, ${short} drew 30 frames or fewer while it was followed)`);
-said(jittered.length === 0, `no bubble beside the question that came in turns back more than once (${jittered.length} of ${run.length} did; the most a bubble moved in a frame, the long one included, ${worst ? worst.leap.toFixed(1) : '-'} px${jittered.length ? `; ${JSON.stringify(jittered[0].ask)}: y/room ${jittered[0].path}` : ''})`);
-said(run.every((one) => one.errors.length === 0), 'no page threw');
+const counts = `${skipped} found none free, ${followed.length - drew.length} drew ${FEW} frames or fewer while it was followed, ${gone.length} lost their bubble`;
+said(run.length >= copies * 0.75, drew.length < copies * 0.75
+  ? `could not judge: only ${drew.length} of ${copies} drew enough frames (${counts})`
+  : `${run.length} of ${copies} copies had a bubble free to put the question beside and were judged (${counts})`);
+said(drew.length > 0 && gone.length === 0, drew.length
+  ? `no bubble beside the question goes away while its page draws enough frames (${gone.length} of ${drew.length} did${gone.map((one) => `; copy ${one.n}, seed ${11 + one.n}: last seen ${one.away.seen}, ${one.away.at} ms from the hold's end`).join('')})`
+  : `whether a bubble goes away could not be judged: none of ${copies} copies drew enough frames`);
+said(run.length > 0 && jittered.length === 0, run.length
+  ? `no bubble beside the question that came in turns back more than once (${jittered.length} of ${run.length} judged did, of ${copies} copies; the most a bubble moved in a frame, the long one included, ${worst.leap.toFixed(1)} px${jittered.length ? `; ${JSON.stringify(jittered[0].ask)}: y/room ${jittered[0].path}` : ''})`
+  : `whether a bubble turns back could not be judged: none of ${copies} copies was`);
+said(followed.every((one) => one.errors.length === 0), 'no page threw');
 const lateRun = slow.filter((one) => !one.skipped && one.read);
 const tooSlow = lateRun.filter((one) => !one.out || one.seconds > 1.5);
 said(lateRun.length >= 3 && tooSlow.length === 0, `under load (four copies, every frame 80 to 150 ms late), a bubble 28.8 px inside the room kept is out within 1.5 s of the clock (${lateRun.map((one) => (one.out ? `${one.seconds.toFixed(2)} s` : `not out, ${one.state}, ${one.deepest.toFixed(1)} px in`)).join(', ')})`);

@@ -76,7 +76,8 @@ cards as tall as each other, each picture filling its card, each group drawn whe
 the page at 800 and 420 px inside the window; the shot `templates-gallery-two`), `node test/sandboxed.mjs` (each
 template exported as one file and run in a frame under ArgoFab's prototype policy: nothing fetched, storage refused,
 keys and the layout messages working; it needs no server), `node test/answered.mjs` (ArgoFab's answer in many copies
-at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
+at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back or goes away, and
+it fails where too few pages drew enough to judge), `node
 test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling; its + and Send
 round at rest, hovered and focused; Tab from the field to a Send with nothing to send, which gives the keyboard back; a hint
 too long for a box 360 px wide on one line ending in "…", whole in its tip but never while somebody writes, wrapped where the empty box holds two lines; the

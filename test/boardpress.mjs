@@ -16,6 +16,24 @@ export async function pressedWhereItStands(browser, address, said) {
   const frames = (n = 2) => page.evaluate(async (n) => { for (let i = 0; i < n; i += 1) await new Promise(requestAnimationFrame); }, n);
   // Long enough for a card to be drawn, measured and eased, and for anything that would scroll to have done so.
   const still = async () => { await frames(3); await page.waitForTimeout(500); await frames(); };
+  // Whether a column came to rest within 10 s: the same place over ten frames and 200 ms together. A slowed page can show
+  // one place for a few frames in the middle of a glide (moonglass-420).
+  const atRest = (column) => page.evaluate((column) => new Promise((done) => {
+    const list = document.querySelector(`#pressed [data-column-id="${column}"] .mg-board-cards`);
+    const end = performance.now() + 10000;
+    let top = list.scrollTop;
+    let since = performance.now();
+    let held = 0;
+    const look = () => {
+      const now = performance.now();
+      if (list.scrollTop === top) held += 1;
+      else [top, since, held] = [list.scrollTop, now, 0];
+      if (held >= 10 && now - since >= 200) done(true);
+      else if (now > end) done(false);
+      else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }), column);
   const mount = async ({ fit = 'fixed', readOnly = false } = {}) => {
     await page.evaluate(({ fit, readOnly }) => {
       const { preact, jsx, kit } = window.moonglassParts;
@@ -161,12 +179,17 @@ export async function pressedWhereItStands(browser, address, said) {
       await page.mouse.wheel(0, 700);
     }
     await still();
+    // A finger's swipe glides on, and a slow page is late with a wheel: where the column is left is read once it rests.
+    const rested = await atRest('A');
     const left = await at();
     await page.evaluate(() => window.sourceMoves('C1', 'C', null));
     await still();
     const later = await at();
     const seen = await sight('A1');
-    said(left.top > 300 && later.top === left.top && seen === 'gone', `a card pressed, ${byFinger ? 'a finger' : 'the wheel'} carries the column past it and there it stays (${left.top}, ${later.top} after a redraw)`);
+    const by = byFinger ? 'a finger' : 'the wheel';
+    said(rested && left.top > 300 && later.top === left.top && seen === 'gone', rested
+      ? `a card pressed, ${by} carries the column past it and there it stays (${left.top}, ${later.top} after a redraw)`
+      : `a card pressed, ${by} carries the column past it: the column never came to rest in 10 s (at ${left.top})`);
   }
 
   // A drag begun on a cut card: nothing scrolls as it begins, and it lands where it is let go.
