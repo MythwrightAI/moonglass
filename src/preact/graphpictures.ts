@@ -93,10 +93,11 @@ export class GraphPictures {
     if (this.play && (this.play.id !== frame.chosen || !frame.moving)) this.play = null;
     const wait = this.wait;
     if (!wait) return;
-    // A thing with nothing to play is not waited for.
+    // A thing with nothing to play is not waited for, nor one that is not in the source once the view is a person's.
     const there = frame.node?.id === wait.id;
     const holds = there ? frame.node!.picture : undefined;
-    if (!frame.moving || (there && (!pictured(holds) || holds!.steps.length < 2))) this.wait = null;
+    const missing = wait.id === frame.chosen && frame.arrived && !there;
+    if (!frame.moving || missing || (there && (!pictured(holds) || holds!.steps.length < 2))) this.wait = null;
     else if (wait.id === frame.chosen && frame.arrived && holds && performance.now() - wait.since >= STANDS_MS) {
       this.play = { id: wait.id, began: null };
       this.wait = null;

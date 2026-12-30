@@ -481,7 +481,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
           read: (name) => css.getPropertyValue(name),
           least: leastWords(surface),
           chosen,
-          arrived: now.fitted && now.seek === null && !now.travel,
+          // While no fit is kept, the view is at the thing sought after each.
+          arrived: !now.travel && (now.fitted ? now.seek === null : now.unkept !== null && (now.seek === null || now.shown.has(now.seek))),
           moving: allowed && !element.closest('[data-tier="flat"], [data-motion="calm"]'),
           node: chosen === null ? undefined : nodes.find((one) => one.id === chosen),
         });

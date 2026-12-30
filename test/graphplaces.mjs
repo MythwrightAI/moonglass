@@ -855,6 +855,16 @@ try {
     await own.page.close();
   }
 
+  // A stage too low for a box with a picture: the one pressed plays all the same.
+  {
+    const own = await opening({ initial: { tools: false }, things: [[holder('Alder', 0, 0)], []], width: 600, height: 170 });
+    await own.page.evaluate(() => window.motion('on'));
+    const seen = await watched(own, ['Alder'], 2600, () => pressOn(own, 'Alder'));
+    const rest = await atRest(own);
+    said(begun(seen, 'Alder') === 1 && rest === 0, `in a stage too low for its box a picture plays all the same (${begun(seen, 'Alder')}), then rests (${rest})`);
+    await own.page.close();
+  }
+
   // An app that hands over a new source as it hears a choice: the picture plays all the same.
   {
     const own = await pictured_();
