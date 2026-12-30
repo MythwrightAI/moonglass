@@ -183,6 +183,8 @@ try {
       await page.keyboard.insertText('\n');
       assert.equal(await written(), 'a = 1\n');
       assert.equal(await listed(), 0, 'closed after a new line said as a letter');
+      await page.keyboard.type('p');
+      assert.equal(await listed(), 1, 'and open on the letter after it');
     }
     await show({ indent: 4, roomBelow: 3, offers: true, text: 'ab' }, 3);
     await box.evaluate((area) => area.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertFromPaste', data: 'xy', cancelable: true, bubbles: true })));

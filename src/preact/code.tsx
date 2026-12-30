@@ -141,13 +141,17 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   const title = language?.names?.[0] ?? lang;
   const step = indentStep(indent);
   const python = [lang, ...(language?.names ?? [])].some((name) => /^(python|py)$/i.test(name));
-  // Set while the kit writes what is not a letter typed, so that no offers open on it.
+  // Set as the kit writes what is not a letter typed, so that no offers open on it, until the next thing is put in: where
+  // the writing answers an input method's own event, the browser says `input` only once that event is over.
   const quiet = useRef(false);
+  const writing = useRef(false);
   /** Writes in the place of what is chosen, as one change undo takes back; false where the browser writes nothing for a page. */
   const write = (words: string, letters: boolean): boolean => {
     quiet.current = !letters;
+    writing.current = true;
     const done = document.execCommand('insertText', false, words);
-    quiet.current = false;
+    writing.current = false;
+    if (!done) quiet.current = false;
     return done;
   };
   const paged = look === 'page';
@@ -335,6 +339,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
    * key. Where the browser writes nothing for a page, the event is left to it.
    */
   const onBeforeInput = (event: InputEvent) => {
+    if (!writing.current) quiet.current = false;
     const el = area.current;
     if (!el || (!room && !step) || !event.cancelable || event.isComposing) return;
     const value = el.value;
