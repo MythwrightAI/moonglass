@@ -176,6 +176,16 @@ try {
       said(!seen.length, `${where}, ${state}: it tells nothing (${JSON.stringify(seen).slice(0, 80)})`);
       if (playing) said(now > was && now < was + 0.3, `${where}: what plays goes on, and the line shows its place (${was} to ${now})`);
       else said(now === was, `${where}: paused, the place stays (${was} to ${now})`);
+      if (!framed && !playing) {
+        // As a screen reader changes it: no press and no key.
+        await page.waitForTimeout(600);
+        await page.locator('.mg-transport input').evaluate(input => {
+          input.value = '0.9';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        const set = await told(page);
+        said(set.length === 1 && set[0][0] === 0.9, `${where}: once the finger has gone, a value set with neither a press nor a key is told (${JSON.stringify(set)})`);
+      }
       said(!seeking, `${where}, ${state}: a finger set down does not count as seeking`);
       await context.close();
     }

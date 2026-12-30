@@ -56,6 +56,19 @@ test('a finger gone up or down first is a scroll: nothing is told, at its lift n
   assert.deepEqual(run([down, value(0.7), lift], gone.state).told, [[0.7, true]]);
 });
 
+test('once the finger has been gone a while, a value with neither a press nor a key is told, as a screen reader gives it', () => {
+  const gone: SlideEvent = { type: 'gone' };
+  const uses: SlideEvent[][] = [[down, value(0.8), move(103, 90), lift], [down, value(0.8), lift], [down, value(0.8), move(120, 100), lift], [down, value(0.8), cancel]];
+  for (const used of uses) {
+    const { state } = run(used);
+    assert.deepEqual(run([value(0.9, true)], state).told, []);
+    assert.deepEqual(run([gone, value(0.6), value(0.6, true)], state).told, [[0.6, false], [0.6, true]]);
+  }
+  // It takes nothing from a finger that is down.
+  assert.deepEqual(run([down, gone, value(0.8)]).told, []);
+  assert.deepEqual(run([down, value(0.8), move(120, 100), gone, value(0.9), lift]).told, [[0.8, false], [0.9, false], [0.9, true]]);
+});
+
 test('a diagonal is a scroll: only more along than up or down goes along', () => {
   assert.deepEqual(run([down, value(0.8), move(110, 110), value(0.9), lift]).told, []);
 });

@@ -11,7 +11,8 @@ export type Slide =
   | { phase: 'waiting'; id: number; x: number; y: number; held?: number }
   /** Going along; `before` is the value from before the first one told. */
   | { phase: 'along'; id: number; before: number; held?: number; told: boolean }
-  /** The finger's part is over: what the browser still sends counts for nothing until another press or a key. */
+  /** The finger's part is over: what the browser still sends for it counts for nothing, until another press, a key, or
+   *  the finger has been gone a while. */
   | { phase: 'spent' };
 
 /** `at` is the value the model has now. */
@@ -20,7 +21,9 @@ export type SlideEvent =
   | { type: 'move'; id: number; x: number; y: number; at: number }
   | { type: 'lift' | 'cancel'; id: number; at: number }
   | { type: 'value'; value: number; end: boolean; at: number }
-  | { type: 'key' };
+  | { type: 'key' }
+  /** No finger has been down for longer than the browser sends anything for one. */
+  | { type: 'gone' };
 
 export interface SlideOut {
   /** What to tell the model; `done` once it is let go. */
@@ -38,7 +41,7 @@ export function fingerSlide(state: Slide, event: SlideEvent): [Slide, SlideOut] 
     if (holds && !(event.touch && event.first)) return [state, {}];
     return [event.touch ? { phase: 'waiting', id: event.id, x: event.x, y: event.y } : null, {}];
   }
-  if (event.type === 'key') return [holds ? state : null, {}];
+  if (event.type === 'key' || event.type === 'gone') return [holds ? state : null, {}];
   if (event.type === 'value') {
     const { value, end, at } = event;
     if (!state) return [state, { tell: { value, done: end } }];

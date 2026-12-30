@@ -3,8 +3,9 @@
   "changes": [
     {
       "id": "playback-under-a-finger",
-      "kind": "looks",
-      "says": "Where the pointer is a finger the playback bar is 44 px tall with buttons 36 px wide, a compact top bar gives it a row of its own, and a finger on its time line tells a place only once it goes along it or lifts. An app's own rules for the same may go.",
+      "kind": "choice",
+      "says": "Where the pointer is a finger the playback bar is 44 px tall with buttons 36 px wide, a compact top bar gives it a row of its own, and a finger on its time line tells a place only once it goes along it or lifts.",
+      "decide": "Look at each bar on a phone, and at what stands under a compact top bar, which can be a row taller there. An app's own rules for the same, such as larger buttons or telling a scroll from a drag, may go.",
       "kept": [
         "kept/uses-transport-bar.tsx",
         "kept/uses-framed-player.tsx",

@@ -40,8 +40,8 @@ the menu's items and said that nothing else is changed; that sentence no longer 
 
 ## Consequences
 
-- Once a finger has had its part, what the browser still sends for it is not heard until another press or a key. A screen
-  reader that changes the value with neither is not heard until then.
+- Once a finger has had its part, what the browser still sends for it is not heard. A press or a key is heard at once, and a
+  value that comes with neither, as from a screen reader, from half a second after the last finger has gone.
 - The timeline is drawn by the kit, not the browser, where the pointer is coarse, but in forced colours.
 
 ## Where it lives
