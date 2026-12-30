@@ -264,4 +264,4 @@ that exists, and this index to every entry with its status and date.
 | [0222](0222-a-graph-may-stand-where-the-app-puts-it.md) | A graph may stand where the app puts it, as boxes of one size on the screen | accepted | 2026-12-30 |
 | [0223](0223-a-picture-in-a-graphs-box-played-once.md) | A box in a graph may hold a picture, played once in the chosen one | accepted | 2026-12-30 |
 | [0224](0224-a-large-graph-draws-what-is-in-sight.md) | A very large graph draws and asks for only what is in sight | accepted | 2026-12-30 |
-| [0225](0225-a-mark-may-come-out-of-another.md) | A mark may come out of another, and stands turned where it says so | proposed | 2026-12-30 |
+| [0225](0225-a-mark-may-come-out-of-another.md) | A mark may come out of another, and stands turned where it says so | accepted | 2026-12-30 |
