@@ -331,7 +331,8 @@ const source: GraphSource = {
   the view goes there where it is not whole in sight; `null` does nothing; `undefined` goes along the links. An id that
   is not there or is filtered away does nothing. Shift and an arrow stays along the links; in three dimensions the
   choice is made and the view stays. In a graph handed over in part the next thing may not be there yet: then go there
-  yourself and answer null.
+  yourself and answer null. You are asked also while the chosen thing itself is not handed over, so answer from your own
+  order and not from what is there.
 
   ```tsx
   next={(from, key) => {

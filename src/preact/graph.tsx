@@ -690,7 +690,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
     // By where things are seen, which a zoom across alone changes; three dimensions hand them over as seen.
     const places = dims === 3 ? at : asSeen(at, now.view);
     const middle = places === at ? about : { x: about.x * now.view.scale, y: about.y * now.view.down! };
-    if (!now.chosen || !places.has(now.chosen)) {
+    const key: ArrowKey = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown';
+    // Asked also while the chosen thing is not handed over (one far off, or a second quick press): the app knows its order.
+    const { to, named } = now.chosen ? arrowToward(now.chosen, key, places, neighbours.current, now.shown, plain ? told.current.next : undefined) : { to: null, named: false };
+    if (!named && !(now.chosen && places.has(now.chosen))) {
       let best: string | null = null;
       let far = Infinity;
       for (const id of now.shown) {
@@ -701,8 +704,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
       choose(best);
       return best !== null;
     }
-    const key: ArrowKey = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown';
-    const { to, named } = arrowToward(now.chosen, key, places, neighbours.current, now.shown, plain ? told.current.next : undefined);
     if (to) choose(to);
     // Where the app says none, a glide on its way goes on.
     else if (!named) theirs();

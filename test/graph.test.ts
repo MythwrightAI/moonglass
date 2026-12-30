@@ -319,6 +319,9 @@ test('an arrow goes where the app says, nowhere where it says none, and along th
   assert.deepEqual(toward(() => 'gone'), { to: null, named: true }, 'one not there: nothing, and not the links');
   assert.deepEqual(toward(() => 'c', new Set(['a', 'b'])), { to: null, named: true }, 'one filtered away');
   assert.deepEqual(toward(undefined, new Set(['a'])), { to: null, named: false });
+  // The chosen thing itself may not be there, in a graph handed over in part.
+  const away = (next?: NextThing) => arrowToward('away', 'ArrowRight', places, neighbours, new Set(['a', 'b', 'c']), next);
+  assert.deepEqual([away(() => 'c'), away(() => null), away(() => undefined)], [{ to: 'c', named: true }, { to: null, named: true }, { to: null, named: false }]);
 });
 
 test('words are searched for in the second line too', () => {

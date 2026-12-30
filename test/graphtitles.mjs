@@ -238,6 +238,24 @@ async function arrows() {
   await rested(part);
   await press(part, 'ArrowRight');
   said((await part.chosen()) === 'Far' && (await whole(part, 'far')), `in a graph handed over in part, the app chooses and shows what is not there yet and answers null: the view gets there (${await part.chosen()}, ${await part.raw()})`);
+
+  // The chosen thing not handed over, as at a second quick press or once the view is elsewhere: the app is asked too.
+  const away = async (answer) => {
+    await part.page.evaluate((answer) => {
+      window.asked = [];
+      window.choices = [];
+      window.draw({
+        chosen: 'away',
+        next: (from, key) => (window.asked.push(`${from} ${key}`), answer === 'links' ? undefined : answer),
+        onChoose: (node) => (window.choices.push(node?.id ?? null), window.draw({ chosen: node?.id ?? null })),
+      });
+    }, answer);
+    await rested(part);
+    await press(part, 'ArrowRight');
+    return `${await part.page.evaluate(() => window.asked.join())}: ${await choices(part)}`;
+  };
+  const [left, none, one] = [await away('links'), await away(null), await away('n1')];
+  said(left === 'away ArrowRight: far' && none === 'away ArrowRight: ' && one === 'away ArrowRight: n1' && (await whole(part, 'n1')), `with the chosen thing not handed over the app is asked from it all the same: what it names is chosen and in sight, none does nothing, and left to the links the one nearest the middle is chosen (${left}; ${none}; ${one})`);
   await part.page.close();
 
   const deep = await opening({ things: chain(), initial: { tools: false, chosen: null } });
