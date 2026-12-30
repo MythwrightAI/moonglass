@@ -262,4 +262,4 @@ that exists, and this index to every entry with its status and date.
 | [0220](0220-a-hidden-panel-is-kept.md) | A panel folded or put away is hidden, not taken down | accepted | 2026-12-29 |
 | [0221](0221-a-drawer-once-open-stays-shut.md) | The dock's drawer, once open, stays on the page shut | accepted | 2026-12-29 |
 | [0222](0222-a-graph-may-stand-where-the-app-puts-it.md) | A graph may stand where the app puts it, as boxes of one size on the screen | accepted | 2026-12-30 |
-| [0223](0223-a-picture-in-a-graphs-box-played-once.md) | A box in a graph may hold a picture, played once in the chosen one | proposed | 2026-12-30 |
+| [0223](0223-a-picture-in-a-graphs-box-played-once.md) | A box in a graph may hold a picture, played once in the chosen one | accepted | 2026-12-30 |
