@@ -1,6 +1,8 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/code#CodeViewProps.indent": "as before",
+    "src/core/code#indented.step": "as before",
     "src/core/graph#GraphNode.beside": "as before",
     "src/preact/graphpaint#GraphPaint.stoodOff": "as before",
     "src/core/tour#TourHeard.panel": "as before",

@@ -270,3 +270,4 @@ that exists, and this index to every entry with its status and date.
 | [0228](0228-title-lines-and-an-apps-order-for-the-arrows.md) | A box's title may take several lines, and an app may give the arrows its own order | accepted | 2026-12-30 |
 | [0229](0229-a-tour-shows-what-it-points-at.md) | A guided tour shows what it points at | accepted | 2026-12-30 |
 | [0230](0230-a-box-may-stand-beside-its-place.md) | A box in a graph may stand beside its place, and a picture may have a size of its own | accepted | 2026-12-30 |
+| [0231](0231-a-new-line-of-code-starts-under-the-one-before.md) | A new line of code starts under the one before, where the app says a step | proposed | 2026-12-30 |

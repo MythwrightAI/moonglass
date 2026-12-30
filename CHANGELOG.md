@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.447.0 (2026-12-30)
+
+- A new line of code can start under the one before: with `indent={4}` on a `CodeView`, Enter keeps the line's spaces,
+  in Python goes a step further in after a line that opens a block, Backspace among those spaces goes back a step, and
+  Tab goes by the same step. One Undo takes back a new line and its spaces together. An app that does not say `indent`
+  keeps the box it has. Offers of an app's language no longer open after a new line that reaches into the room below.
+  Apps have nothing to do.
+
 ## 0.446.0 (2026-12-30)
 
 - A box in a graph can stand beside its place: an app says how far with `beside`, up to 240 px each way, and the place

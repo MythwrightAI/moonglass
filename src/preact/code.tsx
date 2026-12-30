@@ -9,7 +9,8 @@ import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CodeMark, CodeProblem } from '../core/code.ts';
-import { codeLines, columnOf, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, outOfRoom, placeOf, problemSpan, problemStep, withRoom } from '../core/code.ts';
+import { indentStep, lineBroken, stepBack } from '../core/newline.ts';
+import { codeLines, columnOf, INDENT, indented,lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, outOfRoom, placeOf, problemSpan, problemStep, withRoom } from '../core/code.ts';
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
 import { languageLines, type CodeLanguage } from '../core/language.ts';
@@ -58,6 +59,12 @@ export interface CodeViewProps {
    * lines over it, and the room is whole again under it. None by default.
    */
   roomBelow?: number;
+  /**
+   * How many spaces one step is, a whole number from 1 to 8 (decision 0231): Enter starts the new line under the one
+   * before, in Python a step further in after a colon that opens a block, Backspace among a line's first spaces goes
+   * back a step, and Tab and Shift+Tab go by it. Not said, Enter and Backspace are the browser's and Tab goes by two.
+   */
+  indent?: number;
 }
 
 /** A line's tokens in their colours, what the search found marked over them. */
@@ -127,11 +134,15 @@ const UNMARKED: readonly CodeMark[] = [];
 /**
  * Code shown or edited, coloured by its language, with line numbers and a search.
  * @panel
- * @also editor, source, syntax highlighting, script, JSON, autocomplete, suggestions, go to definition, errors marked on lines, problems, warnings, lint
+ * @also editor, source, syntax highlighting, script, JSON, autocomplete, suggestions, go to definition, errors marked on lines, problems, warnings, lint, indent
  * @not code and plain text; not words with formatting.
  */
-export function CodeView({ text: given, language, lang = '', label, editable = false, onChange, problems = NONE, marks: lineMarks = UNMARKED, find = true, tall, head, look = 'box', roomBelow = 0 }: CodeViewProps) {
+export function CodeView({ text: given, language, lang = '', label, editable = false, onChange, problems = NONE, marks: lineMarks = UNMARKED, find = true, tall, head, look = 'box', roomBelow = 0, indent }: CodeViewProps) {
   const title = language?.names?.[0] ?? lang;
+  const step = indentStep(indent);
+  const python = [lang, ...(language?.names ?? [])].some((name) => /^(python|py)$/i.test(name));
+  // Set while the kit writes what is not a letter typed, so that no offers open on it.
+  const quiet = useRef(false);
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
   const [text, setText] = useState(given);
@@ -306,33 +317,52 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     if (language && now !== text) edited.current = true;
     else reveal(el.selectionEnd);
     if (language && event instanceof InputEvent) {
-      if (!event.isComposing && event.inputType === 'insertText') help.suggest();
+      if (!event.isComposing && !quiet.current && event.inputType === 'insertText') help.suggest();
       else help.close();
     }
   };
   /**
-   * Writing into the room below (decision 0210), as one change the browser's undo takes back at once: what is typed there,
-   * with the room made whole under it, and a line of the room taken away by Backspace only a step of the caret.
+   * What is written otherwise than the browser would, each as one change its undo takes back at once: a new line and a
+   * step back where the app says a step (decision 0231), and writing into the room below (0210), with the room made whole
+   * under it, a line of the room taken away by Backspace only a step of the caret. It goes by what is put in, never by the
+   * key. Where the browser writes nothing for a page, the event is left to it.
    */
   const onBeforeInput = (event: InputEvent) => {
     const el = area.current;
-    if (!room || !el) return;
+    if (!el || (!room && !step) || !event.cancelable || event.isComposing) return;
     const value = el.value;
-    const { selectionStart: from, selectionEnd: to } = el;
+    const { selectionStart: start, selectionEnd: end, selectionDirection } = el;
     const kind = event.inputType;
-    // What is put in at the caret, where it is known: typed, pasted, a new line. A word being composed or a drop is left be.
-    const data = kind === 'insertLineBreak' || kind === 'insertParagraph' ? '\n' : WRITTEN.has(kind) ? (event.data ?? event.dataTransfer?.getData('text/plain') ?? null) : null;
+    const breaks = kind === 'insertLineBreak' || kind === 'insertParagraph' || (kind === 'insertText' && event.data === '\n');
+    // What is put in, where it is known: typed, pasted, a new line. A drop is left be.
+    let data = breaks ? '\n' : WRITTEN.has(kind) ? (event.data ?? event.dataTransfer?.getData('text/plain') ?? null) : null;
+    let [from, to] = [start, end];
+    if (step && breaks) ({ from, to, insert: data } = lineBroken(value, start, end, step, python));
+    const back = step && kind === 'deleteContentBackward' && start === end ? stepBack(value, start, step) : 0;
+    if (back > 1) {
+      el.setSelectionRange(start - back, start);
+      if (document.execCommand('delete')) event.preventDefault();
+      else el.setSelectionRange(start, start);
+      return;
+    }
     if (data !== null) {
       const after = value.slice(0, from) + data + value.slice(to);
-      if (!outOfRoom(after, room).short) return;
+      const { text: left, short } = outOfRoom(after, room);
+      // The browser puts in the same by itself.
+      if (!short && (data === '\n' || !breaks) && to === end) return;
+      el.setSelectionRange(from, short ? value.length : to);
+      quiet.current = breaks;
+      const done = document.execCommand('insertText', false, short ? withRoom(left, room).slice(from) : data);
+      quiet.current = false;
+      if (!done) {
+        el.setSelectionRange(start, end, selectionDirection);
+        return;
+      }
       event.preventDefault();
-      const whole = withRoom(outOfRoom(after, room).text, room);
-      el.setSelectionRange(from, value.length);
-      document.execCommand('insertText', false, whole.slice(from));
       el.setSelectionRange(from + data.length, from + data.length);
       return;
     }
-    if (kind.startsWith('delete') && from === to) {
+    if (room && kind.startsWith('delete') && from === to) {
       const gone = kind === 'deleteContentBackward' ? value.slice(0, Math.max(0, from - 1)) + value.slice(from) : value.slice(0, from) + value.slice(from + 1);
       if (!outOfRoom(gone, room).short) return;
       // Only newlines of the room are on that side: the caret steps over one, and nothing is taken away.
@@ -359,14 +389,14 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     event.preventDefault();
     const { selectionStart: from, selectionEnd: to } = el;
     if (from === to && !event.shiftKey) {
-      document.execCommand('insertText', false, '  ');
+      document.execCommand('insertText', false, ' '.repeat(step || INDENT.length));
     } else {
       // The whole lines chosen, indented or not, put back as one change, so undo takes it back at once.
       const first = starts[placeOf(starts, from).line]!;
       const lastLine = placeOf(starts, Math.max(from, to - (to > from && held[to - 1] === '\n' ? 1 : 0))).line;
       const end = lastLine + 1 < starts.length ? starts[lastLine + 1]! - 1 : held.length;
       const region = held.slice(first, end);
-      const made = indented(region, from - first, to - first, event.shiftKey);
+      const made = indented(region, from - first, to - first, event.shiftKey, step || undefined);
       el.setSelectionRange(first, end);
       document.execCommand('insertText', false, made.text);
       el.setSelectionRange(first + made.from, first + made.to);

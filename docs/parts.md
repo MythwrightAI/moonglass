@@ -2148,7 +2148,7 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 
 ```tsx
 <DiffView older={was} newer={now} label="What it changed" layout={layout} onLayout={setLayout} />
-<CodeView text={source} lang="ts" label="The script" editable onChange={setSource} />
+<CodeView text={source} lang="python" label="The script" editable indent={4} onChange={setSource} />
 ```
 
 - `DiffView` shows `names` in both layouts, older first (by default Before and After). In one column, point at a shortened name to read it in full.
@@ -2182,6 +2182,7 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
   clipboard and undo are the browser's; Tab indents the lines chosen, Shift+Tab takes an indent off. Esc leaves the keyboard on the box: then Tab goes on to
   what follows the code (a problem under it first), Shift+Tab back to what is before it, and Enter goes back to writing
   at the same place.
+- With `indent={4}` (1 to 8) Enter starts the new line under the one before, a step further in after a colon that opens a block in Python, and Backspace among a line's first spaces, Tab and Shift+Tab go by that step (0231; `test/newline.mjs`).
 - For an app's own language pass `language={lamp}` in place of `lang` and `languages={[lamp]}` to Prose.
   See [Lamps](../demo/language.tsx) and [CodeLanguage](../src/core/language.ts). All members are optional.
   `names` lists fence aliases. `tokens(line, state, stateOnly)` returns the line as tokens including spaces,

@@ -65,15 +65,17 @@ export function matchesOnLine(matches: ReadonlyArray<readonly [number, number]>,
   return out;
 }
 
-/** What one indent is: two spaces. */
+/** What one indent is where the app says no step: two spaces. */
 export const INDENT = '  ';
 
 /**
  * What Tab (or Shift+Tab) does to the text with `from` to `to` chosen: with nothing chosen, Tab puts an indent where the
- * caret is; with lines chosen, each line is indented (or loses one indent). Gives the text and the new choice.
+ * caret is; with lines chosen, each line is indented (or loses one indent). An indent is `step` spaces. Gives the text
+ * and the new choice.
  */
-export function indented(text: string, from: number, to: number, out: boolean): { text: string; from: number; to: number } {
-  if (from === to && !out) return { text: `${text.slice(0, from)}${INDENT}${text.slice(to)}`, from: from + INDENT.length, to: from + INDENT.length };
+export function indented(text: string, from: number, to: number, out: boolean, step = INDENT.length): { text: string; from: number; to: number } {
+  const indent = ' '.repeat(step);
+  if (from === to && !out) return { text: `${text.slice(0, from)}${indent}${text.slice(to)}`, from: from + step, to: from + step };
   const starts = lineStarts(text);
   const first = placeOf(starts, from).line;
   const last = placeOf(starts, Math.max(from, to - (to > from && text[to - 1] === '\n' ? 1 : 0))).line;
@@ -83,15 +85,15 @@ export function indented(text: string, from: number, to: number, out: boolean): 
   for (let line = last; line >= first; line -= 1) {
     const start = starts[line]!;
     if (out) {
-      const lead = /^ {1,2}|^\t/.exec(result.slice(start))?.[0] ?? '';
+      const lead = new RegExp(`^ {1,${step}}|^\\t`).exec(result.slice(start))?.[0] ?? '';
       if (!lead) continue;
       result = `${result.slice(0, start)}${result.slice(start + lead.length)}`;
       shiftTo -= lead.length;
       if (line === first) shiftFrom -= Math.min(lead.length, from - start);
     } else {
-      result = `${result.slice(0, start)}${INDENT}${result.slice(start)}`;
-      shiftTo += INDENT.length;
-      if (line === first) shiftFrom += INDENT.length;
+      result = `${result.slice(0, start)}${indent}${result.slice(start)}`;
+      shiftTo += step;
+      if (line === first) shiftFrom += step;
     }
   }
   return { text: result, from: Math.max(0, from + shiftFrom), to: Math.max(0, to + shiftTo) };

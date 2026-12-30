@@ -42,7 +42,7 @@ function Changes() {
       <h2 class="demo-run-head">What the change changed</h2>
       <DiffView older={BEFORE} newer={AFTER} label="What the change changed" names={['The example', 'Yours']} tall="300px" />
       <h2 class="demo-run-head">The cell's checks</h2>
-      <CodeView text={script} lang="ts" label="The cell's checks" editable={editable === 'edit'} onChange={setScript} tall="260px" head={<Segmented label="Read or edit" options={['read', 'edit'] as const} value={editable} onChange={setEditable} names={{ read: 'Read', edit: 'Edit' }} />} />
+      <CodeView text={script} lang="ts" label="The cell's checks" indent={2} editable={editable === 'edit'} onChange={setScript} tall="260px" head={<Segmented label="Read or edit" options={['read', 'edit'] as const} value={editable} onChange={setEditable} names={{ read: 'Read', edit: 'Edit' }} />} />
     </div>
   );
 }
