@@ -12,6 +12,15 @@ checked with, and its own check says when the moon glass beside it is another.
 - A template's `choices` also holds a text option to its names, and a template's parts are handed `kit.kept`, where a
   person's choices are kept between visits.
 
+## 0.450.0 (2026-12-30)
+
+- In a `StorageSection` or an `AmountBar`, a part keeps its colour when the sizes change: the colour goes by its place in the
+  app's list, no longer by its size. The bar and the names under it still go from the largest to the smallest.
+- A part whose amount is 0 keeps its place in the list, so the others keep their colours. As before, it shows neither in the
+  bar nor among the names. Keep the list in one order and leave empty parts in it.
+- Where an app does not give its parts from the largest down, their colours change once with this version. Apps have nothing
+  to do.
+
 ## 0.449.0 (2026-12-30)
 
 - A fifth backdrop, `space()`: empty space with few stars and a slow drift forward. `quiet`, 0 to 1, says how quiet it

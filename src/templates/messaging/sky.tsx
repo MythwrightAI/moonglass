@@ -95,11 +95,21 @@ function Stars({ desk }: { desk: MessagingDesk }) {
     const from = at.stats().drawn;
     let timer = 0;
     const wait = () => {
-      if (at.stats().drawn > from) at.canvas.style.opacity = '';
-      else timer = window.setTimeout(wait, at.stats().state === 'running' ? 16 : 200);
+      clearTimeout(timer);
+      const { drawn, state } = at.stats();
+      if (drawn > from) {
+        woken.disconnect();
+        at.canvas.style.opacity = '';
+      } else if (state === 'running' || state === 'opening') timer = window.setTimeout(wait, 16);
     };
+    // Off, resting or in a hidden tab it draws nothing: heard of as it goes on, which it says on its canvas.
+    const woken = new MutationObserver(wait);
+    woken.observe(at.canvas, { attributes: true, attributeFilter: ['data-state'] });
     wait();
-    return () => clearTimeout(timer);
+    return () => {
+      woken.disconnect();
+      clearTimeout(timer);
+    };
   }, [ground]);
 
   // What is read may come, go or move: told once a frame at most, and only where something changed.

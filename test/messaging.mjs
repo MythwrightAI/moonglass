@@ -393,8 +393,9 @@ try {
     const behind = async (page, clip) => {
       const hide = await page.addStyleTag({ content: '.tpl { opacity: 0 !important; }' });
       const png = await page.screenshot(clip ? { clip } : undefined);
+      const rushing = (await sky(page))?.sceneStats?.rushing === 1;
       await hide.evaluate((one) => one.remove());
-      return page.evaluate(async (base64) => {
+      const found = await page.evaluate(async (base64) => {
         const image = new Image();
         image.src = `data:image/png;base64,${base64}`;
         await image.decode();
@@ -413,6 +414,7 @@ try {
         }
         return { corner, most, least };
       }, png.toString('base64'));
+      return { ...found, rushing };
     };
     const contrast = (a, b) => {
       const light = (rgb) => {
@@ -433,22 +435,29 @@ try {
       const got = await behind(page, { x: Math.max(0, box.x - 4), y: Math.max(0, box.y - 4), width: Math.min(box.width + 8, page.viewportSize().width - Math.max(0, box.x - 4)), height: box.height + 8 });
       const ink = await element.evaluate((one, pseudo) => getComputedStyle(one, pseudo).color.match(/\d+/g).slice(0, 3).map(Number), pseudo ?? null);
       const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
-      return { with: contrast(ink, got.most), without: contrast(ink, ground) };
+      return { with: contrast(ink, got.most), without: contrast(ink, ground), rushing: got.rushing };
     };
     /** Each of the words at rest and in the middle of a rush; none may read worse than the look asks of it. */
     const reads = async (page, width, where, words) => {
       for (const rushing of [false, true]) {
         const got = [];
         for (const [what, selector, pseudo] of words) {
-          if (rushing) {
+          let one = null;
+          // On a busy machine a picture may take longer than what is left of a rush: it counts where the rush goes on after it.
+          for (let tries = 0; tries < 4 && (!one || one.rushing !== rushing); tries += 1) {
             await till(page, 's.sceneStats.rushing === 0');
-            await page.evaluate(() => document.querySelector('canvas.mg-backdrop-layer').backdrop.rush());
-            await page.waitForTimeout(800);
+            if (rushing) {
+              await page.evaluate(() => document.querySelector('canvas.mg-backdrop-layer').backdrop.rush());
+              await till(page, 's.sceneStats.rushing === 1');
+              await page.waitForTimeout(500);
+            }
+            one = await beside(page, selector, pseudo);
           }
-          got.push({ what, ...(await beside(page, selector, pseudo)) });
+          got.push({ what, ...one });
         }
+        const late = got.filter((one) => one.rushing !== rushing).map((one) => one.what);
         const worse = got.filter((one) => one.with < Math.min(4.5, one.without) - 0.05);
-        said(worse.length === 0, `${width} px, ${where}, ${rushing ? 'mid rush' : 'at rest'}, a star beside each: ${got.map((one) => `${one.what} ${one.with.toFixed(1)} to 1 (${one.without.toFixed(1)} without)`).join(', ')}`);
+        said(worse.length === 0 && late.length === 0, `${width} px, ${where}, ${rushing ? 'mid rush' : 'at rest'}, a star beside each${late.length ? ` (no picture in time of ${late.join(', ')})` : ''}: ${got.map((one) => `${one.what} ${one.with.toFixed(1)} to 1 (${one.without.toFixed(1)} without)`).join(', ')}`);
       }
       await till(page, 's.sceneStats.rushing === 0');
     };
@@ -512,8 +521,17 @@ try {
       await page.waitForTimeout(200);
       const asked = await framesAsked(page, 1200);
       said(flat && asked.asked === 0, `flat: no frame is asked for (${asked.asked})`);
+      // The look changed while it is off: seen again on its new ground once it is on.
+      const seen = () => page.waitForFunction(() => document.querySelector('canvas.mg-backdrop-layer').style.opacity === '', null, { timeout: 5000 }).then(() => true, () => false);
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.waitForFunction(() => 'light' in document.documentElement.dataset && document.querySelector('canvas.mg-backdrop-layer').style.opacity === '0', null, { timeout: 5000 });
       await page.keyboard.press('Alt+t');
       await till(page, "s.state === 'running'");
+      const back = await seen();
+      const there = [await ground(), String((await behind(page)).corner)];
+      said(back && there[0] === there[1], `the look changed at flat: on again, it is seen on the new ground (${there.join(' drawn ')})`);
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await seen();
       await page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
         document.dispatchEvent(new Event('visibilitychange'));

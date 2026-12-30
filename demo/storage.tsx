@@ -34,17 +34,24 @@ const OFFERS: FreeOffer[] = [
 
 const COUNTED: Counted = { state: 'counted', at: Date.now() - 5 * 60_000 };
 
+/** What every second count finds otherwise, so that the parts are drawn in another order (moonglass-431). */
+const AGAIN: Readonly<Record<string, number>> = { builds: 12.4 * GB, 'kept-builds': 12.4 * GB, models: 21.6 * GB };
+
 function Working() {
   const [counted, setCounted] = useState<Counted>({ state: 'never' });
+  const [counts, setCounts] = useState(0);
   const [freed, setFreed] = useState<string[]>([]);
   const [freeing, setFreeing] = useState<Freeing | null>(null);
   const here = counted.state !== 'never';
+  const found = <T extends { id: string; amount?: number }>(all: readonly T[]): T[] => all.map((one) => (counts > 0 && counts % 2 === 0 && AGAIN[one.id] !== undefined ? { ...one, amount: AGAIN[one.id] } : one));
+  const offers = found(OFFERS);
+  // What was freed has been made again by the next count.
   const count = () => {
     setCounted({ state: 'counting' });
-    setTimeout(() => setCounted({ state: 'counted', at: Date.now() }), 700);
+    setTimeout(() => (setCounted({ state: 'counted', at: Date.now() }), setCounts((n) => n + 1), setFreed([])), 700);
   };
   const free = (ids: string[]) => {
-    const amount = OFFERS.filter((one) => ids.includes(one.id)).reduce((sum, one) => sum + one.amount, 0);
+    const amount = offers.filter((one) => ids.includes(one.id)).reduce((sum, one) => sum + one.amount, 0);
     setFreeing({ state: 'going', done: 1, of: 3, said: 'Freeing the builds…' });
     setTimeout(() => setFreeing({ state: 'going', done: 2, of: 3, said: 'Freeing the rest…' }), 400);
     setTimeout(() => (setFreed([...freed, ...ids]), setFreeing({ state: 'done', freed: amount, said: 'The builds are made again as you run each.' })), 900);
@@ -53,11 +60,12 @@ function Working() {
     <StorageSection
       label="This computer’s disk"
       total={512 * GB}
-      parts={here ? PARTS.filter((one) => !freed.includes(one.id)) : []}
-      kept={here ? KEPT.filter((one) => !freed.some((id) => one.id === id || one.id === `kept-${id}`)) : []}
+      // An empty part stays in the list, so that the others keep their colours.
+      parts={here ? found(PARTS).map((one) => (freed.includes(one.id) ? { ...one, amount: 0 } : one)) : []}
+      kept={here ? found(KEPT).filter((one) => !freed.some((id) => one.id === id || one.id === `kept-${id}`)) : []}
       counted={counted}
       onCount={count}
-      offers={OFFERS.filter((one) => !freed.includes(one.id))}
+      offers={offers.filter((one) => !freed.includes(one.id))}
       freeing={freeing}
       onFree={free}
       onFreed={() => setFreeing(null)}

@@ -1,5 +1,6 @@
 // Storage (moonglass-138), on the demo's page of it: counted by a press, its bar a meter whose parts stand in the key's
-// order with their figures, the room left said; what takes the room under its sorts, the largest first, opened and walked
+// order with their figures, each in the colour of its place in the demo's list, kept as another is emptied and as a new count
+// changes the order (moonglass-431), the room left said; what takes the room under its sorts, the largest first, opened and walked
 // by the keys; Free up space ticked, summed as it changes, freed and said, the keyboard back on its button; near full and
 // full said in words beside a mark; being counted, not counted, nothing kept, could not be read, refused and nothing to
 // free each in words; alike at flat and in a narrow room; the shots `storage-section` and `storage-free`.
@@ -45,14 +46,21 @@ try {
   const when = await words(page, `${work} .mg-storage-when`);
   said(/^Not counted yet\. Count$/.test(before) && /Counting/.test(counting) && when === 'Counted just now', `it says it is not counted, counts by a press, and says when it was ("${before}", "${counting}", "${when}")`);
 
-  const bar = await page.evaluate((work) => {
+  const drawn = () => page.evaluate((work) => {
     const one = document.querySelector(`${work} .mg-amount-bar`);
-    const parts = [...one.children].map((each) => ({ hue: each.dataset.hue ?? null, wide: each.getBoundingClientRect().width }));
-    const key = [...document.querySelectorAll(`${work} .mg-amount-key > li`)].map((each) => ({ hue: each.querySelector('.mg-amount-swatch').dataset.hue ?? null, said: each.innerText.replace(/\s+/g, ' ') }));
+    const parts = [...one.children].map((each) => ({ hue: each.dataset.hue ?? null, ink: getComputedStyle(each).backgroundColor, wide: each.getBoundingClientRect().width }));
+    const key = [...document.querySelectorAll(`${work} .mg-amount-key > li`)].map((each) => { const swatch = each.querySelector('.mg-amount-swatch'); return { name: each.querySelector('.mg-amount-name').textContent, hue: swatch.dataset.hue ?? null, ink: getComputedStyle(swatch).backgroundColor, said: each.innerText.replace(/\s+/g, ' ') }; });
     return { role: one.getAttribute('role'), text: one.getAttribute('aria-valuetext'), parts, key };
   }, work);
+  // Each part's colour is its place in the demo's own list, whatever its size.
+  const HUES = { Projects: '1', Builds: '2', 'Pictures and models': '3', Logs: '4', 'Everything else here': null };
+  /** The parts are those named, in that order, the largest first, each in its own colour in the bar and beside its name. */
+  const stands = ({ parts, key }, names) =>
+    key.map((one) => one.name).join() === [...names, 'Free'].join() && parts.length === names.length && parts.every((one, i) => one.hue === HUES[names[i]] && one.hue === key[i].hue && one.ink === key[i].ink && one.wide >= 1 && (i === 0 || one.hue === null || one.wide <= parts[i - 1].wide));
+  const coloured = (of) => of.key.map((one) => `${one.said}${one.hue ? ` in ${one.hue}` : ''}`).join(', ');
+  const bar = await drawn();
   said(bar.role === 'meter' && /^273 GB of 512 GB used, 239 GB left$/.test(bar.text), `the bar is a meter that says itself ("${bar.text}")`);
-  said(bar.parts.length === 5 && bar.parts.map((one) => one.hue).join() === '1,2,3,4,' && bar.parts.every((one, i) => one.hue === bar.key[i].hue && one.wide >= 1 && (i === 0 || i === 4 || one.wide <= bar.parts[i - 1].wide)) && bar.key[4].said === 'Everything else here 210 GB' && bar.key.at(-1).said === 'Free 239 GB', `the app's own parts have the colours, the largest the first, and what is not the app's none, in the order of the names under them (${bar.key.map((one) => one.said).join(', ')})`);
+  said(stands(bar, ['Builds', 'Projects', 'Pictures and models', 'Logs', 'Everything else here']) && bar.key[4].said === 'Everything else here 210 GB' && bar.key.at(-1).said === 'Free 239 GB', `the parts stand the largest first, the app's own in the colours of their places in its list and what is not the app's in none, in the order of the names under them (${coloured(bar)})`);
 
   const lines = () => page.evaluate((work) => [...document.querySelectorAll(`${work} .mg-breakdown-line`)].map((one) => `${'  '.repeat(Number(one.getAttribute('aria-level')) - 1)}${one.querySelector('.mg-breakdown-name').firstChild.textContent} ${one.querySelector('.mg-amount-figure').textContent}`), work);
   const heads = await page.locator(`${work} .mg-breakdown-head`).allInnerTexts();
@@ -97,6 +105,14 @@ try {
   await page.click(`${work} .mg-freeup button:has-text("Done")`);
   const back = await until(page, () => page.evaluate((work) => document.activeElement === [...document.querySelectorAll(`${work} button`)].find((one) => one.textContent.startsWith('Free up space')), work));
   said(Number(going) > 0 && done && back && !(await page.locator(`${work} [data-line="kept-builds"]`).count()), `freed, it says how far it is, then what came back, the line is gone and the keyboard is on the button again (${going} in a hundred first)`);
+
+  const emptied = await drawn();
+  said(stands(emptied, ['Projects', 'Pictures and models', 'Logs', 'Everything else here']), `a part that is emptied is neither in the bar nor among the names, and the others keep their colours (${coloured(emptied)})`);
+  await page.click(`${work} button:has-text("Count again")`);
+  await page.waitForSelector(`${work} .mg-storage-when[data-state="counting"]`);
+  await page.waitForSelector(`${work} .mg-storage-when[data-state="counted"]`);
+  const recounted = await drawn();
+  said(stands(recounted, ['Pictures and models', 'Projects', 'Builds', 'Logs', 'Everything else here']), `counted again with other sizes, the order changes and each keeps its colour, the emptied one back in its own (${coloured(recounted)})`);
 
   const state = (id) => words(page, `[data-state-of="${id}"]`);
   const near = await page.evaluate(() => ['near', 'full'].map((id) => { const one = document.querySelector(`[data-state-of="${id}"] .mg-amount-warn`); return `${one.textContent}${one.querySelector('svg') ? ' with a mark' : ''}`; }));
