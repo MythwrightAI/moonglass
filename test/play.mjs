@@ -25,7 +25,7 @@ function run(plays, code, ...args) {
 try {
   put('index.html', '<link rel="stylesheet" href="app.css"><body><script type="module" src="main.js"></script>');
   put('app.css', '');
-  put('main.tsx', `document.body.textContent = localStorage.item || 'fresh';
+  put('main.tsx', `document.body.textContent = location.search || localStorage.item || 'fresh';
     localStorage.item = 'used';
     document.body.onclick = async () => document.body.textContent = (await (await fetch('/agent', {method:'POST', body:'hello'})).json()).text;`);
   for (const [name, other] of [['a','b'], ['b','a']]) put(name + '.mjs', `
@@ -40,6 +40,13 @@ try {
       await page.mouse.click(10,10);
       await wait('answer', () => page.textContent('body'), value => value === 'yes');
       assert.deepEqual(requests, ['hello']);
+      if ('${name}' === 'a') {
+        await page.goto(url + '?event=landing');
+        await wait('the link', () => page.textContent('body'), value => value === '?event=landing');
+        await page.reload();
+        await wait('the link after a reload', () => page.textContent('body'), value => value === '?event=landing');
+        assert.equal(await page.evaluate(async () => (await fetch('/other?x')).status), 404);
+      }
       writeFileSync('${name}.done', '');
     }`);
   put('time.mjs', `import { accessSync } from 'node:fs';

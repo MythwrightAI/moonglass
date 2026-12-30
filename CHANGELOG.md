@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.443.0 (2026-12-30)
+
+- A play can open an app's page at an address with something after the question mark, such as `?event=landing`, so an
+  app can try out its links. Every other address is still not there. Apps have nothing to do.
+
 ## 0.442.0 (2026-12-30)
 
 - A graph's small pictures can be larger: an app says one size for them with `pictureSize`, up to 320 by 240 px. And

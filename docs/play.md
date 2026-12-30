@@ -24,7 +24,8 @@ export default async function ({ page, wait, see }) {
 
 Add one entry per module. Each default function runs in a fresh Node process with the app
 folder as its working directory. The bench builds once and opens each copy at its own
-loopback `url` in a clean browser context. The function gets the open Playwright `page`,
+loopback `url` in a clean browser context. A play may also open the page at `url + '?…'`,
+as a person following a link does. The function gets the open Playwright `page`,
 its `url`, and an empty temporary directory `data` for fixtures. Write there to keep files
 apart. The bench removes the directories at the end. Play scripts are trusted local code.
 

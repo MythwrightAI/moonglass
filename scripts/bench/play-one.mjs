@@ -40,7 +40,7 @@ async function play({ file, endpoint, data, html, replies }) {
   const requests = [];
   let fault;
   const server = createServer(async (request, response) => {
-    if (request.url === '/') return response.writeHead(200, { 'Content-Type': 'text/html' }).end(pageBytes);
+    if (request.url.split('?', 1)[0] === '/') return response.writeHead(200, { 'Content-Type': 'text/html' }).end(pageBytes);
     if (request.url !== '/agent' || request.method !== 'POST') return response.writeHead(404).end();
     try {
       let body = '';
