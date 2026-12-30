@@ -16,7 +16,6 @@ checked with, and its own check says when the moon glass beside it is another.
   words could be left out of sight. A log that follows its foot no longer stops following when a line grows just as new
   lines come. Whoever has scrolled up stays where they are. Apps have nothing to do.
 
-
 ## 0.432.0 (2026-12-29)
 
 - A letter in written text can now stand lower or higher, as in vₙ and x²: write `v<sub>n</sub>` and `x<sup>2</sup>`.
