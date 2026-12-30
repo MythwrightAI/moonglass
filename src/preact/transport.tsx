@@ -2,6 +2,7 @@
 // (`core/transport.ts`). Each button names its command's keys in its title where the app registered the commands.
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useFingerSlide } from './fingerslide.ts';
 import { watchTransport } from './fittransport.ts';
 import { usePutAway } from './opener.ts';
 import type { MoonGlass } from '../core/app.ts';
@@ -34,6 +35,8 @@ export function TransportBar({ model, app, prefix = 'transport', label = 'Playba
   const [folded, setFolded] = useState(false);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const slide = useFingerSlide(line);
+  const share = line ? (line.at() - line.from()) / (line.to() - line.from() || 1) : 0;
   usePutAway(open, () => popup.current, close, undefined, () => now.current);
   useLayoutEffect(() => watchTransport(bar.current!, one => {
     setFolded(one);
@@ -114,8 +117,8 @@ export function TransportBar({ model, app, prefix = 'transport', label = 'Playba
             value={line.at()}
             aria-label="Timeline"
             aria-valuetext={duration ? `${line.label?.(line.at()) ?? line.at()} of ${duration}` : line.label?.(line.at())}
-            onInput={(event) => line.seek(Number(event.currentTarget.value), false)}
-            onChange={(event) => line.seek(Number(event.currentTarget.value), true)}
+            style={{ '--mg-share': Math.max(0, Math.min(1, share)) }}
+            {...slide}
           />
           <span class="mg-scrub-at">{line.label ? line.label(line.at()) : Math.round(line.at())}</span>
         </label>

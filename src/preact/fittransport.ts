@@ -63,13 +63,18 @@ export function watchTransport(bar: HTMLElement, show: (folded: boolean) => void
     dragging = true;
     bar.dataset.seeking = '';
   };
+  // A finger may only be passing by: it begins to seek where it goes along (decision 0226).
+  const press = (event: PointerEvent) => {
+    if (event.pointerType !== 'touch') start();
+  };
   const finish = () => {
     if (!dragging) return;
     dragging = false;
     delete bar.dataset.seeking;
     fit();
   };
-  input?.addEventListener('pointerdown', start);
+  input?.addEventListener('pointerdown', press);
+  input?.addEventListener('mg-seekstart', start);
   window.addEventListener('pointerup', finish, true);
   window.addEventListener('pointercancel', finish, true);
   // Apply changes outside observer delivery. A folded fit-content host may
@@ -90,7 +95,8 @@ export function watchTransport(bar: HTMLElement, show: (folded: boolean) => void
     window.removeEventListener('resize', schedule);
     cancelAnimationFrame(frame);
     delete bar.dataset.seeking;
-    input?.removeEventListener('pointerdown', start);
+    input?.removeEventListener('pointerdown', press);
+    input?.removeEventListener('mg-seekstart', start);
     window.removeEventListener('pointerup', finish, true);
     window.removeEventListener('pointercancel', finish, true);
   };

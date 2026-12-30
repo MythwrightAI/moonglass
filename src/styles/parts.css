@@ -315,6 +315,8 @@
 }
 
 .mg-scrub input {
+  /* A finger going up or down over the line scrolls the page (decision 0226). */
+  touch-action: pan-y;
   width: min(140px, 9vw);
   accent-color: var(--mg-accent);
 }

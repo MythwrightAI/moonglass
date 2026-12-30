@@ -1,7 +1,7 @@
 /*
- * Where the pointer is a finger (decision 0211): the kit's rows that are pressed one at a time, an outline's lines and a menu's
- * items, are at least a finger's 44 px tall, whatever a look's size and density make them. Nothing else changes, and a mouse or a
- * pen sees the rows as the look draws them.
+ * Where the pointer is a finger (decisions 0211 and 0226): the kit's rows that are pressed one at a time, an outline's lines and a
+ * menu's items, and the playback bar's controls are at least a finger's 44 px tall, whatever a look's size and density make them.
+ * Nothing else changes, and a mouse or a pen sees them as the look draws them.
  */
 @media (pointer: coarse) {
   .mg-outline-line {
@@ -14,5 +14,76 @@
 
   .mg-menu-item {
     height: max(44px, calc(28px * var(--mg-tall)));
+  }
+
+  /* The playback bar. `watchTransport` counts a button by its flex-basis, so the width is said there too. */
+  .mg-tbtn {
+    width: 36px;
+    height: max(44px, calc(28px * var(--mg-tall)));
+  }
+
+  .mg-transport[data-transport] > .mg-tbtn {
+    flex-basis: 36px;
+  }
+
+  .mg-speed-now,
+  .mg-speeds button {
+    min-width: 36px;
+    min-height: 44px;
+  }
+
+  .mg-scrub input {
+    height: 44px;
+    margin-block: 0;
+  }
+
+  /* A top bar with no room left for the larger bar gives it a row of its own, so that nothing of it is squeezed or covered. */
+  .mg-topbar[data-fold-playback][data-fit='compact'] {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    min-height: 52px;
+  }
+
+  .mg-topbar[data-fold-playback][data-fit='compact'] .mg-transport {
+    order: 1;
+    flex: 1 1 240px;
+  }
+
+  /* The line's grip drawn large enough for a finger: 44 px tall to take hold of, a dot of 22 px to see. Forced colours keep
+     the browser's own slider. */
+  @media (forced-colors: none) {
+    .mg-scrub input {
+      appearance: none;
+      background: transparent;
+    }
+
+    .mg-scrub input::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: var(--mg-radius);
+      background: linear-gradient(90deg, var(--mg-accent) calc(14px + (100% - 28px) * var(--mg-share, 0)), var(--mg-dim) 0);
+    }
+
+    .mg-scrub input::-moz-range-track {
+      height: 4px;
+      border-radius: var(--mg-radius);
+      background: linear-gradient(90deg, var(--mg-accent) calc(14px + (100% - 28px) * var(--mg-share, 0)), var(--mg-dim) 0);
+    }
+
+    .mg-scrub input::-webkit-slider-thumb {
+      appearance: none;
+      width: 28px;
+      height: 44px;
+      margin-top: -20px;
+      border: 0;
+      background: radial-gradient(circle, var(--mg-accent) 11px, transparent 11.5px);
+    }
+
+    .mg-scrub input::-moz-range-thumb {
+      width: 28px;
+      height: 44px;
+      border: 0;
+      border-radius: 0;
+      background: radial-gradient(circle, var(--mg-accent) 11px, transparent 11.5px);
+    }
   }
 }

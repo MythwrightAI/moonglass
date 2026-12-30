@@ -236,6 +236,19 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
 Set `stepWord: 'minute'` on a `TransportModel` for “One minute back” and “One minute forward” on the buttons,
 in their tips and in `transportCommands`. Without a word these stay “Step back” and “Step forward”.
 
+Where the pointer is a finger (`pointer: coarse`) the buttons, the speeds and the timeline are 44 px tall and the
+buttons 36 px wide, less in width where there is no room for that (decision 0226). A compact `TopBar` with
+`foldPlayback` gives the bar a row of its own when it needs one.
+
+With a mouse, a pen or the keys `timeline.seek(at, false)` is called as the value changes and `seek(at, true)` when it
+is let go. With a finger on the timeline:
+
+- a finger set down calls nothing, and what plays goes on;
+- gone along, `seek(at, false)` as it goes and `seek(at, true)` once as it lifts; a tap calls `seek(at, true)` once;
+- gone up or down, it is a scroll, and nothing is called;
+- broken off by the system, nothing is called, or, where places were already told, `seek(before, true)` with the place
+  from before the first of them, so that an app which pauses or holds something while scrubbing can let go of it.
+
 ## Toasts: `app.toasts`
 
 Give `tip` for a shortened notice, as in `app.toasts.add('Line…', { tip: 'Line four' })`.

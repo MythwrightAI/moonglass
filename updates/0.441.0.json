@@ -1,0 +1,34 @@
+{
+  "version": "0.441.0",
+  "changes": [
+    {
+      "id": "playback-under-a-finger",
+      "kind": "looks",
+      "says": "Where the pointer is a finger the playback bar is 44 px tall with buttons 36 px wide, a compact top bar gives it a row of its own, and a finger on its time line tells a place only once it goes along it or lifts. An app's own rules for the same may go.",
+      "kept": [
+        "kept/uses-transport-bar.tsx",
+        "kept/uses-framed-player.tsx",
+        "kept/uses-mount-template.ts",
+        "kept/framed-picture-fills.tsx",
+        "kept/played-clock.tsx",
+        "kept/layout-group-settings.ts",
+        "kept/tier-in-view.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TransportBar",
+            "<FramedPlayer",
+            "mountTemplate"
+          ],
+          "in": [
+            "tsx",
+            "jsx",
+            "ts",
+            "js"
+          ]
+        }
+      }
+    }
+  ]
+}

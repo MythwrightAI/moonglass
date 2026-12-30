@@ -20,6 +20,15 @@ test('where the pointer is a finger, an outline line and a menu item are at leas
   for (const rule of css.match(/^[^@\s/*][^{}]*\{/gm) ?? []) assert.fail(`${rule} stands outside the coarse pointer's rules`);
 });
 
+test("where the pointer is a finger, the playback bar's controls are at least 44 px tall and its buttons 36 px wide", () => {
+  const inside = css.slice(css.indexOf('@media (pointer: coarse)'));
+  assert.match(inside, /\.mg-tbtn \{\s*width: 36px;\s*height: max\(44px, calc\(28px \* var\(--mg-tall\)\)\);/);
+  assert.match(inside, /\.mg-transport\[data-transport\] > \.mg-tbtn \{\s*flex-basis: 36px;/);
+  assert.match(inside, /\.mg-speed-now,\s*\.mg-speeds button \{\s*min-width: 36px;\s*min-height: 44px;/);
+  assert.match(inside, /\.mg-scrub input \{\s*height: 44px;/);
+  assert.match(inside, /::-webkit-slider-thumb \{[^}]*height: 44px;/);
+});
+
 test("a template's frame is as tall as what the browser shows of the page, with the window's height for a browser that has no other", () => {
   assert.match(frame, /\.tpl \{[^}]*height: 100vh;[^}]*height: 100dvh;/);
 });

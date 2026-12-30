@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.441.0 (2026-12-30)
+
+- The playback bar can be used with a finger. On a phone or a tablet its buttons, speeds and time line are 44 px tall, and
+  a top bar with no room for that gives the bar a row of its own. Touching the time line changes nothing until the finger
+  goes along it or lifts, so scrolling the page over it moves nothing, and a touch the system breaks off leaves the place
+  where it was. With a mouse, a pen or the keys nothing changes. An app with rules of its own for this, such as larger
+  buttons or telling a scroll from a drag, as MoonForge has, may take them out.
+
 ## 0.440.0 (2026-12-30)
 
 - In a moving picture of simple shapes, one shape can now become several: a new shape can come out of another, and goes
