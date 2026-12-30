@@ -199,7 +199,10 @@ mountTemplate(simulation, root, { options: { title: 'A wood' }, code: { model: w
   spoken words, kind, size and optional tone. Centres use a 1000 × 600 field fitted to the box.
   A link names its ends by key and uses size for line width. A dot names its link and gives
   `at` from 0 to 1. Set effect to pulse, spin, shake or light for one transition, then clear it
-  before repeating. Arrow keys walk the list. Try Queue, Network and Rally in Parameters at
+  before repeating. Arrow keys walk the list. For a drawing by itself, in a drawer for one, `glide={{ ms: 900, ease:
+  'in-out' }}` says how long the glide to new marks takes (180 ms) and how it goes (`linear`, `in`, `out` or `in-out`;
+  `linear` where not said), and `still` makes it a picture and nothing else: said by its label (hidden from a screen
+  reader where that is empty), no Tab stop and no keys, new marks there at once. Try Queue, Network and Rally in Parameters at
   `/examples/simulation/?stage=scenes` ([source](../examples/simulation/scenes.ts)).
 - A three scene is the three module's `simIn3d({ build(scene, look), show(made, state, look), centre, span })`,
   turned by a drag and zoomed by the wheel, loaded only where the app wants it.

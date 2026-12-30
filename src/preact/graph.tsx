@@ -13,7 +13,8 @@
 //   <GraphCanvas app={app} source={graph} label="Workspace" onOpen={(node) => open(node)} />
 //
 // An app may give each thing its place (`places="given"`, `node.at`), so that nothing is laid out, and draw things as
-// boxes (`marks="boxes"`, decision 0222; their rules are `src/core/graphboxes.ts`).
+// boxes (`marks="boxes"`, decision 0222; their rules are `src/core/graphboxes.ts`). A box may hold a small picture
+// (`node.picture`, decision 0223), still in every box and played once in the chosen one (`graphpictures.ts`).
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -21,7 +22,7 @@ import type { MoonGlass } from '../core/app.ts';
 import type { GraphDeep, GraphDeepHandle, GraphLink, GraphNode, GraphSource, GraphView, LayoutForces, Point } from '../core/graph.ts';
 import { asSeen, dotRadius, fitView, givenPlaces, hitAt, inkOf, inSight, kept, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
 import type { Box, BoxSize } from '../core/graphboxes.ts';
-import { boxAt, boxesChosen, boxSize, nearLine } from '../core/graphboxes.ts';
+import { boxAt, boxesChosen, boxSize, nearLine, pictured } from '../core/graphboxes.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
 import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
@@ -30,6 +31,7 @@ import { roomOf, underBody } from '../nav/room.ts';
 import { GraphMotion } from './graphmotion.ts';
 import { moving } from './figuremotion.ts';
 import { linkLine, markRadius, paintGraph } from './graphpaint.ts';
+import { GraphPictures } from './graphpictures.ts';
 import { leastWords } from './scale.ts';
 
 /** A colour for each kind, in order of first meeting: the look's own eight; the app may give its own. */
@@ -137,6 +139,12 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const handed = useRef<{ id: string | null; at: number }[]>([]);
   const appChosen = useRef(props.chosen);
   appChosen.current = props.chosen;
+  // The boxes' pictures; one the app chooses from the start plays too.
+  const [pictures] = useState(() => {
+    const made = new GraphPictures();
+    made.choose(props.chosen ?? null);
+    return made;
+  });
   const displayed = useRef<ReadonlyMap<string, Point> | null>(null);
   const settledTold = useRef(onSettled);
   settledTold.current = onSettled;
@@ -177,6 +185,9 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const sent = handed.current;
     const last = sent.at(-1);
     if (appChosen.current !== undefined && (last ? last.id !== id : appChosen.current !== id)) sent.push({ id, at: performance.now() });
+    // A press on the one chosen already draws nothing anew by itself: a frame is asked for.
+    pictures.choose(id, id === state.current.chosen);
+    app.frames.invalidate();
     setChosen(id);
     told.current.onChoose?.(id === null ? null : (told.current.nodes.find((one) => one.id === id) ?? null));
   };
@@ -191,6 +202,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const back = handed.current.findIndex((one) => one.id === props.chosen);
     if (back >= 0) return void handed.current.splice(0, back + 1);
     handed.current = [];
+    pictures.choose(props.chosen);
     state.current.seek = props.chosen;
     app.frames.invalidate();
   }, [props.chosen]);
@@ -235,17 +247,18 @@ export function GraphCanvas(props: GraphCanvasProps) {
     kept.chosen = new Map(all.filter((one) => taken.has(one.id)).map((one) => [one.id, one]));
     return kept.chosen;
   };
-  // A thing's box's size, measured once for its words.
+  // A thing's box's size, measured once for its words and whether it holds a picture.
   const sizeOf = (node: GraphNode, fonts: { title: string; second: string }): BoxSize => {
     const kept = sized.current;
-    const words = `${node.label}\n${node.second ?? ''}`;
+    const holds = pictured(node.picture);
+    const words = `${node.label}\n${node.second ?? ''}${holds ? '\n' : ''}`;
     let size = kept.sizes.get(words);
     if (!size) {
       const g = (kept.measure ??= document.createElement('canvas').getContext('2d')!);
       size = boxSize(node.label, node.second, (text, line) => {
         g.font = fonts[line];
         return g.measureText(text).width;
-      });
+      }, holds);
       kept.sizes.set(words, size);
     }
     return size;
@@ -266,6 +279,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     state.current.fitted = false;
     const lay = () => {
       const now = state.current;
+      pictures.changed();
       now.run?.stop();
       now.places = given ? givenPlaces(source.nodes(), dims) : placesOf(source.nodes(), dims);
       now.run = given ? null : runLayout({ places: now.places, links: source.links(), worker, forces, dims, moved: () => ((now.moves += 1), app.frames.invalidate(), now.deep?.moved()) });
@@ -448,7 +462,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const change = motion?.frame(nodes, now.places, now.view, now.shown, dt);
       displayed.current = change?.active ? change.places : null;
       const flow = allowed && links.some(link => link.flow && now.shown.has(link.from) && now.shown.has(link.to));
-      animating = Boolean(change?.active || flow || now.travel);
       let boxes: ReadonlyMap<string, BoxSize> | undefined;
       if (marksNow === 'boxes') {
         const were = sized.current.chosen;
@@ -458,6 +471,21 @@ export function GraphCanvas(props: GraphCanvasProps) {
         if (leaving.length) boxes = sized.current.chosen = new Map([...boxes, ...leaving.map((one) => [one.id, were.get(one.id)!] as const)]);
         element.dataset.boxes = String(boxes.size);
       } else delete element.dataset.boxes;
+      if (boxes) {
+        const chosen = now.chosen;
+        pictures.begin({
+          time,
+          width,
+          height,
+          ratio,
+          read: (name) => css.getPropertyValue(name),
+          least: leastWords(surface),
+          chosen,
+          arrived: now.fitted && now.seek === null && !now.travel,
+          moving: allowed && !element.closest('[data-tier="flat"], [data-motion="calm"]'),
+          node: chosen === null ? undefined : nodes.find((one) => one.id === chosen),
+        });
+      }
       const ground = css.getPropertyValue('--mg-bg').trim() || '#000';
       paintGraph(g, width, height, ratio, {
         boxes,
@@ -479,8 +507,18 @@ export function GraphCanvas(props: GraphCanvasProps) {
         ink: css.getPropertyValue('--mg-text').trim() || '#e4e4e4',
         dim: css.getPropertyValue('--mg-dim').trim() || '#a0a0a0',
         ground: css.backgroundColor && css.backgroundColor !== 'rgba(0, 0, 0, 0)' ? css.backgroundColor : css.getPropertyValue('--mg-bg').trim() || '#000',
+        picture: (node, box) => pictures.of(node, box),
       });
+      if (boxes) pictures.end();
+      else pictures.stop();
+      animating = Boolean(change?.active || flow || now.travel || pictures.going());
     });
+    // A hidden page: what played stands still, and is drawn so as the page is seen again.
+    const seen = () => {
+      if (document.hidden) pictures.stop();
+      app.frames.invalidate();
+    };
+    document.addEventListener('visibilitychange', seen);
     const stopNav = navigate(app, element, {
       zoomBy: (factor, about) => {
         const { width, height } = size();
@@ -537,6 +575,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
       clearTimeout(growing);
       watch.disconnect();
       looks.disconnect();
+      document.removeEventListener('visibilitychange', seen);
+      pictures.clear();
     };
   };
 
@@ -716,6 +756,9 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const wasClick = (event: MouseEvent) => Math.hypot(event.clientX - pressed.current.x, event.clientY - pressed.current.y) < DRAG_FROM;
   const chosenNode = chosen ? byId.get(chosen) : undefined;
   const flat = dims !== 3;
+  // What the chosen thing's picture shows, for whoever cannot see it: said after its title and second line.
+  const shows = marks === 'boxes' && flat && pictured(chosenNode?.picture) ? chosenNode!.picture!.label : undefined;
+  const unseen = shows ? <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>{`${shows} · `}</span> : null;
   const said = (
     <>
       {chosenNode && <span class="mg-graph-dot" style={{ background: colour(chosenNode.kind ?? '') }} />}
@@ -724,6 +767,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
           <strong class="mg-graph-status-name">{chosenNode.label}</strong>
           <span class="mg-graph-status-quiet">
             {chosenNode.second && `${chosenNode.second} · `}
+            {unseen}
             {chosenNode.kind} · {neighbours.current.get(chosenNode.id)?.size ?? 0} linked
           </span>
         </>
@@ -804,6 +848,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
         {look === 'boxed' ? (
           <p class="mg-graph-status" aria-live="polite">
             {status ? status(chosenNode ?? null) : said}
+            {status && unseen}
           </p>
         ) : (
           // Among boxes it is there with nothing chosen too, unseen, so that the fit can leave its height free.
@@ -812,6 +857,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
               {chosenNode ? (
                 <>
                   {chosenNode.label} · {chosenNode.second && `${chosenNode.second} · `}
+                  {unseen}
                   {chosenNode.kind} · {neighbours.current.get(chosenNode.id)?.size ?? 0} linked
                 </>
               ) : (

@@ -2,7 +2,7 @@
 // things have room to be one, what a point is over, and where a line between two marks begins and ends. A box's size
 // is worked out thing by thing (`boxSize`); every rule here goes by that size, never by one height for all.
 
-import type { Point } from './graph.ts';
+import type { GraphPicture, Point } from './graph.ts';
 
 export interface BoxSize {
   width: number;
@@ -10,6 +10,13 @@ export interface BoxSize {
   /** The title and the second line as they fit, cut with three dots where longer. */
   title: string;
   second?: string;
+  /** Whether it holds its thing's picture over the words. */
+  picture?: true;
+}
+
+/** Whether a thing's picture has a shape to draw: one with no steps, or only empty ones, is none. */
+export function pictured(picture: GraphPicture | undefined): boolean {
+  return !!picture?.steps.some((step) => step.marks.length > 0);
 }
 
 /** A box's place: its middle and its size. */
@@ -19,8 +26,11 @@ export interface Box extends Point {
   height: number;
 }
 
-/** A box's measures: at most this wide; `pad` at each side, the kind's mark and the gap after it before the words. */
-export const BOX = { most: 200, pad: 10, mark: 8, gap: 6, one: 30, two: 46 } as const;
+/**
+ * A box's measures: at most this wide; `pad` at each side, the kind's mark and the gap after it before the words; a
+ * picture's room over them, 5 to 3 as the field its shapes stand in.
+ */
+export const BOX = { most: 200, pad: 10, mark: 8, gap: 6, one: 30, two: 46, picture: { width: 160, height: 96 } } as const;
 
 /** Words cut to `room` pixels, ending in three dots. */
 export function cutToFit(text: string, room: number, measure: (text: string) => number): string {
@@ -35,13 +45,21 @@ export function cutToFit(text: string, room: number, measure: (text: string) => 
   return `${text.slice(0, low).trimEnd()}…`;
 }
 
-export function boxSize(title: string, second: string | undefined, measure: (text: string, line: 'title' | 'second') => number): BoxSize {
+export function boxSize(title: string, second: string | undefined, measure: (text: string, line: 'title' | 'second') => number, picture = false): BoxSize {
   const lead = BOX.pad + BOX.mark + BOX.gap;
   const room = BOX.most - lead - BOX.pad;
   const first = cutToFit(title, room, (text) => measure(text, 'title'));
   const under = second ? cutToFit(second, room, (text) => measure(text, 'second')) : undefined;
   const words = Math.max(measure(first, 'title'), under ? measure(under, 'second') : 0);
-  return { width: Math.min(BOX.most, Math.ceil(lead + words + BOX.pad)), height: under ? BOX.two : BOX.one, title: first, ...(under ? { second: under } : {}) };
+  const width = Math.min(BOX.most, Math.ceil(lead + words + BOX.pad));
+  const height = under ? BOX.two : BOX.one;
+  return {
+    width: picture ? Math.max(BOX.picture.width, width) : width,
+    height: picture ? BOX.picture.height + height : height,
+    title: first,
+    ...(under ? { second: under } : {}),
+    ...(picture ? { picture: true as const } : {}),
+  };
 }
 
 /** Boxes kept in a grid of cells as large as the largest, so only those in the cells round a place are looked at. */

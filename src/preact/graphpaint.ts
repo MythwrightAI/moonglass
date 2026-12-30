@@ -33,6 +33,8 @@ export interface GraphPaint {
   /** The things that are boxes, each with its size, and how a box is drawn (`marks="boxes"`). */
   boxes?: ReadonlyMap<string, BoxSize>;
   box?: { ground: string; line: string; radius: number; title: string; second: string };
+  /** A box's picture, a canvas of the picture's room at the stage's ratio; null where there is none to lay down yet. */
+  picture?: (node: GraphNode, box: Box) => HTMLCanvasElement | null;
 }
 
 /** A thing's mark's radius on the canvas: a square's half side, or a dot's by its links. */
@@ -199,11 +201,23 @@ function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSi
   g.fillStyle = style.ground;
   g.fill();
   g.globalAlpha = quiet;
+  const picture = box.picture ? paint.picture?.(node, box) : null;
+  if (picture) {
+    // Cut by the box's corners, and laid down on whole pixels of the canvas so that it stays as sharp as it was painted.
+    const ratio = g.getTransform().a;
+    g.save();
+    g.clip();
+    g.resetTransform();
+    g.drawImage(picture, Math.round((left + (box.width - BOX.picture.width) / 2) * ratio), Math.round(top * ratio));
+    g.restore();
+  }
   g.lineWidth = edge;
   g.strokeStyle = chosen ? paint.ink : node.id === paint.hover ? paint.dim : style.line;
   g.stroke();
   g.lineWidth = 1;
-  const first = top + (box.second ? 15 : box.height / 2);
+  // Where the words begin: under the picture, where the box holds one.
+  const under = box.picture ? top + BOX.picture.height : top;
+  const first = under + (box.second ? 15 : (box.height - (under - top)) / 2);
   g.fillStyle = paint.colour(node.kind ?? '');
   g.beginPath();
   g.arc(left + BOX.pad + BOX.mark / 2, first, BOX.mark / 2, 0, Math.PI * 2);
@@ -216,7 +230,7 @@ function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSi
   if (!box.second) return;
   g.fillStyle = paint.dim;
   g.font = style.second;
-  g.fillText(box.second, words, top + 32);
+  g.fillText(box.second, words, under + 32);
 }
 
 /** Titles under their dots, in the quieter ink edged in the ground, the one pointed at or chosen in the look's ink. */

@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.437.0 (2026-12-30)
+
+- A box in a graph can hold a small picture made of simple shapes. It stands still in every box, and plays once in the
+  one you choose, slowly enough to follow; choose it again to see it again. With motion turned off nothing plays. A
+  drawing outside the graph can now glide as slowly as an app says, softly at its start or end, and can be a picture
+  alone that the keyboard passes by. Graphs and drawings that ask for none of this look and move as they did. Apps have
+  nothing to do.
+
 ## 0.436.0 (2026-12-30)
 
 - A graph can now stand where the app puts it, so that left and right can mean something. A thing can be a box with a

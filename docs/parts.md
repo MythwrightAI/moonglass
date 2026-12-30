@@ -314,6 +314,28 @@ const source: GraphSource = {
 - Pure: `givenPlaces`, `fitView`; in `src/core/graphboxes.ts`, `boxSize`, `boxesChosen`, `boxAt`, `lineBetween`,
   `nearLine`.
 
+### A picture in a box (decision 0223)
+
+```tsx
+const mark = (x: number): Mark => ({ kind: 'circle', key: 'grain', x, y: 300, size: 120, tone: 'yellow', words: 'Grain' });
+const stones = { id: 'stones', label: 'Stone pair', picture: { label: 'Grain goes across',
+  steps: [{ marks: [mark(200)] }, { marks: [mark(800)], ms: 900, ease: 'in-out' }] } };
+```
+
+- With `marks="boxes"` a thing's `picture` stands over its title, 160 by 96 px, its shapes the scene's
+  [marks](../src/core/scene.ts) in the same 1000 × 600 field. Squares and dots do not read it. No steps, or only empty
+  ones, is no picture.
+- The **last** step stands still in every box. The chosen thing plays its steps once: the first stands for its `rest`,
+  then each glides in over its `ms` by its `ease` and stands for its `rest` (600 ms, `in-out` and 250 ms where not
+  said; `ms: 0` is there at once). One step alone never plays.
+- It plays a moment after a press or an arrow chooses the thing, or once the view has arrived at one the app chose; a
+  press on the chosen one plays it again. Another chosen, or Esc, and it stands still at once; so does one out of sight
+  or on a hidden page. With reduced motion, calm and the flat tier it never plays.
+- `label` is said after the chosen thing's title and second line.
+- Words in so small a picture stay at 12 px and soon cover the shapes: draw with shapes.
+- A box with a picture is about 142 px tall, and the fit keeps the line at the foot free: give the stage **at least 200 px
+  of height**, or it counts as too small for its marks.
+
 ### Drawn as Mythwright's graph (gap 65)
 
 ```tsx

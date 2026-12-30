@@ -3,6 +3,8 @@
   "options": {
     "src/core/graph#GraphNode.second": "as before",
     "src/core/graph#GraphNode.at": "as before",
+    "src/core/graph#GraphNode.picture": "as before",
+    "src/preact/graphpaint#GraphPaint.picture": "as before",
     "src/core/graph#GraphLink.dashed": "as before",
     "src/core/graph#GraphLink.arrow": "as before",
     "src/core/graph#GraphView.down": "as before",

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Box } from '../src/core/graphboxes.ts';
-import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine } from '../src/core/graphboxes.ts';
+import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine, pictured } from '../src/core/graphboxes.ts';
 
 /** Six pixels a letter, whichever line. */
 const measure = (text: string) => text.length * 6;
@@ -72,6 +72,23 @@ test('a line ends at the edge of each mark, on every side and corner of a box', 
   }
   assert.equal(lineBetween(centre, box, { x: 70, y: 0 }, box).touching, true);
   assert.equal(lineBetween(centre, box, centre, box).touching, true);
+});
+
+test('a box with a picture holds it over its words: at least as wide as it, and as much taller', () => {
+  const one = boxSize('Pump', undefined, measure, true);
+  const two = boxSize('Pump', 'Keeps the pressure up', measure, true);
+  assert.deepEqual([one.width, one.height, one.picture], [160, 126, true]);
+  assert.deepEqual([two.width, two.height], [160, 142]);
+  assert.ok(boxSize('A very long name that could never fit in two hundred pixels of a box', undefined, measure, true).width > 190);
+  assert.equal(boxSize('Pump', undefined, measure).picture, undefined);
+});
+
+test('a picture is one only where some step holds a shape', () => {
+  const mark = { kind: 'circle', key: 'a', x: 0, y: 0, size: 10, words: 'A' } as const;
+  assert.equal(pictured(undefined), false);
+  assert.equal(pictured({ steps: [] }), false);
+  assert.equal(pictured({ steps: [{ marks: [] }, { marks: [] }] }), false);
+  assert.equal(pictured({ steps: [{ marks: [mark] }] }), true);
 });
 
 test('how far a point is from a line is measured to the line between its ends, not past them', () => {

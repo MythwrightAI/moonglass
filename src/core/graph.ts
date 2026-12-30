@@ -5,6 +5,7 @@
 // (`src/preact/graph.tsx`) draws it on a canvas in the app's frames.
 
 import type { MoonGlass } from './app.ts';
+import type { Step } from './scene.ts';
 import { graphLayoutKit } from './graphkit.ts';
 import type { LayoutForces } from './graphkit.ts';
 
@@ -19,6 +20,14 @@ export interface GraphNode {
   second?: string;
   /** Where it stands, where the app gives the places (`places="given"`): one unit is a pixel at a scale of 1. */
   at?: Point;
+  /** A small picture over the words of its box (`marks="boxes"`), played once as the thing is chosen. */
+  picture?: GraphPicture;
+}
+
+/** A thing's picture: its steps, the last standing still, and what it shows in words. */
+export interface GraphPicture {
+  steps: readonly Step[];
+  label?: string;
 }
 
 export interface GraphLink {

@@ -1,25 +1,37 @@
 // <SceneView app={app} marks={marks} label="Waiting for service" />
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import { changes, picture, type Mark, type Pose } from '../core/scene.ts';
+import { changes, picture, type Ease, type Mark, type Pose } from '../core/scene.ts';
 import { calmOf } from '../core/presence.ts';
 import { lookOf } from '../core/simstage.ts';
 import { leastWords } from './scale.ts';
 import { paintScene } from './scenepaint.ts';
 
+/** A glide between two lists of marks, where none is said. */
+const GLIDE = { ms: 180, ease: 'linear' } as const;
+
 export interface SceneViewProps {
   app: MoonGlass;
   marks: readonly Mark[];
   label: string;
+  /** How long the glide to new marks takes (180 ms) and how it goes (`linear`), read as they come. */
+  glide?: { ms?: number; ease?: Ease };
+  /**
+   * A picture and nothing else: said by its label, or hidden from a screen reader where that is empty; no Tab stop and
+   * no keys, and new marks are there at once.
+   */
+  still?: boolean;
 }
 
 /** A stage of moving shapes, icons, words and packets on links from plain data. @panel */
-export function SceneView({ app, marks, label }: SceneViewProps) {
+export function SceneView({ app, marks, label, glide, still = false }: SceneViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [chosen, choose] = useState<string | null>(null);
   const index = Math.max(0, marks.findIndex(m => m.key === chosen));
-  const active = chosen === null ? undefined : marks[index];
+  const active = still || chosen === null ? undefined : marks[index];
   const update = useRef<(list: readonly Mark[], focus?: string) => void>(() => {});
+  const asked = useRef({ glide, still });
+  asked.current = { glide, still };
 
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -29,6 +41,8 @@ export function SceneView({ app, marks, label }: SceneViewProps) {
     let list: readonly Mark[] | undefined;
     let focus: string | undefined;
     let move = changes([],[]);
+    let ms: number = GLIDE.ms;
+    let ease: Ease = GLIDE.ease;
     let elapsed = 0;
     let dirty = true;
     let environment = true;
@@ -44,8 +58,12 @@ export function SceneView({ app, marks, label }: SceneViewProps) {
     };
     update.current = (next, key) => {
       if (list !== next) {
+        const { glide, still } = asked.current;
+        const said = glide?.ms;
+        ms = said !== undefined && Number.isFinite(said) && said >= 0 ? said : GLIDE.ms;
+        ease = glide?.ease ?? GLIDE.ease;
         move = changes(poses,next);
-        elapsed = list && move.moving ? 0 : 180;
+        elapsed = !still && list && move.moving ? 0 : ms;
         list = next;
       }
       focus = key;
@@ -71,12 +89,13 @@ export function SceneView({ app, marks, label }: SceneViewProps) {
         instant = !!el.closest('[data-tier="flat"]') ||
           calmOf(app.motion, reduced.matches, !!el.closest('[data-motion="calm"]'));
       }
-      elapsed = instant ? 180 : elapsed + dt*1000;
-      poses = picture(move,elapsed/180);
+      elapsed = instant || asked.current.still ? ms : elapsed + dt*1000;
+      const moving = elapsed < ms;
+      poses = picture(move, moving ? elapsed/ms : 1, ease);
       paintScene(g,poses,look,least,ratio,focus);
       el.dataset.draws = String(++draws);
-      el.dataset.moving = String(elapsed < 180);
-      if (elapsed < 180) again();
+      el.dataset.moving = String(moving);
+      if (moving) again();
     });
     const size = new ResizeObserver(resize);
     size.observe(el);
@@ -93,8 +112,11 @@ export function SceneView({ app, marks, label }: SceneViewProps) {
     };
   },[app]);
   useLayoutEffect(() => update.current(marks,active?.key),[app,marks,active?.key]);
+  const style = {display:'block',width:'100%',height:'100%'};
+  if (still) return <canvas ref={canvas} style={style} data-scene
+    role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : 'true'} />;
   return <>
-  <canvas ref={canvas} style={{display:'block',width:'100%',height:'100%'}} data-scene
+  <canvas ref={canvas} style={style} data-scene
     tabIndex={0} role="application" aria-label={active ? label + ', ' + active.words : label}
     onFocus={() => choose(marks[0]?.key ?? null)} onBlur={() => choose(null)}
     onKeyDown={e => {

@@ -49,6 +49,71 @@ try {
   await single.emulateMedia({reducedMotion:'reduce'});
   assert.deepEqual(await drive(true),[[800,30,1]]);
   console.log('System reduced motion, first and only paint at x=800, radius 30, full opacity');
+  await single.emulateMedia({reducedMotion:'no-preference'});
+  // A glide the app says (moonglass-418): 900 ms, softly in and out, timed from the marks to the last paint.
+  const long = await single.evaluate(async () => {
+    const { preact, kit } = window.moonglassParts;
+    const { app } = window.moonglassDemo;
+    const host = document.body.appendChild(document.createElement('div'));
+    host.style.cssText = 'position:fixed;left:0;top:0;width:500px;height:300px;z-index:100';
+    const draw = x => preact.render(preact.h(kit.SceneView,{app, label:'Long', glide:{ms:900,ease:'in-out'},
+      marks:[{kind:'circle',key:'car',x,y:300,size:60,words:'Car'}]}),host);
+    const el = () => host.querySelector('[data-scene]');
+    const rest = async () => { do await new Promise(requestAnimationFrame); while (el().dataset.moving === 'true'); };
+    draw(200);
+    await new Promise(requestAnimationFrame);
+    await rest();
+    const g = el().getContext('2d');
+    const arc = g.arc;
+    const xs = [];
+    g.arc = function(...args) { xs.push([performance.now(),args[0]]); arc.apply(this,args); };
+    const began = performance.now();
+    draw(800);
+    await rest();
+    preact.render(null,host);
+    host.remove();
+    return xs.map(([at,x]) => [at-began,x]);
+  });
+  const half = long.find(([at]) => at >= 225)[1];
+  assert.ok(long.at(-1)[0] >= 850 && long.at(-1)[0] <= 1050, 'a glide of 900 ms took '+long.at(-1)[0]);
+  assert.equal(long.at(-1)[1],800);
+  assert.ok(half > 200 && half < 350, 'a quarter of the way in time, softly in, it stands at '+half);
+  console.log('A glide of 900 ms in and out ended after',Math.round(long.at(-1)[0]),'ms');
+  // A still drawing is a picture the keyboard passes by.
+  await single.evaluate(() => {
+    const { preact, kit } = window.moonglassParts;
+    const { app } = window.moonglassDemo;
+    const host = document.body.appendChild(document.createElement('div'));
+    host.id = 'stills';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:500px;height:600px;z-index:100';
+    const marks = [{kind:'circle',key:'car',x:500,y:300,size:60,words:'Car'}];
+    window.stills = list => preact.render(preact.h('div',null,
+      preact.h('button',{id:'before'},'Before'),
+      preact.h('div',{style:'height:200px'},preact.h(kit.SceneView,{app,label:'A car',marks:list,still:true})),
+      preact.h('div',{style:'height:200px'},preact.h(kit.SceneView,{app,label:'',marks:list,still:true})),
+      preact.h('button',{id:'after'},'After')),host);
+    window.stills(marks);
+  });
+  const stills = single.locator('#stills [data-scene]');
+  await single.waitForFunction(() => [...document.querySelectorAll('#stills [data-scene]')].every(el => el.dataset.moving === 'false'));
+  await single.locator('#before').focus();
+  await single.keyboard.press('Tab');
+  assert.equal(await single.evaluate(() => document.activeElement.id),'after');
+  assert.deepEqual(await stills.evaluateAll(all => all.map(el => [el.getAttribute('role'),el.getAttribute('aria-label'),el.getAttribute('aria-hidden'),el.getAttribute('tabindex')])),
+    [['img','A car',null,null],[null,null,'true',null]]);
+  assert.equal(await single.locator('#stills [role=status]').count(),0);
+  // The demo page's own backdrop asks for frames: the drawings' own draws are what is counted.
+  const drawn = () => stills.evaluateAll(all => all.map(el => el.dataset.draws));
+  const were = await drawn();
+  await single.waitForTimeout(500);
+  assert.deepEqual(await drawn(),were);
+  const atOnce = await single.evaluate(async () => {
+    window.stills([{kind:'circle',key:'car',x:800,y:300,size:60,words:'Car'}]);
+    await new Promise(requestAnimationFrame);
+    return [...document.querySelectorAll('#stills [data-scene]')].map(el => el.dataset.moving);
+  });
+  assert.deepEqual(atOnce,['false','false']);
+  console.log('Still drawings are passed by with Tab, take new marks at once and ask for no frame');
   await single.close();
   const page = await browser.newPage({ viewport:{width:1280,height:800}, deviceScaleFactor:1.25 });
   page.setDefaultTimeout(6000);

@@ -71,6 +71,7 @@ window.draw = (more = {}) => {
   }), document.getElementById('stage'));
 };
 window.things = () => nodes.map((one) => ({ ...one }));
+window.fresh = () => window.draw({ source: { ...source } });
 window.change = (work) => { [nodes, links] = work(nodes, links); heard(); };
 window.size = (node) => {
   const g = document.createElement('canvas').getContext('2d');
@@ -601,6 +602,380 @@ try {
     await late.press({ x: at.x + now.width / 2 - 1.5, y: at.y });
     said(now.width > was.width + 3 && (await late.chosen())?.startsWith('Peg'), `boxes are measured again once the page's letters have loaded (${was.width} then ${now.width} wide: ${await late.chosen()})`);
     await late.page.close();
+  }
+
+  // Pictures in the boxes (moonglass-418). Each is one dot that goes from the left (100) by the middle (500) to the right
+  // (900) of its field, so where it stands says how far the playing is.
+  const dot = (x, y = 300) => [{ kind: 'circle', key: 'dot', x, y, size: 180, tone: 'ink', words: 'Dot' }];
+  const glides = (y) => ({ label: 'The dot goes across', steps: [{ marks: dot(100, y), rest: 300 }, { marks: dot(500, y), ms: 400, ease: 'linear', rest: 200 }, { marks: dot(900, y), ms: 800, ease: 'linear' }] });
+  const holder = (id, x, y, more) => ({ id, label: id, second: 'Turned oak', at: { x, y }, picture: glides(), ...more });
+  const row = [
+    [holder('Alder', 0, 0), holder('Birch', 200, 0), holder('Cedar', 400, 0), holder('Damson', 600, 0), { id: 'Elm', label: 'Elm', second: 'No picture', at: { x: 300, y: 200 } }],
+    [{ from: 'Alder', to: 'Birch' }, { from: 'Birch', to: 'Cedar' }, { from: 'Cedar', to: 'Damson' }],
+  ];
+  // Where a thing's picture stands on the canvas, in its pixels, two inside its edge so that a chosen box's ring is left out.
+  const places = (own, ids) =>
+    own.page.evaluate(
+      async ([ids]) => {
+        const surface = document.querySelector('.mg-graph-surface');
+        const [x, y, scale] = surface.dataset.view.split(' ').map(Number);
+        const canvas = document.querySelector('.mg-graph-canvas');
+        return Object.fromEntries(
+          window
+            .things()
+            .filter((one) => ids.includes(one.id))
+            .map((one) => {
+              const cx = canvas.clientWidth / 2 + (one.at.x - x) * scale;
+              const cy = canvas.clientHeight / 2 + (one.at.y - y) * scale;
+              return [one.id, { left: Math.round(cx - 80) + 2, top: Math.round(cy - (one.second ? 71 : 63)) + 2, width: 156, height: 92 }];
+            }),
+        );
+      },
+      [ids],
+    );
+  // Every frame drawn over `ms` while `work` is done: when, where each picture's dot stands in its field (null where it is
+  // not seen), and what differs from the frame before outside the pictures of `ids`' first.
+  const watched = async (own, ids, ms, work = async () => {}) => {
+    const rects = await places(own, ids);
+    await own.page.evaluate(
+      ([rects, ids]) => {
+        const canvas = document.querySelector('.mg-graph-canvas');
+        const g = canvas.getContext('2d');
+        const stood = (rect) => {
+          const data = g.getImageData(rect.left, rect.top, rect.width, rect.height).data;
+          const ground = (rect.width * 3 + 3) * 4;
+          let sum = 0;
+          let count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (Math.abs(data[i] - data[ground]) + Math.abs(data[i + 1] - data[ground + 1]) + Math.abs(data[i + 2] - data[ground + 2]) < 90) continue;
+            sum += (i / 4) % rect.width;
+            count += 1;
+          }
+          return count ? Math.round((sum / count + 2) / 0.16) : null;
+        };
+        const whole = () => new Uint32Array(g.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
+        const own = rects[ids[0]];
+        const record = (window.record = { frames: [], asked: 0, pressed: null, real: window.requestAnimationFrame });
+        let was = whole();
+        record.presses = [];
+        record.press = () => {
+          record.presses.push(performance.now());
+          record.pressed ??= record.presses[0];
+        };
+        addEventListener('pointerdown', record.press, true);
+        addEventListener('keydown', record.press, true);
+        window.requestAnimationFrame = (work) => {
+          record.asked += 1;
+          return record.real.call(window, (t) => {
+            work(t);
+            const now = whole();
+            let outside = 0;
+            for (let i = 0; i < now.length; i += 1) {
+              if (now[i] === was[i]) continue;
+              const x = i % canvas.width;
+              const y = Math.floor(i / canvas.width);
+              if (x < own.left || x >= own.left + own.width || y < own.top || y >= own.top + own.height) outside += 1;
+            }
+            was = now;
+            record.frames.push({ at: performance.now(), outside, x: Object.fromEntries(Object.entries(rects).map(([id, rect]) => [id, stood(rect)])) });
+          });
+        };
+      },
+      [rects, ids],
+    );
+    const began = Date.now();
+    await work();
+    await own.page.waitForTimeout(Math.max(0, ms - (Date.now() - began)));
+    return own.page.evaluate(() => {
+      const record = window.record;
+      window.requestAnimationFrame = record.real;
+      removeEventListener('pointerdown', record.press, true);
+      removeEventListener('keydown', record.press, true);
+      const from = record.pressed ?? record.frames[0]?.at ?? 0;
+      const gaps = record.frames.slice(1).map((one, i) => one.at - record.frames[i].at);
+      return { asked: record.asked, presses: record.presses.map((one) => one - from), gap: Math.max(16.7, ...gaps.filter((one) => one < 200)), frames: record.frames.map((one) => ({ ...one, at: one.at - from })) };
+    });
+  };
+  const xs = (seen, id) => seen.frames.map((one) => one.x[id]);
+  const by = (x, to) => x !== null && x !== undefined && Math.abs(x - to) <= 12;
+  const left = (seen, id) => seen.frames.filter((one) => !by(one.x[id], 900));
+  // How often a picture began again from its first step.
+  const begun = (seen, id) => xs(seen, id).filter((x, i, all) => by(x, 100) && !by(all[i - 1] ?? 900, 100)).length;
+  const pictured_ = async (initial = {}, things = row) => {
+    const own = await opening({ initial: { tools: false, ...initial }, things });
+    await own.page.evaluate(() => window.motion('on'));
+    await own.page.mouse.move(2, 2);
+    await own.frames();
+    return own;
+  };
+  const pressOn = async (own, id) => {
+    const point = await own.at(id);
+    await own.page.mouse.click(point.x, point.y);
+    await own.page.mouse.move(2, 2);
+  };
+  const pixelsOf = async (own, id) => {
+    const rect = (await places(own, [id]))[id];
+    return own.page.evaluate((rect) => document.querySelector('.mg-graph-canvas').getContext('2d').getImageData(rect.left, rect.top, rect.width, rect.height).data.join(), rect);
+  };
+  const atRest = async (own) => (await framesAsked(own.page, 1500)).asked;
+  const four = ['Alder', 'Birch', 'Cedar', 'Damson'];
+
+  {
+    const own = await pictured_();
+    // An attribute the graph watches, set to what it was: one frame.
+    const shown = await watched(own, four, 200, () => own.page.evaluate(() => (document.documentElement.dataset.tier = 'full')));
+    const last = shown.frames.at(-1)?.x;
+    const rest = await atRest(own);
+    const before = await pixelsOf(own, 'Alder');
+    const seen = await watched(own, four, 2600, () => pressOn(own, 'Alder'));
+    const first = (to) => seen.frames.find((one) => by(one.x.Alder, to) && one.at > 200)?.at;
+    const middle = first(500);
+    const ended = seen.frames.find((one, i) => one.at > 1200 && by(one.x.Alder, 900))?.at;
+    const late = 2 * seen.gap + 20;
+    said(rest === 0 && four.every((id) => by(last?.[id], 900)), `the last step stands still in every box, and no frame is asked for (${JSON.stringify(last ?? null)}; ${rest} in 1.5 s)`);
+    said(begun(seen, 'Alder') === 1 && middle >= 850 - 20 && middle <= 850 + late && ended >= 1850 - 20 && ended <= 1850 + late, `the chosen one plays once, each step as long as it says: from the press at the middle after ${middle?.toFixed(0)} ms (850), at its end after ${ended?.toFixed(0)} ms (1850), frames up to ${seen.gap.toFixed(0)} ms apart`);
+    const gliding = xs(seen, 'Alder').filter((x) => x !== null && x > 130 && x < 470).length;
+    const outside = seen.frames.filter((one) => one.at > 200).reduce((sum, one) => sum + one.outside, 0);
+    said(gliding > 5 && outside === 0 && ['Birch', 'Cedar', 'Damson'].every((id) => !left(seen, id).length), `it glides (${gliding} places on the way to the middle), and only its own part of the canvas changes (${outside} pixels elsewhere)`);
+    const after = await atRest(own);
+    said(after === 0 && (await pixelsOf(own, 'Alder')) === before, `then no frame is asked for (${after} in 1.5 s) and the picture is, to the pixel, the one from before it was chosen`);
+
+    const line = (await own.page.locator('.mg-graph-said').textContent()) ?? '';
+    said(line.startsWith('Alder · Turned oak · The dot goes across · ') && line.split('The dot goes across').length === 2 && (await own.surface.getAttribute('tabindex')) === '0' && (await own.page.locator('[tabindex]').count()) === 1, `what it shows is said once, after its title and second line (“${line}”), with no new Tab stop`);
+
+    const again = await watched(own, four, 2400, () => pressOn(own, 'Alder'));
+    said(begun(again, 'Alder') === 1, `pressed again, it plays again (${begun(again, 'Alder')} time)`);
+
+    const other = await watched(own, four, 3200, async () => {
+      await pressOn(own, 'Alder');
+      await own.page.waitForTimeout(600);
+      await pressOn(own, 'Birch');
+    });
+    const chose = other.presses[1];
+    const stopped = left(other, 'Alder').filter((one) => one.at > chose + 2 * other.gap + 20).length;
+    said(left(other, 'Alder').length > 0 && !stopped && begun(other, 'Birch') === 1, `another chosen half way: the first stands still at once (${stopped} frames later than it should) and the other plays`);
+
+    const escaped = await watched(own, four, 1200, async () => {
+      await pressOn(own, 'Alder');
+      await own.page.waitForTimeout(500);
+      await own.page.keyboard.press('Escape');
+    });
+    const let_ = escaped.presses[1];
+    const on = left(escaped, 'Alder').filter((one) => one.at > let_ + 2 * escaped.gap + 20).length;
+    said(left(escaped, 'Alder').length > 0 && !on && (await atRest(own)) === 0, `Esc half way: still at once (${on} frames later than it should), and no frame after`);
+
+    // Going along with the arrows held.
+    await pressOn(own, 'Alder');
+    await own.page.waitForTimeout(2400);
+    await own.surface.focus();
+    const held = await watched(own, ['Birch', 'Cedar', 'Damson'], 2800, async () => {
+      for (let i = 0; i < 3; i += 1) {
+        await own.page.keyboard.press('ArrowRight');
+        await own.page.waitForTimeout(40);
+      }
+    });
+    said((await own.chosen())?.startsWith('Damson') && !left(held, 'Birch').length && !left(held, 'Cedar').length && begun(held, 'Damson') === 1, `with the arrows held, nothing passed starts to play (${left(held, 'Birch').length}, ${left(held, 'Cedar').length} frames), and the one stopped at plays once`);
+    await own.key('Escape');
+
+    // A source that says it changed, a pan and a zoom do not begin it again.
+    const moved = await watched(own, four, 2600, async () => {
+      await pressOn(own, 'Birch');
+      await own.page.waitForTimeout(700);
+      await own.page.evaluate(() => window.change((nodes, links) => [nodes.map((one) => ({ ...one })), links]));
+    });
+    said(begun(moved, 'Birch') === 1 && left(moved, 'Birch').at(-1).at > 1500, `a source that says it changed does not begin it again (${begun(moved, 'Birch')} time, to ${left(moved, 'Birch').at(-1).at.toFixed(0)} ms)`);
+    await own.key('Escape');
+    await pressOn(own, 'Birch');
+    await own.page.waitForTimeout(600);
+    await own.key('Alt+ArrowRight');
+    await own.key('=');
+    await own.page.waitForTimeout(1700);
+    const panned = await watched(own, ['Birch'], 500);
+    said(panned.asked === 0, `after a pan and a zoom half way it ends and rests, not begun again (${panned.asked} frames)`);
+
+    // Out of sight, and a hidden page.
+    await own.key('0');
+    await pressOn(own, 'Alder');
+    await own.page.waitForTimeout(500);
+    await own.surface.dispatchEvent('wheel', { deltaX: 4000, deltaY: 0 });
+    await own.frames();
+    const gone = await atRest(own);
+    await own.key('0');
+    await pressOn(own, 'Alder');
+    await own.page.waitForTimeout(500);
+    await own.page.evaluate(() => (Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }), document.dispatchEvent(new Event('visibilitychange'))));
+    await own.frames();
+    const hidden = await atRest(own);
+    const stands_ = await watched(own, ['Alder'], 100, () => own.page.evaluate(() => (delete document.hidden, document.dispatchEvent(new Event('visibilitychange')))));
+    said(gone === 0 && hidden === 0 && stands_.frames.length > 0 && !left(stands_, 'Alder').length, `out of sight it stops and asks for no frame (${gone}), and so on a hidden page (${hidden}), still as the page is seen again`);
+    await own.key('Escape');
+
+    // Dark to light: painted again in the look.
+    const dark = await pixelsOf(own, 'Cedar');
+    await own.page.evaluate(() => Object.assign(document.documentElement.dataset, { theme: 'grid-iron', light: 'true' }));
+    await own.frames();
+    const light = await watched(own, ['Cedar'], 100, () => own.page.evaluate(() => window.draw({})));
+    await own.frames();
+    const lit = await pixelsOf(own, 'Cedar');
+    said(dark !== lit && !left(light, 'Cedar').length, 'dark to light, each picture is painted again in the look');
+    await own.page.close();
+  }
+
+  // With motion not asked for, the last step stands.
+  for (const [how, set] of [
+    ['reduced motion', (own) => own.page.emulateMedia({ reducedMotion: 'reduce' })],
+    ['calm motion', (own) => own.page.evaluate(() => window.motion('off'))],
+    ['the flat tier', (own) => own.page.evaluate(() => (document.documentElement.dataset.tier = 'flat'))],
+  ]) {
+    const own = await pictured_();
+    await set(own);
+    await own.frames();
+    const seen = await watched(own, four, 1200, () => pressOn(own, 'Alder'));
+    const rest = await atRest(own);
+    said((await own.chosen())?.startsWith('Alder') && !left(seen, 'Alder').length && rest === 0, `with ${how} nothing plays (${left(seen, 'Alder').length} frames elsewhere) and no frame is asked for (${rest})`);
+    await own.page.close();
+  }
+
+  // The app's own choice plays once, when the view has arrived; one it only hands back does not play twice.
+  {
+    const own = await pictured_({ chosen: null, handBack: 100 });
+    const back = await watched(own, four, 2800, () => pressOn(own, 'Alder'));
+    said(begun(back, 'Alder') === 1, `a choice the app hands back plays once (${begun(back, 'Alder')})`);
+    await own.page.evaluate(() => (window.handBack = 0, window.draw({ chosen: null })));
+    await own.frames();
+    const set = await watched(own, four, 2800, () => own.page.evaluate(() => window.draw({ chosen: 'Cedar' })));
+    said(begun(set, 'Cedar') === 1, `one the app sets itself plays once (${begun(set, 'Cedar')})`);
+    await own.key('=', 5);
+    await own.page.evaluate(() => window.draw({ chosen: 'Alder' }));
+    await own.page.waitForTimeout(600);
+    const there = await watched(own, ['Alder'], 100);
+    await own.page.waitForTimeout(2200);
+    const rest = await atRest(own);
+    said(there.asked > 0 && rest === 0, `one out of sight is gone to and plays there (${there.asked} frames asked on arriving), then rests (${rest})`);
+    await own.page.close();
+  }
+
+  // An app that hands over a new source as it hears a choice: the picture plays all the same.
+  {
+    const own = await pictured_();
+    const seen = await watched(own, four, 2800, async () => {
+      await pressOn(own, 'Alder');
+      await own.page.evaluate(() => window.fresh());
+    });
+    said(begun(seen, 'Alder') === 1, `a new source handed over as a thing is chosen does not lose its playing (${begun(seen, 'Alder')})`);
+    await own.page.close();
+  }
+
+  // A dot becomes a box as it is chosen, and plays; a thing alone with one step never asks for a frame.
+  {
+    const own = await pictured_({}, [[holder('Alder', 0, 0), holder('Birch', 20, 5), holder('Cedar', 400, 0, { picture: { steps: [{ marks: dot(900) }] } })], [{ from: 'Alder', to: 'Birch' }]]);
+    const boxes = await own.surface.getAttribute('data-boxes');
+    await pressOn(own, 'Alder');
+    await own.page.waitForTimeout(2400);
+    await own.surface.focus();
+    const seen = await watched(own, ['Birch'], 2600, () => own.page.keyboard.press('ArrowRight'));
+    said(boxes === '2' && begun(seen, 'Birch') === 1, `a thing drawn as a dot becomes a box as it is chosen, and plays (${boxes} boxes before)`);
+    await own.key('Escape');
+    const one = await watched(own, ['Cedar'], 700, () => pressOn(own, 'Cedar'));
+    said(one.asked <= 3, `one step alone never plays (${one.asked} frames asked for as it was chosen)`);
+    await own.page.close();
+  }
+
+  // Shots, of the mill's parts with pictures, one of them chosen and played.
+  {
+    const circle = (key, x, y, size, tone, more) => ({ kind: 'circle', key, x, y, size, tone, words: key, ...more });
+    const bar = (key, x, y, size, height, tone) => ({ kind: 'bar', key, x, y, size, height, tone, words: key });
+    const wheel = (turn) => [{ kind: 'ring', key: 'rim', x: 500, y: 300, size: 440, tone: 'ink', words: 'Rim' }, circle('hub', 500, 300, 90, 'accent'), circle('paddle', 500 + 220 * Math.cos(turn), 300 + 220 * Math.sin(turn), 130, 'blue'), bar('water', 500, 560, 900, 50, 'teal')];
+    const gate = (y) => [bar('left', 400, 300, 60, 460, 'dim'), bar('right', 620, 300, 60, 460, 'dim'), bar('board', 510, y, 150, 260, 'orange'), bar('water', 200, 450, 320, 200, 'blue')];
+    const sacks = (y) => [bar('rope', 500, 170, 20, 340, 'dim'), { kind: 'box', key: 'sack', x: 500, y, size: 190, height: 170, tone: 'yellow', words: 'Sack' }, bar('floor', 500, 540, 700, 40, 'ink')];
+    const stones = (x) => [bar('bed', 500, 420, 560, 120, 'dim'), bar('runner', 500, 280, 560, 120, 'ink'), circle('grain', x, 150, 70, 'yellow')];
+    const part = (id, second, x, y, kind, picture) => ({ id, label: id, second, kind, at: { x, y }, ...(picture ? { picture } : {}) });
+    const things = [
+      [
+        part('Water wheel', 'Undershot', 0, 0, 'assembly', { label: 'A paddle goes round with the water', steps: [{ marks: wheel(1.6) }, { marks: wheel(3.1) }, { marks: wheel(4.7) }] }),
+        part('Sluice', 'Holds back the tide', 0, 220, 'assembly', { steps: [{ marks: gate(330) }, { marks: gate(160) }] }),
+        part('Sack hoist', 'Lifts to the loft', 0, -220, 'assembly', { steps: [{ marks: sacks(440) }, { marks: sacks(200) }] }),
+        part('Stone pair', 'Grinds the grain', 280, 0, 'assembly', { steps: [{ marks: stones(250) }, { marks: stones(750) }] }),
+        part('Power train', 'Wheel to spindle', 280, 220, 'system'),
+        part('Milling floor', 'Stones and feed', 560, 0, 'system', { steps: [{ marks: [{ kind: 'text', key: 't', x: 500, y: 300, size: 90, value: 'Flour', words: 'Flour' }, circle('a', 200, 300, 90, 'yellow')] }] }),
+      ],
+      [{ from: 'Water wheel', to: 'Power train', arrow: true }, { from: 'Power train', to: 'Stone pair', arrow: true }, { from: 'Sluice', to: 'Water wheel', dashed: true }, { from: 'Stone pair', to: 'Milling floor', arrow: true }, { from: 'Sack hoist', to: 'Stone pair' }],
+    ];
+    const own = await opening({ initial: { tools: false }, things, width: 900, height: 700 });
+    await own.page.evaluate(() => window.motion('on'));
+    await pressOn(own, 'Water wheel');
+    await own.page.waitForTimeout(2400);
+    await own.frames();
+    await pictures.look(own.page, 'graph-pictures', { canvases: false, clip: { x: 0, y: 0, width: 900, height: 700 } });
+    await own.page.evaluate(() => Object.assign(document.documentElement.dataset, { theme: 'grid-iron', light: 'true' }));
+    await own.frames();
+    await own.page.evaluate(() => window.draw({}));
+    await own.frames();
+    await pictures.look(own.page, 'graph-pictures-light', { canvases: false, clip: { x: 0, y: 0, width: 900, height: 700 } });
+    await own.page.close();
+  }
+
+  // 300 things panned, with pictures and without: what drawing a frame takes, and what is held.
+  {
+    const measured = async (withPictures) => {
+      const things = [
+        Array.from({ length: 300 }, (_, i) => ({ id: `n${i}`, label: `Part ${i}`, second: `Store ${i % 40}`, kind: ['material', 'part', 'assembly'][i % 3], at: { x: (i % 20) * 220, y: Math.floor(i / 20) * 180 }, ...(withPictures ? { picture: { steps: [{ marks: [...dot(100 + (i % 30) * 27, 100 + Math.floor(i / 30) * 40), { kind: 'box', key: 'b', x: 500, y: 450, size: 300, height: 80, words: 'Box' }, { kind: 'ring', key: 'r', x: 700, y: 250, size: 200, words: 'Ring' }] }] } } : {}) })),
+        Array.from({ length: 299 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}`, arrow: true })),
+      ];
+      const own = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+      own.on('pageerror', (error) => errors.push(error.message));
+      await own.setContent('<!doctype html><html data-tier="full"><body style="margin:0"><div id="stage" style="width:1440px;height:860px"></div></body></html>');
+      await own.addStyleTag({ content: file('.css') });
+      await own.evaluate((things) => {
+        const made = document.createElement.bind(document);
+        const canvases = (window.canvases = []);
+        document.createElement = (name, more) => {
+          const one = made(name, more);
+          if (name === 'canvas') canvases.push(one);
+          return one;
+        };
+        Object.assign(window, { initial: { limits: { min: 1, max: 1 } }, initialThings: things });
+      }, things);
+      await own.addScriptTag({ content: file('.js') });
+      const session = await own.context().newCDPSession(own);
+      const took = await own.evaluate(async () => {
+        const real = window.requestAnimationFrame;
+        const times = [];
+        window.requestAnimationFrame = (work) =>
+          real((t) => {
+            const began = performance.now();
+            work(t);
+            document.querySelector('.mg-graph-canvas').getContext('2d').getImageData(0, 0, 1, 1);
+            times.push(performance.now() - began);
+          });
+        const surface = document.querySelector('.mg-graph-surface');
+        const turns = () => new Promise((done) => real(() => real(done)));
+        await turns();
+        const wheel = async (deltaX, deltaY) => {
+          surface.dispatchEvent(new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true }));
+          await turns();
+        };
+        // From a corner along the whole graph, down and back, so that every thing comes into sight.
+        await wheel(-1500, -900);
+        times.length = 0;
+        for (let i = 0; i < 160; i += 1) await wheel(Math.floor(i / 40) % 2 ? -75 : 75, i % 40 === 0 && i ? 600 : 0);
+        window.requestAnimationFrame = real;
+        const drawn = times.filter((one) => one > 0.3).sort((a, b) => a - b);
+        return { frames: drawn.length, middle: drawn[Math.floor(drawn.length / 2)], high: drawn[Math.floor(drawn.length * 0.95)], boxes: Number(surface.dataset.boxes) };
+      });
+      const { usedSize } = await session.send('Runtime.getHeapUsage');
+      const held = await own.evaluate(() => {
+        const small = window.canvases.filter((one) => !one.isConnected && one.width > 0);
+        return { canvases: small.length, bytes: small.reduce((sum, one) => sum + one.width * one.height * 4, 0) };
+      });
+      const rest = (await framesAsked(own, 1000)).asked;
+      await own.close();
+      return { ...took, heap: usedSize, ...held, rest };
+    };
+    const bare = await measured(false);
+    const full = await measured(true);
+    const line = (one) => `${one.middle?.toFixed(1)} ms the middle frame and ${one.high?.toFixed(1)} ms the 95th of ${one.frames}, ${(one.heap / 1e6).toFixed(1)} MB of script memory and ${(one.bytes / 1e6).toFixed(1)} MB in ${one.canvases} small canvases`;
+    said(full.boxes === 300 && full.canvases <= 202 && full.rest === 0 && full.middle < 250, `300 things panned, without pictures ${line(bare)}; with them ${line(full)}; then ${full.rest} frames at rest`);
   }
 
   assert.deepEqual(errors, []);
