@@ -5,7 +5,8 @@
 // nothing is asked for at rest. Its shot is held to a baseline.
 //
 //   node test/graphsight.mjs [--accept] [--shots]     it needs ./build's node_modules and no server
-//   node test/graphsight.mjs --measure [--before]     the time of a frame; --before with everything drawn, as it was
+//   node test/graphsight.mjs --measure [--before] [--beside]     the time of a frame; --before with everything drawn, as
+//   it was; --beside with every thing’s box beside its place (decision 0230)
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { baselines } from '../src/check/baseline.mjs';
@@ -15,6 +16,7 @@ import { graphBundle, graphOpener } from './graphpage.mjs';
 import { pictureCases } from './graphpictures.mjs';
 
 const before = process.argv.includes('--before');
+const beside = process.argv.includes('--beside') ? 60 : 0;
 // The painter as it was before decision 0224: nothing left out for being out of sight, and every title counted.
 const asItWas = {
   name: 'as-it-was',
@@ -22,8 +24,9 @@ const asItWas = {
     build.onLoad({ filter: /preact\/graphpaint\.ts$/ }, async ({ path }) => {
       let text = await readFile(path, 'utf8');
       for (const [now, then] of [
-        ['if (!crosses(start, stop, width, height, margin)) continue;', ''],
-        ['if (reaches(p, {', 'if (true || reaches(p, {'],
+        ['if (!crosses(start, stop, width, height, paint.beside ? margin + BESIDE_MOST : margin)) continue;', ''],
+        ['if (size.beside && !reaches(p, {', 'if (false && !reaches(p, {'],
+        ['let sight = reaches(middle, {', 'let sight = true || reaches(middle, {'],
         ['if (!reaches(p, {', 'if (false && !reaches(p, {'],
         ['=> (one: { at: Point }) => one.at.x >= 0', '=> (one: { at: Point }) => true || one.at.x >= 0'],
       ]) {
@@ -115,7 +118,7 @@ async function measure() {
     for (const all of before ? [true] : [true, false]) {
       for (const [name, initial] of [['whole', {}], ['at a scale of 1', { limits: { min: 1, max: 1 } }]]) {
         // An app that hands over a few hundred at most, and blocks past that.
-        const own = await opening({ world: { count, cols, all, initial, most: 600 } });
+        const own = await opening({ world: { count, cols, all, initial, most: 600, beside } });
         await rested(own, 1500);
         const handed = await own.page.evaluate(() => window.things().length);
         // A scale held at 1 cannot be zoomed.
@@ -128,7 +131,7 @@ async function measure() {
   }
   if (before) return;
   // With a picture in every box, new ones coming in at the edges as one pans.
-  const own = await opening({ world: { count: 100000, cols: 400, gapY: 180, pictures: true, initial: { limits: { min: 1, max: 1 } } } });
+  const own = await opening({ world: { count: 100000, cols: 400, gapY: 180, pictures: true, initial: { limits: { min: 1, max: 1 } }, beside } });
   await rested(own, 1500);
   const took = await timed(own);
   console.log(`| 100000, with pictures | ${await own.page.evaluate(() => window.most)} at most | at a scale of 1 | ${ms(took.pan)} | - |`);

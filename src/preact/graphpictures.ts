@@ -5,7 +5,7 @@
 
 import type { GraphNode } from '../core/graph.ts';
 import type { Box, PictureSize } from '../core/graphboxes.ts';
-import { pictured, stillsKept } from '../core/graphboxes.ts';
+import { pictured, stillKey, stillsOver } from '../core/graphboxes.ts';
 import { changes, picture, played, type Pose, type Step } from '../core/scene.ts';
 import { lookOf, type SimLook } from '../core/simstage.ts';
 import { paintScene } from './scenepaint.ts';
@@ -23,8 +23,6 @@ export interface PictureFrame {
   width: number;
   height: number;
   ratio: number;
-  /** The size of every picture, in CSS pixels. */
-  size: PictureSize;
   /** The look's tokens and the least size of words, read where the graph stands. */
   read: (name: string) => string;
   least: number;
@@ -38,8 +36,10 @@ export interface PictureFrame {
 }
 
 export class GraphPictures {
-  /** By what they show, the least lately used first. */
-  private stills = new Map<string, { canvas: HTMLCanvasElement; frame: number }>();
+  /** By what they show and at what size, the least lately used first. */
+  private stills = new Map<string, { canvas: HTMLCanvasElement; frame: number; size: PictureSize }>();
+  /** The pixels those hold, in CSS pixels. */
+  private held = 0;
   private shows = new WeakMap<readonly Step[], string>();
   private stage: HTMLCanvasElement | undefined;
   private looks = '';
@@ -70,8 +70,7 @@ export class GraphPictures {
 
   /** Lets go of every canvas; what was chosen is kept, for a stage made again for a new source. */
   clear(): void {
-    for (const one of this.stills.values()) one.canvas.width = one.canvas.height = 0;
-    this.stills.clear();
+    this.emptied();
     if (this.stage) this.stage.width = this.stage.height = 0;
     this.stage = undefined;
     this.looks = '';
@@ -105,54 +104,60 @@ export class GraphPictures {
   }
 
   /** What is laid down in a box's picture room this frame; null where it is out of sight or not painted yet. */
-  of(node: GraphNode, box: Box): HTMLCanvasElement | null {
+  of(node: GraphNode, box: Box & { picture?: PictureSize }): HTMLCanvasElement | null {
     const now = this.frame!;
     const steps = node.picture?.steps;
-    const left = box.x - now.size.width / 2;
+    const size = box.picture;
+    if (!steps || !size) return null;
+    const left = box.x - size.width / 2;
     const top = box.y - box.height / 2;
-    const inSight = left < now.width && left + now.size.width > 0 && top < now.height && top + now.size.height > 0;
-    if (!steps) return null;
+    const inSight = left < now.width && left + size.width > 0 && top < now.height && top + size.height > 0;
     if (this.play?.id === node.id) {
       this.seen = true;
       if (!inSight) this.play = null;
       else {
         this.play.began ??= now.time;
         const { poses, done } = played(steps, now.time - this.play.began);
-        if (!done) return this.paint((this.stage ??= document.createElement('canvas')), poses);
+        if (!done) return this.paint((this.stage ??= document.createElement('canvas')), poses, size);
         this.play = null;
       }
     }
-    return inSight ? this.still(steps, node.id === now.chosen) : null;
+    return inSight ? this.still(steps, size, node.id === now.chosen) : null;
   }
 
   end(): void {
     // Filtered away, or a dot: it stops.
     if (this.play && !this.seen) this.play = null;
-    // More than fit the count only where more are in sight at once.
-    const most = stillsKept(this.frame!.size);
-    for (const [key, one] of this.stills) {
-      if (this.stills.size <= most || one.frame === this.frames) break;
+    // More than are kept only where more are in sight at once.
+    for (const key of stillsOver(this.stills, this.frames, this.held)) {
+      const one = this.stills.get(key)!;
+      this.held -= one.size.width * one.size.height;
       one.canvas.width = one.canvas.height = 0;
       this.stills.delete(key);
     }
+  }
+
+  private emptied(): void {
+    for (const one of this.stills.values()) one.canvas.width = one.canvas.height = 0;
+    this.stills.clear();
+    this.held = 0;
   }
 
   private looked(): SimLook {
     if (this.look) return this.look;
     const now = this.frame!;
     this.look = lookOf(now.read);
-    const looks = JSON.stringify([this.look, now.least, now.ratio, now.size.width, now.size.height]);
+    const looks = JSON.stringify([this.look, now.least, now.ratio]);
     if (looks !== this.looks) {
-      for (const one of this.stills.values()) one.canvas.width = one.canvas.height = 0;
-      this.stills.clear();
+      this.emptied();
       this.looks = looks;
     }
     return this.look;
   }
 
-  private paint(canvas: HTMLCanvasElement, poses: readonly Pose[]): HTMLCanvasElement {
+  private paint(canvas: HTMLCanvasElement, poses: readonly Pose[], size: PictureSize): HTMLCanvasElement {
     const look = this.looked();
-    const { ratio, least, size } = this.frame!;
+    const { ratio, least } = this.frame!;
     const width = Math.round(size.width * ratio);
     const height = Math.round(size.height * ratio);
     if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
@@ -160,10 +165,11 @@ export class GraphPictures {
     return canvas;
   }
 
-  private still(steps: readonly Step[], first: boolean): HTMLCanvasElement | null {
+  private still(steps: readonly Step[], size: PictureSize, first: boolean): HTMLCanvasElement | null {
     this.looked();
-    let key = this.shows.get(steps);
-    if (key === undefined) this.shows.set(steps, (key = JSON.stringify(steps.at(-1)?.marks ?? [])));
+    let shows = this.shows.get(steps);
+    if (shows === undefined) this.shows.set(steps, (shows = JSON.stringify(steps.at(-1)?.marks ?? [])));
+    const key = stillKey(shows, size);
     let one = this.stills.get(key);
     if (one) this.stills.delete(key);
     else {
@@ -172,7 +178,8 @@ export class GraphPictures {
         return null;
       }
       if (!first) this.painted += 1;
-      one = { canvas: this.paint(document.createElement('canvas'), picture(changes([], steps.at(-1)?.marks ?? []), 1)), frame: 0 };
+      one = { canvas: this.paint(document.createElement('canvas'), picture(changes([], steps.at(-1)?.marks ?? []), 1), size), frame: 0, size };
+      this.held += size.width * size.height;
     }
     one.frame = this.frames;
     this.stills.set(key, one);

@@ -2,9 +2,9 @@
 // is told, the view that shows a box, when the app is told of the view, which things glide as others come and go, and
 // how large a thing that stands for many is drawn. `graph.tsx` and `graphpaint.ts` go by these.
 
-import type { GraphNode, GraphView, Point } from './graph.ts';
+import type { GraphNode, GraphView, Point, Room } from './graph.ts';
 import { givenPlaces, kept } from './graph.ts';
-import { BOX, type PictureSize } from './graphboxes.ts';
+import { besideOf, besidePlace, BOX, pictured, pictureSizeOf, type PictureSize } from './graphboxes.ts';
 
 /** A box by its top left corner, in the app's units or in pixels. */
 export interface GraphBox {
@@ -82,15 +82,88 @@ export function between(from: GraphView, to: GraphView, t: number): GraphView {
   };
 }
 
+/** How far boxes stand from their places each way, in pixels: the furthest, none below nothing. */
+export interface BesideReach {
+  left: number;
+  right: number;
+  up: number;
+  down: number;
+}
+
+/**
+ * What has been handed over of a graph so far that the fit of the whole leaves room for: how far boxes stand off each
+ * way, and the pictures' sizes (the largest side any says for itself, and whether any leaves a side to the graph).
+ */
+export interface Handed extends BesideReach {
+  width: number;
+  height: number;
+  widthLeft: boolean;
+  heightLeft: boolean;
+}
+
+export function handedNothing(): Handed {
+  return { left: 0, right: 0, up: 0, down: 0, width: 0, height: 0, widthLeft: false, heightLeft: false };
+}
+
+/** `handed` with these things' offsets and pictures, too. */
+export function handedSoFar(handed: Handed, nodes: readonly GraphNode[]): void {
+  for (const node of nodes) {
+    if (manyOf(node) !== undefined) continue;
+    const beside = besideOf(node.beside);
+    if (beside) {
+      handed.left = Math.max(handed.left, -beside.x);
+      handed.right = Math.max(handed.right, beside.x);
+      handed.up = Math.max(handed.up, -beside.y);
+      handed.down = Math.max(handed.down, beside.y);
+    }
+    if (!pictured(node.picture)) continue;
+    // A side of 0 is one not said.
+    const own = pictureSizeOf(node.picture!.size, { width: 0, height: 0 });
+    handed.width = Math.max(handed.width, own.width);
+    handed.height = Math.max(handed.height, own.height);
+    handed.widthLeft ||= !own.width;
+    handed.heightLeft ||= !own.height;
+  }
+}
+
+/** The largest width and height of the pictures handed over so far, `graph` being the graph's size; false with none. */
+export function mostPictures(handed: Handed, graph: PictureSize): PictureSize | false {
+  const width = Math.max(handed.width, handed.widthLeft ? graph.width : 0);
+  const height = Math.max(handed.height, handed.heightLeft ? graph.height : 0);
+  return width ? { width, height } : false;
+}
+
 /**
  * What a fit by the app's box round everything goes by: its two corners, each with room for the largest mark that may
  * stand there. Among boxes that is one with a second line under a title of `lines` lines, and a picture over them
- * where any thing has one (`picture`: its size, `true` for the usual one); else `about`.
+ * where any thing has one (`picture`: its size, `true` for the usual one); else `about`. Where boxes stand off their
+ * places (`beside`), the corners again, as far out as the furthest of them.
  */
-export function cornersOf(all: GraphBox, marks: 'boxes' | 'others', picture: PictureSize | boolean, about: number, lines = 1): (Point & { width: number; height: number })[] {
+export function cornersOf(all: GraphBox, marks: 'boxes' | 'others', picture: PictureSize | boolean, about: number, lines = 1, beside?: BesideReach): Room[] {
   const held = picture === true ? BOX.picture : picture || undefined;
   const size = marks === 'boxes' ? { width: Math.max(BOX.most, held?.width ?? 0) + 16, height: BOX.two + (lines - 1) * BOX.line + (held?.height ?? 0) + 24 } : { width: about, height: about };
-  return [{ x: all.x, y: all.y, ...size }, { x: all.x + all.width, y: all.y + all.height, ...size }];
+  const corners: Room[] = [{ x: all.x, y: all.y, ...size }, { x: all.x + all.width, y: all.y + all.height, ...size }];
+  if (marks !== 'boxes' || !beside || !(beside.left || beside.right || beside.up || beside.down)) return corners;
+  return [...corners, { ...corners[0]!, dx: 0 - beside.left, dy: 0 - beside.up }, { ...corners[1]!, dx: beside.right, dy: beside.down }];
+}
+
+/**
+ * What a fit among boxes goes by where each box is known: each with a little round it, and for one beside its place
+ * (decision 0230) the box where it stands off and, where it keeps one, the dot (`radius`, by the thing's id).
+ */
+export function boxRooms(boxes: readonly (Point & { id: string; width: number; height: number; beside?: Point })[], radius: (id: string) => number): Room[] {
+  const out: Room[] = [];
+  for (const { id, x, y, width, height, beside } of boxes) {
+    const room = { x, y, width: width + 16, height: height + 24 };
+    if (!beside) {
+      out.push(room);
+      continue;
+    }
+    out.push({ ...room, dx: beside.x, dy: beside.y });
+    const r = radius(id);
+    if (besidePlace({ x: 0, y: 0 }, beside, { width, height }, r).stem) out.push({ x, y, width: r * 2 + 16, height: r * 2 + 16 });
+  }
+  return out;
 }
 
 /** How long a view must stand before the app is told that it rests. */

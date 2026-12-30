@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.446.0 (2026-12-30)
+
+- A box in a graph can stand beside its place: an app says how far with `beside`, up to 240 px each way, and the place
+  keeps a dot with a thin stem to the box, such as an event on a time line with its box above or below. Lines between
+  things go from dot to dot. A thing's picture can have a size of its own, such as smaller ones for a quieter row. An
+  app that says neither sees what it saw before. Apps have nothing to do.
+
 ## 0.444.0 (2026-12-30)
 
 - A graph's boxes can show long titles whole: with `titleLines={2}` or `{3}` a title is broken between words and its box

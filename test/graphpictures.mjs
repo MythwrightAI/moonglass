@@ -3,7 +3,7 @@
 import { mkdir } from 'node:fs/promises';
 
 /** A field nearly all one colour: what is drawn of it is measured. `key` tells one picture from another. */
-const field = (key) => ({ label: 'A field', steps: [{ marks: [{ kind: 'box', key, x: 500, y: 300, size: 900, height: 500, tone: 'yellow', words: 'Field' }] }] });
+export const field = (key) => ({ label: 'A field', steps: [{ marks: [{ kind: 'box', key, x: 500, y: 300, size: 900, height: 500, tone: 'yellow', words: 'Field' }] }] });
 const pictured = (cols, rows, gapX, gapY) =>
   Array.from({ length: cols * rows }, (_, i) => ({ id: `p${i}`, label: `Part ${i}`, at: { x: (i % cols) * gapX, y: Math.floor(i / cols) * gapY }, picture: field(`f${i}`) }));
 
@@ -19,7 +19,7 @@ const size = ({ width, height }) => ({ width, height });
  * The fields on the canvas, in its own pixels: each run of the yellow's pixels that hang together, and whether the row
  * and the column through its middle hold nothing between the yellow and the box's ground (a picture scaled would).
  */
-const fields = (own) =>
+export const fields = (own) =>
   own.page.evaluate(() => {
     const canvas = document.querySelector('.mg-graph-canvas');
     const { width, height } = canvas;
@@ -128,11 +128,12 @@ async function sizes({ opening, said, rested }) {
     };
   });
   const painted = () => changed.page.evaluate(() => window.painted);
-  await changed.page.evaluate(() => window.draw({ pictureSize: { width: 320, height: 240 } }));
+  // A size not shown yet: stills of one shown before are still kept (decision 0230).
+  await changed.page.evaluate(() => window.draw({ pictureSize: { width: 240, height: 180 } }));
   await rested(changed);
   const anew = await painted();
   for (let i = 0; i < 3; i += 1) {
-    await changed.page.evaluate(() => window.draw({ pictureSize: { width: 320, height: 240 } }));
+    await changed.page.evaluate(() => window.draw({ pictureSize: { width: 240, height: 180 } }));
     await rested(changed, 200);
   }
   said(anew > 0 && (await painted()) === anew, `a new object with the same numbers paints no picture anew (${anew} painted for the new size, ${(await painted()) - anew} after)`);

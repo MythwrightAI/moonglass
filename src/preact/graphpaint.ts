@@ -9,7 +9,7 @@
 import type { GraphLink, GraphNode, GraphView, Point } from '../core/graph.ts';
 import { dotRadius, labelsPlaced, onScreen } from '../core/graph.ts';
 import type { Box, BoxSize, Shape } from '../core/graphboxes.ts';
-import { BOX, gridOf, lineBetween } from '../core/graphboxes.ts';
+import { BESIDE_MOST, besidePlace, BOX, gridOf, lineBetween } from '../core/graphboxes.ts';
 import { crosses, manyRadius, reaches, SIGHT } from '../core/graphsight.ts';
 import { leastWords } from './scale.ts';
 
@@ -38,6 +38,8 @@ export interface GraphPaint {
   /** The things that are boxes, each with its size, and how a box is drawn (`marks="boxes"`). */
   boxes?: ReadonlyMap<string, BoxSize>;
   box?: { ground: string; line: string; radius: number; title: string; second: string };
+  /** Whether any box stands beside its place (`BoxSize.beside`, decision 0230): its dot and stem are drawn. */
+  beside?: boolean;
   /** A box's picture, a canvas of the picture's room at the stage's ratio; null where there is none to lay down yet. */
   picture?: (node: GraphNode, box: Box) => HTMLCanvasElement | null;
   /** How many each thing that stands for many stands for. */
@@ -63,14 +65,58 @@ function shapeOf(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'vi
 }
 
 /**
- * A link's line on the canvas, between `a` and `b` (its things' middles): from edge to edge where the things are boxes,
- * else from middle to middle but for an arrowhead's end, which stands at the edge of the mark it points at.
+ * Where a thing's lines meet it, its place being at `place`: its mark there, or, for a box that stands off its place
+ * with no dot left there, the box where it stands.
+ */
+function lineEnd(paint: Parameters<typeof shapeOf>[0], id: string, place: Point): { at: Point; shape: Shape } {
+  const box = paint.boxes?.get(id);
+  if (!box?.beside) return { at: place, shape: shapeOf(paint, id) };
+  const radius = markRadius(paint, id);
+  const stands = besidePlace(place, box.beside, box, radius);
+  return stands.stem ? { at: place, shape: { radius } } : { at: stands, shape: box };
+}
+
+/**
+ * A link's line on the canvas, between `a` and `b` (its things' places): from edge to edge where the things are boxes
+ * (from dot to dot where those stand beside their places), else from middle to middle but for an arrowhead's end, which
+ * stands at the edge of the mark it points at.
  */
 export function linkLine(paint: Pick<GraphPaint, 'marks' | 'neighbours' | 'chosen' | 'view' | 'boxes' | 'many'>,link: GraphLink, a: Point, b: Point): { from: Point; to: Point; arrow: boolean; hidden: boolean } {
   const boxed = paint.marks === 'boxes';
   if (!boxed && !link.arrow) return { from: a, to: b, arrow: false, hidden: false };
-  const edges = lineBetween(a, shapeOf(paint, link.from), b, shapeOf(paint, link.to));
+  const one = lineEnd(paint, link.from, a);
+  const other = lineEnd(paint, link.to, b);
+  const edges = lineBetween(one.at, one.shape, other.at, other.shape);
   return { from: boxed ? edges.from : a, to: boxed || (link.arrow && !edges.touching) ? edges.to : b, arrow: !!link.arrow && !edges.touching, hidden: boxed && edges.touching };
+}
+
+/** The colour of a box's edge, which its stem has too. */
+const edgeOf = (paint: GraphPaint, id: string) => (id === paint.chosen ? paint.ink : id === paint.hover ? paint.dim : paint.box!.line);
+
+/** How strong what is drawn of a box is, but for its ground: fading with its thing, and quiet where not lit. */
+const quietOf = (paint: GraphPaint, id: string, dimmed: Set<string> | null) => (paint.alpha?.get(id) ?? 1) * (dimmed && !dimmed.has(id) ? 0.35 : 1);
+
+/** The stems of the boxes that stand beside their places, under every dot. */
+function paintStems(g: CanvasRenderingContext2D, width: number, height: number, paint: GraphPaint, dimmed: Set<string> | null, at: (id: string) => Point): void {
+  for (const node of paint.nodes) {
+    const size = paint.boxes!.get(node.id);
+    if (!size?.beside || !paint.shown.has(node.id) || !paint.places.has(node.id)) continue;
+    const p = at(node.id);
+    if (!crosses(p, p, width, height, (paint.margin ?? SIGHT) + BESIDE_MOST)) continue;
+    const { stem } = besidePlace(p, size.beside, size, markRadius(paint, node.id));
+    if (!stem || !crosses(stem.from, stem.to, width, height, paint.margin ?? SIGHT)) continue;
+    // An upright or level one stands on whole pixels, so that it is as sharp as the box's edge.
+    const upright = stem.from.x === stem.to.x;
+    const level = stem.from.y === stem.to.y;
+    const on = (value: number, snap: boolean) => (snap ? Math.floor(value) + 0.5 : value);
+    g.globalAlpha = quietOf(paint, node.id, dimmed);
+    g.strokeStyle = edgeOf(paint, node.id);
+    g.beginPath();
+    g.moveTo(on(stem.from.x, upright), on(stem.from.y, level));
+    g.lineTo(on(stem.to.x, upright), on(stem.to.y, level));
+    g.stroke();
+  }
+  g.globalAlpha = 1;
 }
 
 const HEAD = { long: 9, half: 4.5 };
@@ -95,7 +141,9 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     if (!shown.has(link.from) || !shown.has(link.to) || !places.has(link.from) || !places.has(link.to)) continue;
     const start = at(link.from);
     const stop = at(link.to);
-    if (!crosses(start, stop, width, height, margin)) continue;
+    // A box that keeps no dot takes its lines where it stands, which may reach the stage where its place's would not:
+    // no further than a box may stand off, so no line is worked out to say whether it is near.
+    if (!crosses(start, stop, width, height, paint.beside ? margin + BESIDE_MOST : margin)) continue;
     const over = paint.overLink?.from === link.from && paint.overLink.to === link.to;
     const on = over || (lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus));
     g.strokeStyle = ink;
@@ -141,12 +189,27 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
   const boxes: { node: GraphNode; box: Box & BoxSize }[] = [];
   const rounds: Box[] = [];
   let manyFont = '';
+  if (paint.beside && paint.boxes) paintStems(g, width, height, paint, dimmed, at);
   for (const node of paint.nodes) {
     if (!shown.has(node.id) || !places.has(node.id)) continue;
     const p = at(node.id);
     const size = paint.boxes?.get(node.id);
     if (size) {
-      if (reaches(p, { left: size.width / 2 + 2, right: size.width / 2 + 2, up: size.height / 2 + 2, down: size.height / 2 + 2 }, width, height, margin)) boxes.push({ node, box: { ...size, id: node.id, x: p.x, y: p.y } });
+      // Too far off for its box, however it stands from its place: nothing of it is worked out.
+      const far = BESIDE_MOST + Math.max(size.width, size.height) / 2 + 2;
+      if (size.beside && !reaches(p, { left: far, right: far, up: far, down: far }, width, height, margin)) continue;
+      const radius = size.beside ? markRadius(paint, node.id) : 0;
+      const stands = size.beside ? besidePlace(p, size.beside, size, radius) : null;
+      const middle = stands ?? p;
+      let sight = reaches(middle, { left: size.width / 2 + 2, right: size.width / 2 + 2, up: size.height / 2 + 2, down: size.height / 2 + 2 }, width, height, margin);
+      // Its dot and stem may be in sight while the box is not, and the other way round.
+      if (stands?.stem) {
+        const round = radius + 5;
+        const dot = reaches(p, { left: round, right: round, up: round, down: round }, width, height, margin);
+        if (dot) paintDot(g, p, radius, node, paint, dimmed);
+        sight ||= dot || crosses(stands.stem.from, stands.stem.to, width, height, margin);
+      }
+      if (sight) boxes.push({ node, box: { ...size, id: node.id, x: middle.x, y: middle.y } });
       continue;
     }
     const r = markRadius(paint, node.id);
@@ -167,18 +230,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
       manyFont ||= `600 ${Math.max(leastWords(g.canvas), 12)}px ${getComputedStyle(g.canvas).fontFamily || 'system-ui, sans-serif'}`;
       paintMany(g, p, r, many, paint, node, manyFont);
     } else if (dots || boxed) {
-      g.beginPath();
-      g.arc(p.x, p.y, r, 0, Math.PI * 2);
-      g.fill();
-      if (node.id === chosen) {
-        g.globalAlpha = paint.alpha?.get(node.id) ?? 1;
-        g.strokeStyle = ink;
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.arc(p.x, p.y, r + 3, 0, Math.PI * 2);
-        g.stroke();
-        g.lineWidth = 1;
-      }
+      paintRound(g, p, r, node.id, paint);
     } else {
       g.fillRect(Math.round(p.x - r), Math.round(p.y - r), r * 2, r * 2);
       if (node.id === chosen) {
@@ -227,6 +279,29 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
   g.globalAlpha = 1;
 }
 
+/** A thing's round mark, in the fill and strength set, the chosen one's with its ring. */
+function paintRound(g: CanvasRenderingContext2D, p: Point, r: number, id: string, paint: GraphPaint): void {
+  g.beginPath();
+  g.arc(p.x, p.y, r, 0, Math.PI * 2);
+  g.fill();
+  if (id !== paint.chosen) return;
+  g.globalAlpha = paint.alpha?.get(id) ?? 1;
+  g.strokeStyle = paint.ink;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(p.x, p.y, r + 3, 0, Math.PI * 2);
+  g.stroke();
+  g.lineWidth = 1;
+}
+
+/** The dot at the place of a box that stands beside it, in its kind's colour, as quiet as its box. */
+function paintDot(g: CanvasRenderingContext2D, p: Point, r: number, node: GraphNode, paint: GraphPaint, dimmed: Set<string> | null): void {
+  g.globalAlpha = quietOf(paint, node.id, dimmed);
+  g.fillStyle = paint.colour(node.kind ?? '');
+  paintRound(g, p, r, node.id, paint);
+  g.globalAlpha = 1;
+}
+
 /** A thing that stands for many: a disc of the ground ringed in its kind's colour, the number in the look's ink. */
 function paintMany(g: CanvasRenderingContext2D, p: Point, r: number, many: number, paint: GraphPaint, node: GraphNode, font: string): void {
   const alpha = g.globalAlpha;
@@ -260,7 +335,7 @@ function paintMany(g: CanvasRenderingContext2D, p: Point, r: number, many: numbe
 function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSize, paint: GraphPaint, dimmed: Set<string> | null): void {
   const style = paint.box!;
   const whole = paint.alpha?.get(node.id) ?? 1;
-  const quiet = whole * (dimmed && !dimmed.has(node.id) ? 0.35 : 1);
+  const quiet = quietOf(paint, node.id, dimmed);
   const chosen = node.id === paint.chosen;
   const left = Math.round(box.x - box.width / 2);
   const top = Math.round(box.y - box.height / 2);
@@ -282,7 +357,7 @@ function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSi
     g.restore();
   }
   g.lineWidth = edge;
-  g.strokeStyle = chosen ? paint.ink : node.id === paint.hover ? paint.dim : style.line;
+  g.strokeStyle = edgeOf(paint, node.id);
   g.stroke();
   g.lineWidth = 1;
   // Where the words begin: under the picture, where the box holds one.

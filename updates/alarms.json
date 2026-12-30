@@ -1,6 +1,8 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/graph#GraphNode.beside": "as before",
+    "src/preact/graphpaint#GraphPaint.beside": "as before",
     "src/preact/graph#GraphCanvasProps.titleLines": "as before",
     "src/preact/graph#GraphCanvasProps.next": "as before",
     "src/core/graph#GraphDeepView.rest": "as before",

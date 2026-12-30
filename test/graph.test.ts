@@ -291,6 +291,67 @@ test('across alone, a stage too small for the boxes keeps the graph in it both w
   assert.ok(low.scale > 1 && Math.abs(low.down! - 44 / 128) < 1e-9, `${low.scale} ${low.down}`);
 });
 
+// A thing's box standing `dx`, `dy` pixels from its place, and the dot it keeps there.
+const stood = (x: number, y: number, dx: number, dy: number) => [{ x, y, width: 116, height: 70, dx, dy }, room(x, y, 16, 16)];
+/** Where what is fitted reaches on the stage, along each axis. */
+function reached(things: { x: number; y: number; width: number; height: number; dx?: number; dy?: number }[], view: { x: number; y: number; scale: number; down?: number }, width: number, height: number) {
+  const at = things.map((one) => ({ one, on: onScreen(one, view, width, height) }));
+  return {
+    left: Math.min(...at.map(({ one, on }) => on.x + (one.dx ?? 0) - one.width / 2)),
+    right: Math.max(...at.map(({ one, on }) => on.x + (one.dx ?? 0) + one.width / 2)),
+    top: Math.min(...at.map(({ one, on }) => on.y + (one.dy ?? 0) - one.height / 2)),
+    foot: Math.max(...at.map(({ one, on }) => on.y + (one.dy ?? 0) + one.height / 2)),
+  };
+}
+const inside = (seen: ReturnType<typeof reached>, width: number, height: number) => seen.left >= -1e-6 && seen.right <= width + 1e-6 && seen.top >= -1e-6 && seen.foot <= height + 1e-6;
+/** The same room is left at both ends of an axis: nothing is wasted on the side nothing stands out to. */
+const centred = (from: number, to: number, size: number) => Math.abs(from - (size - to)) < 1e-6;
+
+test('a fit holds boxes that stand off their places to one side, and to both, with no more room than they take', () => {
+  const up = [...stood(0, 0, 0, -200), ...stood(900, 0, 0, -200)];
+  const one = fitView(up, 800, 400, whole)!;
+  const seen = reached(up, one, 800, 400);
+  assert.ok(inside(seen, 800, 400) && centred(seen.left, seen.right, 800) && centred(seen.top, seen.foot, 400), JSON.stringify(seen));
+  assert.equal(one.cramped, undefined);
+  assert.equal(seen.foot - seen.top, 200 + 35 + 8, 'from the top of a box to the foot of a dot');
+  const both = [...stood(0, 0, -240, -100), ...stood(450, 0, 0, 100), ...stood(900, 0, 240, -100)];
+  const two = reached(both, fitView(both, 1200, 500, whole)!, 1200, 500);
+  assert.ok(inside(two, 1200, 500) && Math.abs(two.right - two.left - 1200) < 1e-6 && centred(two.top, two.foot, 500), JSON.stringify(two));
+});
+
+test('offsets that pull the ends inward are fitted whole too, also where one place holds the furthest both ways', () => {
+  const inward = [...stood(0, 0, 240, 0), ...stood(1000, 0, -240, 0)];
+  const seen = reached(inward, fitView(inward, 900, 300, whole)!, 900, 300);
+  assert.ok(inside(seen, 900, 300), JSON.stringify(seen));
+  const one = stood(30, 40, 0, -240);
+  const view = fitView(one, 800, 600, whole)!;
+  assert.ok(inside(reached(one, view, 800, 600), 800, 600), JSON.stringify(view));
+});
+
+test('across alone, offsets are pixels and are not stretched', () => {
+  const things = [...stood(0, 0, -200, -150), ...stood(7400, 100, 200, 150)];
+  const view = fitView(things, 1000, 700, { ...whole, across: true })!;
+  const seen = reached(things, view, 1000, 700);
+  assert.ok(inside(seen, 1000, 700) && Math.abs(seen.right - seen.left - 1000) < 1e-6 && centred(seen.top, seen.foot, 700), `${view.scale} ${view.down} ${JSON.stringify(seen)}`);
+});
+
+test('in a room too small for the marks the places are fitted, whatever stands off them', () => {
+  const things = [...stood(0, 0, 0, -200), ...stood(540, 128, 0, 200)];
+  const view = fitView(things, 100, 200, whole)!;
+  assert.equal(view.cramped, true);
+  assert.ok(Math.abs(view.scale - 84 / 540) < 1e-9, `${view.scale}`);
+  assert.deepEqual([view.x, view.y], [270, 64]);
+});
+
+test('with no offsets a fit is to the number what it was', () => {
+  const things = [room(0, 0, 116, 52), room(300, 40, 216, 70), room(900, -20, 80, 52)];
+  for (const given of [things, things.map((one) => ({ ...one, dx: 0, dy: 0 }))]) {
+    assert.deepEqual(fitView(given, 800, 400, whole), { x: 438.46153846153845, y: 15.76923076923077, scale: 0.78 });
+    assert.deepEqual(fitView(given, 800, 400, { ...whole, across: true }), { x: 438.46153846153845, y: 14.5, scale: 0.78, down: 1 });
+    assert.deepEqual(fitView(given, 150, 90, whole), { x: 450, y: 10, scale: 0.14888888888888888, cramped: true });
+  }
+});
+
 test('the arrows go by where things are seen, which a zoom across alone changes', () => {
   const places = new Map([['a', { x: 0, y: 0 }], ['b', { x: 100, y: 200 }]]);
   const neighbours = neighboursOf([{ from: 'a', to: 'b' }]);

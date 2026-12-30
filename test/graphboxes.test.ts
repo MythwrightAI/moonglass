@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import type { Box } from '../src/core/graphboxes.ts';
-import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine, pictured, pictureSizeOf, stillsKept, titleLinesOf } from '../src/core/graphboxes.ts';
+import { BESIDE_MOST, besideOf, besidePlace, boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine, pictured, pictureSizeOf, stillKey, stillsOver, titleLinesOf } from '../src/core/graphboxes.ts';
 
 /** Six pixels a letter, whichever line. */
 const measure = (text: string) => text.length * 6;
@@ -104,10 +105,74 @@ test('a box is as large as its picture and words, and its words use the width of
   assert.deepEqual(boxSize(long, 'Under', measure, { width: 160, height: 96 }), boxSize(long, 'Under', measure, true));
 });
 
-test('about as many still pictures are kept as 200 usual ones hold pixels', () => {
-  assert.equal(stillsKept({ width: 160, height: 96 }), 200);
-  assert.equal(stillsKept({ width: 320, height: 240 }), 40);
-  assert.equal(stillsKept({ width: 80, height: 48 }), 800);
+test('a picture’s own size is held to the graph’s limits, and a side it does not say is the graph’s', () => {
+  const graph = { width: 200, height: 120 };
+  assert.deepEqual(pictureSizeOf({ width: 80 }, graph), { width: 80, height: 120 });
+  assert.deepEqual(pictureSizeOf({ height: NaN }, graph), graph);
+  assert.deepEqual(pictureSizeOf({ width: 5000, height: 1 }, graph), { width: 320, height: 24 });
+  assert.deepEqual(pictureSizeOf(undefined, graph), graph);
+});
+
+const stills = (count: number, size: { width: number; height: number }, frame = 1) => Array.from({ length: count }, (_, i) => [`${size.width} ${i}`, { size, frame }] as const);
+
+test('the same steps in two sizes are two stills', () => {
+  assert.notEqual(stillKey('[marks]', { width: 160, height: 96 }), stillKey('[marks]', { width: 80, height: 48 }));
+  assert.equal(stillKey('[marks]', { width: 80, height: 48 }), stillKey('[marks]', { width: 80, height: 48 }));
+});
+
+test('about as many still pictures are kept as 200 usual ones hold pixels, the least lately used going first', () => {
+  const usual = { width: 160, height: 96 };
+  assert.equal(stillsOver(stills(200, usual), 2).length, 0);
+  assert.deepEqual(stillsOver(stills(202, usual), 2), ['160 0', '160 1']);
+  assert.equal(stillsOver(stills(41, { width: 320, height: 240 }), 2).length, 1);
+  assert.equal(stillsOver(stills(800, { width: 80, height: 48 }), 2).length, 0);
+  // Two sizes together, by their pixels: 100 usual ones and 401 quarter ones are one quarter over.
+  assert.deepEqual(stillsOver([...stills(401, { width: 80, height: 48 }), ...stills(100, usual)], 2), ['80 0']);
+});
+
+test('no still drawn in this frame is dropped, however many there are', () => {
+  assert.deepEqual(stillsOver(stills(250, { width: 160, height: 96 }, 2), 2), []);
+});
+
+test('how far a box stands from its place is held to 240 px each way, and a side not said or not finite is 0', () => {
+  assert.deepEqual(besideOf({ x: 999, y: -999 }), { x: BESIDE_MOST, y: -BESIDE_MOST });
+  assert.equal(BESIDE_MOST, 240);
+  assert.deepEqual(besideOf({ y: 30 } as never), { x: 0, y: 30 });
+  assert.deepEqual(besideOf({ x: NaN, y: 30 }), { x: 0, y: 30 });
+  assert.deepEqual(besideOf({ x: -12, y: Infinity }), { x: -12, y: 0 });
+  for (const none of [undefined, { x: 0, y: 0 }, { x: NaN, y: Infinity }]) assert.equal(besideOf(none), undefined);
+});
+
+test('a box as far off as may be, half of the largest beyond that, is still within what an app is told to hand over', async () => {
+  const half = boxSize('one two three four five six seven eight nine ten eleven twelve '.repeat(3), 'B', measure, pictureSizeOf({ width: 999, height: 999 }), 3).height / 2;
+  assert.equal(half, 160);
+  assert.ok(BESIDE_MOST + half <= 400);
+  assert.match(await readFile(new URL('../docs/parts.md', import.meta.url), 'utf8'), /in the box and 400 px round it/);
+});
+
+const BOXED = { width: 100, height: 30 };
+const standing = (x: number, y: number) => besidePlace({ x: 0, y: 0 }, { x, y }, BOXED, 5);
+
+test('a box stands beside its place, and a stem goes from the dot’s edge to the nearest point of the box', () => {
+  assert.deepEqual(standing(0, -100), { x: 0, y: -100, stem: { from: { x: 0, y: -5 }, to: { x: 0, y: -85 } } });
+  assert.deepEqual(standing(30, 100), { x: 30, y: 100, stem: { from: { x: 0, y: 5 }, to: { x: 0, y: 85 } } }, 'upright while the place is within the box’s width');
+  assert.deepEqual(standing(200, 0).stem, { from: { x: 5, y: 0 }, to: { x: 150, y: 0 } });
+  const corner = standing(80, -45).stem!;
+  assert.deepEqual(corner.to, { x: 30, y: -30 });
+  assert.ok(Math.abs(corner.from.x - 5 / Math.SQRT2) < 1e-9 && Math.abs(corner.from.y + 5 / Math.SQRT2) < 1e-9);
+});
+
+test('there is no dot and no stem where the place lies in the box or nearer to it than the dot’s radius and 4 px', () => {
+  for (const [x, y] of [[10, 0], [0, -20], [0, -23], [58, 0], [0, 0]]) assert.equal(standing(x!, y!).stem, null, `${x} ${y}`);
+  assert.ok(standing(0, -24).stem);
+  assert.deepEqual([standing(0, -20).x, standing(0, -20).y], [0, -20], 'the box stands where it was said all the same');
+  assert.deepEqual(besidePlace({ x: 7, y: 9 }, undefined, BOXED, 5), { x: 7, y: 9, stem: null });
+});
+
+test('with places close together, boxes above and below in turn make more of them boxes', () => {
+  const at = (beside: boolean) => Array.from({ length: 20 }, (_, i) => ({ id: `b${i}`, x: i * 60, y: beside ? (i % 2 ? 60 : -60) : 0, width: 100, height: 30 }));
+  const [on, off] = [boxesChosen(at(false), null).size, boxesChosen(at(true), null).size];
+  assert.ok(off > on * 1.5, `${off} beside, ${on} on their places`);
 });
 
 test('a picture is one only where some step holds a shape', () => {

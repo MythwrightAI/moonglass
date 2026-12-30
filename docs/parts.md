@@ -341,6 +341,19 @@ const source: GraphSource = {
     setChosen(to.id); seen.current!.show(to.box); return null;  // `show` of `onView`; it is handed over as it comes
   }}
   ```
+- `node.beside={{ x, y }}` (decision 0230), with `marks="boxes"` on the flat stage: how far the box's middle stands from
+  the thing's place, in pixels on the screen, right and down, the same at every zoom, up to 240 each way.
+
+  ```tsx
+  const felled = { id: 'felled', label: 'Oak felled', at: { x: 0, y: 0 }, beside: { x: 0, y: -120 } };   // above its point
+  const raised = { id: 'raised', label: 'Wheel raised', at: { x: 200, y: 0 }, beside: { x: 0, y: 120 } }; // below it
+  const flood = { id: 'flood', label: 'Flood', at: { x: 100, y: 0 }, beside: { x: 0, y: 230 }, picture: { steps, size: { width: 80, height: 48 } } };
+  ```
+
+  The place keeps a dot in the kind's colour with a stem to the box; where the box covers the place or nearly, there is
+  neither. Dot and box are pressed and pointed at as one, and lines go from dot to dot. The fit, `chosen`, `next` and F
+  hold box and dot in sight. **A box may cover another thing's dot**: say distances that keep them apart. The arrows go
+  by the places. A thing with no room to be a box is a dot at its place.
 - `rest="lit"` (decision 0227; `"quiet"` where not given), with every mark and in three dimensions: while one thing is
   chosen or pointed at, nothing else goes faint. The chosen thing keeps its edge or ring and its lines their stronger
   ink. It may be changed at any time, also while a thing is chosen.
@@ -368,6 +381,8 @@ const stones = { id: 'stones', label: 'Stone pair', picture: { label: 'Grain goe
   ground shows at two sides, and nothing is stretched or cut. It may be changed while the graph is shown; the view
   stays where it is. Change it in steps, as one size from far and one from near, and not at every frame of a zoom: each
   new size paints the pictures in sight anew, six a frame, and a box waits for its own.
+- `picture.size={{ width, height }}` (decision 0230) is that picture's own size, within the same limits; a side not said
+  is the graph's. The stills kept hold the pixels of 200 usual ones, whatever their sizes.
 - The **last** step stands still in every box. The chosen thing plays its steps once: the first stands for its `rest`,
   then each glides in over its `ms` by its `ease` and stands for its `rest` (600 ms, `in-out` and 250 ms where not
   said; `ms: 0` is there at once). One step alone never plays.

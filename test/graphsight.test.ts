@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Box } from '../src/core/graphboxes.ts';
 import { boxesChosen, boxSize, pictureSizeOf } from '../src/core/graphboxes.ts';
 import { fitView, onScreen } from '../src/core/graph.ts';
-import { between, boxSeen, cornersOf, crosses, manyOf, manyRadius, PlaceGlide, reaches, SIGHT, viewShowing, viewTeller } from '../src/core/graphsight.ts';
+import { between, boxSeen, cornersOf, crosses, handedNothing, handedSoFar, manyOf, manyRadius, mostPictures, PlaceGlide, reaches, SIGHT, viewShowing, viewTeller } from '../src/core/graphsight.ts';
 
 const dot = { left: 5, right: 5, up: 5, down: 5 };
 
@@ -51,6 +51,33 @@ test('the corners leave room as wide and as tall as the app’s picture size ask
   assert.deepEqual(cornersOf(all, 'boxes', { width: 320, height: 240 }, 60)[0], { x: 0, y: 0, width: 336, height: 46 + 240 + 24 });
   assert.deepEqual(cornersOf(all, 'boxes', { width: 80, height: 48 }, 60)[0], { x: 0, y: 0, width: 216, height: 46 + 48 + 24 });
   assert.deepEqual(cornersOf(all, 'boxes', { width: 160, height: 96 }, 60), cornersOf(all, 'boxes', true, 60));
+});
+
+test('the corners leave room for the furthest offset each way that has been handed over', () => {
+  const all = { x: 0, y: 0, width: 300, height: 1000 };
+  const plain = cornersOf(all, 'boxes', false, 60);
+  assert.deepEqual(cornersOf(all, 'boxes', false, 60, 1, { left: 0, right: 0, up: 0, down: 0 }), plain);
+  const size = { width: 216, height: 70 };
+  assert.deepEqual(cornersOf(all, 'boxes', false, 60, 1, { left: 30, right: 0, up: 200, down: 10 }), [
+    ...plain,
+    { x: 0, y: 0, ...size, dx: -30, dy: -200 },
+    { x: 300, y: 1000, ...size, dx: 0, dy: 10 },
+  ]);
+});
+
+test('what has been handed over is remembered: the furthest each way, and the largest pictures', () => {
+  const steps = [{ marks: [{ kind: 'circle' as const, key: 'a', x: 0, y: 0, size: 10, words: 'A' }] }];
+  const handed = handedNothing();
+  const graph = { width: 160, height: 96 };
+  assert.equal(mostPictures(handed, graph), false);
+  handedSoFar(handed, [{ id: 'a', label: 'A', beside: { x: -50, y: 999 }, picture: { steps, size: { width: 80, height: 48 } } }]);
+  assert.deepEqual(mostPictures(handed, graph), { width: 80, height: 48 });
+  handedSoFar(handed, [{ id: 'b', label: 'B', beside: { x: 20, y: -5 }, picture: { steps, size: { width: 300 } as never } }]);
+  assert.deepEqual([handed.left, handed.right, handed.up, handed.down], [50, 20, 5, 240]);
+  assert.deepEqual(mostPictures(handed, graph), { width: 300, height: 96 }, 'a side not said is the graph’s');
+  // What goes is remembered; what stands for many has neither box nor picture.
+  handedSoFar(handed, [{ id: 'm', label: 'M', many: 9, beside: { x: 240, y: 0 }, picture: { steps, size: { width: 320, height: 240 } } }]);
+  assert.deepEqual([handed.right, mostPictures(handed, graph)], [20, { width: 300, height: 96 }]);
 });
 
 test('the corners leave room for the tallest box the title lines can make, half of which is within the margin still drawn', () => {

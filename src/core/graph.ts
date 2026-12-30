@@ -24,12 +24,19 @@ export interface GraphNode {
   picture?: GraphPicture;
   /** How many things it stands for: a round mark sized by it with the number in it, on the flat stage (decision 0224). */
   many?: number;
+  /**
+   * How far its box's middle stands from its place, in pixels on the screen, right and down, the same at every zoom
+   * (`marks="boxes"`, decision 0230). The place keeps a dot, with a stem to the box.
+   */
+  beside?: { x: number; y: number };
 }
 
 /** A thing's picture: its steps, the last standing still, and what it shows in words. */
 export interface GraphPicture {
   steps: readonly Step[];
   label?: string;
+  /** Its own size, where not the graph's `pictureSize`; a side not said is the graph's (decision 0230). */
+  size?: { width: number; height: number };
 }
 
 export interface GraphLink {
@@ -217,10 +224,15 @@ export function givenPlaces(nodes: readonly GraphNode[], dims: 2 | 3 = 2): Map<s
   return out;
 }
 
-/** A place with the room it takes on the screen, the same at every zoom: `width` × `height` pixels about it. */
+/**
+ * A place with the room it takes on the screen, the same at every zoom: `width` × `height` pixels about it, or about a
+ * point `dx` and `dy` pixels from it.
+ */
 export interface Room extends Point {
   width: number;
   height: number;
+  dx?: number;
+  dy?: number;
 }
 
 /** How far apart, in pixels, middles fitted into a room too small for the marks stay from its edges, both together. */
@@ -253,18 +265,22 @@ export function fitView(things: readonly Room[], width: number, height: number, 
   if (!things.length) return null;
   const floor = options.middles ? 0 : options.min;
   // Along one axis: from too large a scale down to where the two that stand furthest out just fit.
+  // What stands off its place along an axis does so by as many pixels at every scale.
+  const off = (one: Room, key: 'x' | 'y') => (key === 'x' ? one.dx : one.dy) ?? 0;
   const along = (key: 'x' | 'y', size: 'width' | 'height', room: number, most: number) => {
     let scale = most;
     for (let turn = 0; ; turn += 1) {
       let low = things[0]!;
       let high = things[0]!;
       for (const one of things) {
-        if (one[key] * scale + one[size] / 2 > high[key] * scale + high[size] / 2) high = one;
-        if (one[key] * scale - one[size] / 2 < low[key] * scale - low[size] / 2) low = one;
+        if (one[key] * scale + off(one, key) + one[size] / 2 > high[key] * scale + off(high, key) + high[size] / 2) high = one;
+        if (one[key] * scale + off(one, key) - one[size] / 2 < low[key] * scale + off(low, key) - low[size] / 2) low = one;
       }
-      const over = (high[key] - low[key]) * scale + (high[size] + low[size]) / 2 - room;
-      const next = (room - (high[size] + low[size]) / 2) / (high[key] - low[key]);
-      if (over <= 1e-6 || !(next < scale) || turn > 60) return scale;
+      const taken = off(high, key) - off(low, key) + (high[size] + low[size]) / 2;
+      const over = (high[key] - low[key]) * scale + taken - room;
+      const next = (room - taken) / (high[key] - low[key]);
+      // Where one place holds what stands furthest out both ways, by its offsets, no smaller scale helps.
+      if (over <= 1e-6 || !(next < scale) || turn > 60 || (high[key] === low[key] && (off(high, key) || off(low, key)))) return scale;
       scale = Math.max(floor, next, 1e-9);
       if (scale <= Math.max(floor, 1e-9)) return scale;
     }
@@ -274,20 +290,23 @@ export function fitView(things: readonly Room[], width: number, height: number, 
   const held = (key: 'x' | 'y', size: 'width' | 'height', room: number, most: number): { scale: number | null; cramped: boolean } => {
     let low = Infinity;
     let high = -Infinity;
-    let widest = 0;
+    // What the marks take along this axis were they all at one place.
+    let first = Infinity;
+    let last = -Infinity;
     for (const one of things) {
       low = Math.min(low, one[key]);
       high = Math.max(high, one[key]);
-      widest = Math.max(widest, one[size]);
+      first = Math.min(first, off(one, key) - one[size] / 2);
+      last = Math.max(last, off(one, key) + one[size] / 2);
     }
     const range = high - low;
-    if (!range) return { scale: null, cramped: widest > room };
+    if (!range) return { scale: null, cramped: last - first > room };
     const scale = along(key, size, room, most);
     let from = Infinity;
     let to = -Infinity;
     for (const one of things) {
-      from = Math.min(from, one[key] * scale - one[size] / 2);
-      to = Math.max(to, one[key] * scale + one[size] / 2);
+      from = Math.min(from, one[key] * scale + off(one, key) - one[size] / 2);
+      to = Math.max(to, one[key] * scale + off(one, key) + one[size] / 2);
     }
     // Marks squeezed until their middles are a few pixels apart are no graph to look at. Things that stand nearly level
     // are as far apart as they get: nothing is squeezed there.
@@ -298,8 +317,8 @@ export function fitView(things: readonly Room[], width: number, height: number, 
     let low = Infinity;
     let high = -Infinity;
     for (const one of things) {
-      low = Math.min(low, one[key] * scale - one[size] / 2);
-      high = Math.max(high, one[key] * scale + one[size] / 2);
+      low = Math.min(low, one[key] * scale + off(one, key) - one[size] / 2);
+      high = Math.max(high, one[key] * scale + off(one, key) + one[size] / 2);
     }
     return (low + high) / 2 / scale;
   };

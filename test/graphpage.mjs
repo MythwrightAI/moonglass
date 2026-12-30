@@ -17,7 +17,7 @@ import { boxesChosen } from './src/core/graphboxes.ts';
 
 // Whether drawing only what is in sight is, to the pixel, what drawing everything is: the same things painted both ways,
 // with a margin round the stage without end and with the kit's own.
-window.paintedBoth = ({ marks, titles, scale, x, y }) => {
+window.paintedBoth = ({ marks, titles, scale, x, y, beside = false }) => {
   const things = Array.from({ length: 700 }, (_, i) => ({ id: 'p' + i, label: i % 9 ? 'Part ' + i : 'A part with a very long name, number ' + i, kind: 'part', ...(i % 41 === 0 ? { many: i * 7 + 2 } : {}), at: { x: (i % 28) * 190 + ((i * 131) % 90), y: Math.floor(i / 28) * 90 + ((i * 71) % 40) } }));
   const between = things.slice(1).map((one, i) => ({ from: 'p' + i, to: one.id, arrow: i % 2 === 0, dashed: i % 5 === 0 }));
   between.push({ from: 'p0', to: 'p699' }, { from: 'p27', to: 'p672', arrow: true });
@@ -25,14 +25,16 @@ window.paintedBoth = ({ marks, titles, scale, x, y }) => {
   const many = new Map(things.filter((one) => one.many).map((one) => [one.id, one.many]));
   const boxes = marks === 'boxes' ? new Map(things.filter((one) => !one.many).map((one) => [one.id, { width: 120, height: 30, title: one.label.slice(0, 14) }])) : undefined;
   if (boxes) {
-    const taken = boxesChosen([...boxes].map(([id, size]) => ({ ...size, id, x: places.get(id).x * scale, y: places.get(id).y * scale })), null);
+    // Boxes standing off their places each way, some as far as may be and some hardly past them.
+    if (beside) [...boxes.values()].forEach((size, i) => (size.beside = { x: [0, 240, -240, 30][i % 4], y: [-240, 240, 10, -60][i % 4] }));
+    const taken = boxesChosen([...boxes].map(([id, size]) => ({ ...size, id, x: places.get(id).x * scale + (size.beside?.x ?? 0), y: places.get(id).y * scale + (size.beside?.y ?? 0) })), null);
     for (const id of [...boxes.keys()]) if (!taken.has(id)) boxes.delete(id);
   }
   const painted = (margin) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     [canvas.width, canvas.height] = [900, 600];
     paintGraph(canvas.getContext('2d'), 900, 600, 1, {
-      margin, many, boxes, box: { ground: '#111', line: '#666', radius: 4, title: '600 13px sans-serif', second: '12px sans-serif' },
+      margin, many, boxes, beside, box: { ground: '#111', line: '#666', radius: 4, title: '600 13px sans-serif', second: '12px sans-serif' },
       nodes: things, links: between, places, view: { x, y, scale }, shown: new Set(places.keys()), neighbours: neighboursOf(between),
       hover: null, chosen: null, colour: () => '#4a8', marks, titles, ink: '#eee', dim: '#999', ground: '#111',
     });
@@ -141,11 +143,13 @@ const goes = (y) => ({ label: 'The dot goes across', steps: [{ marks: dot(100, y
 // A world in rows: each thing linked to the next, every fifth to the one below, and long lines whose ends stand far
 // apart. The app hands over what is in the box it is told and \`margin\` pixels round it, and where that is more than
 // \`most\` things, blocks of them that stand for many.
-window.openWorld = ({ count = 100000, cols = 400, gapX = 230, gapY = 90, jitter = 0, margin = 420, most = 1500, delay = 0, all = false, pictures = false, bounded = true, initial = {} }) => {
+window.openWorld = ({ count = 100000, cols = 400, gapX = 230, gapY = 90, jitter = 0, margin = 420, most = 1500, delay = 0, all = false, pictures = false, bounded = true, initial = {}, beside = 0 }) => {
   const every = Array.from({ length: count }, (_, i) => ({
     id: 't' + i, label: 'Part ' + i, second: 'Store ' + (i % 40), kind: ['material', 'part', 'assembly'][i % 3],
     at: { x: (i % cols) * gapX + (jitter ? (i * 7919) % jitter : 0), y: Math.floor(i / cols) * gapY + (jitter ? (i * 104729) % Math.ceil(jitter / 3) : 0) },
     ...(pictures ? { picture: goes(100 + (i % 5000) * 0.08) } : {}),
+    // Above and below its place in turn.
+    ...(beside ? { beside: { x: 0, y: i % 2 ? beside : -beside } } : {}),
   }));
   const rows = Math.ceil(count / cols);
   const extent = { x: 0, y: 0, width: (cols - 1) * gapX, height: (rows - 1) * gapY };

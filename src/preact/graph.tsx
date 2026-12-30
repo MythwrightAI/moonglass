@@ -16,6 +16,7 @@
 // boxes (`marks="boxes"`, decision 0222; their rules are `src/core/graphboxes.ts`). A box may hold a small picture
 // (`node.picture`, decision 0223), still in every box and played once in the chosen one (`graphpictures.ts`). The app
 // may say the pictures' size (`pictureSize`) and keep the rest lit while one thing is chosen (`rest`, decision 0227).
+// A box may stand beside its place (`node.beside`, decision 0230): the place keeps a dot, lines end there.
 //
 // A very large graph hands over only what is in sight (decision 0224): the app is told the view (`onView`) and the
 // size of the whole (`source.extent`), only what reaches the stage is drawn, and a thing may stand for many
@@ -25,11 +26,11 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { ArrowKey, GraphDeep, GraphDeepHandle, GraphLink, GraphNode, GraphSource, GraphView, LayoutForces, NextThing, Point } from '../core/graph.ts';
-import { arrowToward, asSeen, fitView, givenPlaces, hitAt, inkOf, inSight, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
+import { arrowToward, asSeen, dotRadius, fitView, givenPlaces, hitAt, inkOf, inSight, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
 import type { Box, BoxSize, PictureSize } from '../core/graphboxes.ts';
-import { boxAt, boxesChosen, boxSize, nearLine, pictured, pictureSizeOf, titleLinesOf } from '../core/graphboxes.ts';
+import { besideOf, besidePlace, bothOf, boxAt, boxesChosen, boxSize, nearLine, pictured, pictureSizeOf, titleLinesOf } from '../core/graphboxes.ts';
 import type { GraphBox, GraphSeen } from '../core/graphsight.ts';
-import { between, boxSeen, cornersOf, manyIn, manyOf, manyRadius, PlaceGlide, shownOf, viewShowing, viewTeller } from '../core/graphsight.ts';
+import { between, boxRooms, boxSeen, cornersOf, handedNothing, handedSoFar, manyIn, manyOf, manyRadius, mostPictures, PlaceGlide, shownOf, viewShowing, viewTeller } from '../core/graphsight.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
 import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
@@ -159,16 +160,17 @@ export function GraphCanvas(props: GraphCanvasProps) {
   // small for the marks, while no fit is kept (null where none was).
   const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, unkept: null as string | null, hover: null as string | null, over: null as GraphLink | null, chosen: null as string | null, shown: new Set<string>(), deep: null as GraphDeepHandle | null, moves: 0, seek: props.chosen ?? null, travel: null as { from: GraphView; to: GraphView; done: number } | null });
   // The boxes' sizes by their words, and which things are boxes, kept until what they go by changes.
-  const sized = useRef({ by: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null, zoom: '', forced: null as string | null });
+  // `beside`: whether any of the boxes stands beside its place (decision 0230).
+  const sized = useRef({ by: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null, zoom: '', forced: null as string | null, beside: false });
   const many = useRef(new Map<string, number>());
-  // Where things come and go, the kinds in the order first met, so that none changes its colour as one pans; and
-  // whether any thing met holds a picture, which the fit of the whole leaves room for.
-  const met = useRef({ source, kinds: [] as string[], pictures: false });
+  // Where things come and go, the kinds in the order first met, so that none changes its colour as one pans; and the
+  // pictures and offsets met, which the fit of the whole leaves room for.
+  const met = useRef({ source, kinds: [] as string[], handed: handedNothing() });
   const kindsOf = (nodes: readonly GraphNode[]): string[] => {
     if (!partial) return [...new Set(nodes.map((one) => one.kind ?? ''))];
-    if (met.current.source !== source) met.current = { source, kinds: [], pictures: false };
+    if (met.current.source !== source) met.current = { source, kinds: [], handed: handedNothing() };
     for (const node of nodes) if (!met.current.kinds.includes(node.kind ?? '')) met.current.kinds.push(node.kind ?? '');
-    met.current.pictures ||= nodes.some((one) => pictured(one.picture) && manyOf(one) === undefined);
+    handedSoFar(met.current.handed, nodes);
     return met.current.kinds;
   };
   // The choices told to the app that it has not handed back: any other it sets is one of its own, and is gone to.
@@ -291,22 +293,24 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const at = now.places.get(id);
       if (at && now.shown.has(id)) round.push({ id, x: at.x * across, y: at.y * down, width: manyRadius(count) * 2, height: manyRadius(count) * 2 });
     }
-    const taken = boxesChosen(all.map((one) => ({ ...one, x: one.x * across, y: one.y * down })).filter((one) => now.shown.has(one.id)), now.chosen, 2, held, round);
+    const taken = boxesChosen(all.map((one) => ({ ...one, x: one.x * across + (one.beside?.x ?? 0), y: one.y * down + (one.beside?.y ?? 0) })).filter((one) => now.shown.has(one.id)), now.chosen, 2, held, round);
     kept.chosen = new Map(all.filter((one) => taken.has(one.id)).map((one) => [one.id, one]));
+    kept.beside = all.some((one) => one.beside && taken.has(one.id));
     return kept.chosen;
   };
-  // A thing's box's size, measured once for its words and whether it holds a picture.
+  // A thing's box's size, measured once for its words, whether it holds a picture and the size it says for it.
   const sizeOf = (node: GraphNode, fonts: { title: string; second: string }): BoxSize => {
     const kept = sized.current;
     const holds = pictured(node.picture);
-    const words = `${node.label}\n${node.second ?? ''}${holds ? '\n' : ''}`;
+    const own = holds ? node.picture!.size : undefined;
+    const words = `${node.label}\n${node.second ?? ''}${holds ? `\n${own ? `${own.width}×${own.height}` : ''}` : ''}`;
     let size = kept.sizes.get(words);
     if (!size) {
       const g = (kept.measure ??= document.createElement('canvas').getContext('2d')!);
       size = boxSize(node.label, node.second, (text, line) => {
         g.font = fonts[line];
         return g.measureText(text).width;
-      }, holds && drawing.current.pictureSize, drawing.current.titleLines);
+      }, holds && pictureSizeOf(own, drawing.current.pictureSize), drawing.current.titleLines);
       kept.sizes.set(words, size);
     }
     return size;
@@ -316,7 +320,9 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const out: (Box & BoxSize)[] = [];
     for (const node of source.nodes()) {
       const at = state.current.places.get(node.id);
-      if (at && !many.current.has(node.id)) out.push({ ...sizeOf(node, fonts), id: node.id, x: at.x, y: at.y });
+      if (!at || many.current.has(node.id)) continue;
+      const beside = besideOf(node.beside);
+      out.push({ ...sizeOf(node, fonts), id: node.id, x: at.x, y: at.y, ...(beside ? { beside } : {}) });
     }
     return out;
   };
@@ -410,17 +416,23 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const all = said && [said.x, said.y, said.width, said.height].every(Number.isFinite) ? said : null;
       if ((!all && !state.current.places.size) || room.width <= 0 || room.height <= 0) return null;
       const fonts = marks === 'boxes' ? fontsOf(surface) : undefined;
-      const key = JSON.stringify([all ?? [state.current.moves, state.current.places.size], room.width, room.height, marks, titles, given, limits, zoom, sized.current.by, met.current.pictures]);
+      const key = JSON.stringify([all ?? [state.current.moves, state.current.places.size], room.width, room.height, marks, titles, given, limits, zoom, sized.current.by, met.current.handed]);
       if (key === fittedWhole.key) return fittedWhole.view;
       // Titles under dots take room below and either side of the things at the edges; a box takes its own size, and a
       // little round it.
       const about = titles === 'under' ? 96 : 60;
-      const things = all
-        ? cornersOf(all, fonts ? 'boxes' : 'others', met.current.pictures && drawing.current.pictureSize, about, drawing.current.titleLines)
-        : fonts
-          ? [...allBoxes(fonts).map((one) => ({ x: one.x, y: one.y, width: one.width + 16, height: one.height + 24 })), ...[...many.current].flatMap(([id, count]) => (state.current.places.has(id) ? [{ ...state.current.places.get(id)!, width: manyRadius(count) * 2 + 16, height: manyRadius(count) * 2 + 24 }] : []))]
-          : [...state.current.places.values()].map((one) => ({ x: one.x, y: one.y, width: about, height: about }));
-      const view = fitView(things, room.width, room.height, { min: limits?.min ?? (given ? 0 : 0.05), max: limits?.max ?? (marks === 'squares' ? 4 : 3), across: zoom === 'across', middles: given || marks === 'boxes' });
+      const fit = (things: Parameters<typeof fitView>[0]) => fitView(things, room.width, room.height, { min: limits?.min ?? (given ? 0 : 0.05), max: limits?.max ?? (marks === 'squares' ? 4 : 3), across: zoom === 'across', middles: given || marks === 'boxes' });
+      let view: ReturnType<typeof fitView>;
+      if (all) view = fit(cornersOf(all, fonts ? 'boxes' : 'others', mostPictures(met.current.handed, drawing.current.pictureSize), about, drawing.current.titleLines, met.current.handed));
+      else if (fonts) {
+        const boxes = allBoxes(fonts);
+        const rounds = [...many.current].flatMap(([id, count]) => (state.current.places.has(id) ? [{ ...state.current.places.get(id)!, width: manyRadius(count) * 2 + 16, height: manyRadius(count) * 2 + 24 }] : []));
+        const withDots = (scale: number) => fit([...boxRooms(boxes, (id) => dotRadius(neighbours.current.get(id)?.size ?? 0, scale)), ...rounds]);
+        view = withDots(1);
+        // A dot grows as one zooms in: where the fit is nearer, it is made again with the dots as large as they are there.
+        const near = view ? (view.down ?? view.scale) : 0;
+        if (near > 1 && boxes.some((one) => one.beside)) view = withDots(near);
+      } else view = fit([...state.current.places.values()].map((one) => ({ x: one.x, y: one.y, width: about, height: about })));
       fittedWhole = { key, view };
       return view;
     };
@@ -468,8 +480,19 @@ export function GraphCanvas(props: GraphCanvasProps) {
         }
       } else if (made || !drawing.current.given) keep();
     };
-    // The thing the app chose is gone to where its mark is not whole in the room no panel covers: to the middle of it,
-    // the zoom as it is. While no fit is kept, it is gone to again after each.
+    // What is to be seen of a thing whose place is at `on` on the stage: its mark, or a box and, beside its place, the
+    // dot too. `middle` is what the view goes to: that of both, or the box's where the room does not hold both.
+    const toSee = (node: GraphNode, on: Point, view: GraphView, room: { width: number; height: number }) => {
+      const { marks } = drawing.current;
+      const r = markRadius({ marks, neighbours: neighbours.current, chosen: node.id, view, many: many.current }, node.id);
+      if (marks !== 'boxes' || many.current.has(node.id)) return { both: { ...on, width: r * 2, height: r * 2 }, middle: on };
+      const box = sizeOf(node, fontsOf(surface));
+      const stands = besidePlace(on, besideOf(node.beside), box, r);
+      const both = bothOf(on, stands, box, r);
+      return { both, middle: both.width <= room.width && both.height <= room.height ? both : stands };
+    };
+    // The thing the app chose is gone to where it is not whole in the room no panel covers: to the middle of it, the
+    // zoom as it is. While no fit is kept, it is gone to again after each.
     const seekChosen = () => {
       const now = state.current;
       if (now.seek === null || !(now.fitted || now.unkept !== null)) return;
@@ -479,12 +502,11 @@ export function GraphCanvas(props: GraphCanvasProps) {
       if (!sought || !node) return;
       const room = roomNow();
       const { width, height } = size();
-      const { marks } = drawing.current;
       const aim = now.travel?.to ?? now.view;
-      const r = markRadius({ marks, neighbours: neighbours.current, chosen: id, view: aim, many: many.current }, id);
-      const mark = marks === 'boxes' && !many.current.has(id) ? sizeOf(node, fontsOf(surface)) : { width: r * 2, height: r * 2 };
-      if (!inSight(onScreen(sought, aim, width, height), mark, { x: width / 2 + room.dx - room.width / 2, y: height / 2 + room.dy - room.height / 2, width: room.width, height: room.height })) {
-        const to = { ...aim, x: sought.x - room.dx / aim.scale, y: sought.y - room.dy / (aim.down ?? aim.scale) };
+      const on = onScreen(sought, aim, width, height);
+      const { both, middle } = toSee(node, on, aim, room);
+      if (!inSight(both, both, { x: width / 2 + room.dx - room.width / 2, y: height / 2 + room.dy - room.height / 2, width: room.width, height: room.height })) {
+        const to = { ...aim, x: sought.x + (middle.x - on.x - room.dx) / aim.scale, y: sought.y + (middle.y - on.y - room.dy) / (aim.down ?? aim.scale) };
         if (now.fitted && moving(app)) now.travel = { from: now.view, to, done: 0 };
         else [now.view, now.travel] = [to, null];
       }
@@ -563,7 +585,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
         boxes = boxesFor(surface);
         // A box on its way out leaves as one.
         const leaving = change?.nodes.filter((one) => !now.places.has(one.id) && were.has(one.id)) ?? [];
-        if (leaving.length) boxes = sized.current.chosen = new Map([...boxes, ...leaving.map((one) => [one.id, were.get(one.id)!] as const)]);
+        if (leaving.length) {
+          boxes = sized.current.chosen = new Map([...boxes, ...leaving.map((one) => [one.id, were.get(one.id)!] as const)]);
+          sized.current.beside ||= leaving.some((one) => were.get(one.id)!.beside);
+        }
         element.dataset.boxes = String(boxes.size);
       } else delete element.dataset.boxes;
       if (boxes) {
@@ -574,7 +599,6 @@ export function GraphCanvas(props: GraphCanvasProps) {
           width,
           height,
           ratio,
-          size: drawing.current.pictureSize,
           read: (name) => css.getPropertyValue(name),
           least: leastWords(surface),
           chosen,
@@ -588,6 +612,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const ground = css.getPropertyValue('--mg-bg').trim() || '#000';
       paintGraph(g, width, height, ratio, {
         boxes,
+        beside: boxes !== undefined && sized.current.beside,
         box: boxes ? { ground, line: css.getPropertyValue('--mg-line-strong').trim() || '#666', radius: Number.parseFloat(css.getPropertyValue('--mg-radius')) || 0, ...fontsOf(surface) } : undefined,
         nodes: change?.nodes ?? nodes,
         links,
@@ -650,10 +675,19 @@ export function GraphCanvas(props: GraphCanvasProps) {
         const now = state.current;
         const at = now.chosen ? now.places.get(now.chosen) : undefined;
         if (!at) return;
-        const { dx, dy } = roomNow();
+        const room = roomNow();
+        const { dx, dy } = room;
         const scale = Math.min(drawing.current.limits?.max ?? 8, Math.max(now.view.scale, 1.2));
         const { down } = now.view;
         now.view = { x: at.x - dx / scale, y: at.y - dy / (down ?? scale), scale, ...(down === undefined ? {} : { down }) };
+        // A box that stands beside its place is framed with its dot.
+        const node = source.nodes().find((one) => one.id === now.chosen);
+        if (node?.beside) {
+          const { width, height } = size();
+          const on = onScreen(at, now.view, width, height);
+          const { middle } = toSee(node, on, now.view, room);
+          now.view = { ...now.view, x: now.view.x + (middle.x - on.x) / scale, y: now.view.y + (middle.y - on.y) / (down ?? scale) };
+        }
         moved();
       },
     });
@@ -729,17 +763,29 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const now = state.current;
     const places = displayed.current ?? now.places;
     let dots: { has(id: string): boolean } = now.shown;
+    const radius = (id: string) => markRadius({ marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view, many: many.current }, id);
     // A box is drawn over the rest, so it is found first. Nothing over all the things is built: the pointer moves often.
     if (marks === 'boxes') {
       const boxes = sized.current.chosen;
+      const stands = (id: string, size: BoxSize) => {
+        const on = onScreen(places.get(id)!, now.view, width, height);
+        return size.beside ? besidePlace(on, size.beside, size, radius(id)) : { ...on, stem: null };
+      };
       const drawn = (function* (): Generator<Box> {
-        for (const [id, size] of boxes) if (now.shown.has(id) && places.has(id)) yield { ...size, id, ...onScreen(places.get(id)!, now.view, width, height) };
+        for (const [id, size] of boxes) if (now.shown.has(id) && places.has(id)) yield { ...size, id, ...stands(id, size) };
       })();
       const hit = boxAt(at, drawn);
       if (hit !== null) return hit;
-      dots = { has: (id) => now.shown.has(id) && !boxes.has(id) };
+      // The dots: of the things that are none, and of boxes that keep one at their place.
+      dots = {
+        has: (id) => {
+          if (!now.shown.has(id)) return false;
+          const size = boxes.get(id);
+          return !size || (!!size.beside && places.has(id) && !!stands(id, size).stem);
+        },
+      };
     }
-    const reach = marks === 'squares' && !many.current.size ? 9 : (id: string) => Math.max(9, markRadius({ marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view, many: many.current }, id) + 3);
+    const reach = marks === 'squares' && !many.current.size ? 9 : (id: string) => Math.max(9, radius(id) + 3);
     return hitAt(at, places, now.view, width, height, reach, dots);
   };
   // The line nearest a pointer, within 5 px of it, where lines may be pressed.

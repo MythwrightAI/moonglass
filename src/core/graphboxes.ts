@@ -15,6 +15,8 @@ export interface BoxSize {
   second?: string;
   /** The room its thing's picture has over the words, where it holds one. */
   picture?: PictureSize;
+  /** How far its middle stands from its thing's place, in pixels on the screen (decision 0230); on it where not said. */
+  beside?: Point;
 }
 
 /** The size of the pictures in a graph's boxes, in pixels on the screen. */
@@ -48,17 +50,81 @@ export function titleLinesOf(said: number | undefined): number {
 }
 
 /**
- * The picture size a graph goes by (decision 0227): whole pixels, 40 to 320 across and 24 to 240 down, the usual for a
- * side not said or not finite. The largest keeps half a box within the margin round the stage that is still drawn.
+ * The size of a picture (decision 0227): whole pixels, 40 to 320 across and 24 to 240 down, `usual` for a side not said
+ * or not finite. The largest keeps half a box within the margin round the stage that is still drawn. A graph's usual is
+ * the kit's; a picture's own (decision 0230) is its graph's.
  */
-export function pictureSizeOf(said: Partial<PictureSize> | undefined): PictureSize {
-  const side = (value: number | undefined, least: number, most: number, usual: number) => (value !== undefined && Number.isFinite(value) ? Math.max(least, Math.min(most, Math.round(value))) : usual);
-  return { width: side(said?.width, 40, 320, BOX.picture.width), height: side(said?.height, 24, 240, BOX.picture.height) };
+export function pictureSizeOf(said: Partial<PictureSize> | undefined, usual: PictureSize = BOX.picture): PictureSize {
+  const side = (value: number | undefined, least: number, most: number, not: number) => (value !== undefined && Number.isFinite(value) ? Math.max(least, Math.min(most, Math.round(value))) : not);
+  return { width: side(said?.width, 40, 320, usual.width), height: side(said?.height, 24, 240, usual.height) };
 }
 
-/** How many still pictures of this size are kept: as many as hold the pixels of 200 usual ones. */
-export function stillsKept(size: PictureSize): number {
-  return Math.floor((200 * BOX.picture.width * BOX.picture.height) / (size.width * size.height));
+/** The pixels of the still pictures kept, in CSS pixels: those of 200 usual ones. */
+const STILL_PIXELS = 200 * BOX.picture.width * BOX.picture.height;
+
+/** What a still picture is kept by: what it shows, at its size. */
+export function stillKey(shows: string, size: PictureSize): string {
+  return `${size.width}×${size.height} ${shows}`;
+}
+
+/**
+ * The stills to let go of, of those given the least lately used first: from the first on while they hold more pixels
+ * than are kept, and never one drawn in this frame. `held`: the pixels of them all, where the caller keeps count.
+ */
+export function stillsOver(stills: Iterable<readonly [string, { size: PictureSize; frame: number }]>, frame: number, held?: number): string[] {
+  if (held === undefined) {
+    stills = [...stills];
+    held = 0;
+    for (const [, one] of stills) held += one.size.width * one.size.height;
+  }
+  const out: string[] = [];
+  for (const [key, one] of stills) {
+    if (held <= STILL_PIXELS || one.frame === frame) break;
+    held -= one.size.width * one.size.height;
+    out.push(key);
+  }
+  return out;
+}
+
+/** The furthest a box stands from its place, each way, in pixels on the screen (decision 0230). */
+export const BESIDE_MOST = 240;
+
+/** How far a box stands from its place as the kit takes it; undefined where it stands on it. */
+export function besideOf(said: Partial<Point> | undefined): Point | undefined {
+  if (!said) return undefined;
+  const side = (value: number | undefined) => (value !== undefined && Number.isFinite(value) ? Math.max(-BESIDE_MOST, Math.min(BESIDE_MOST, value)) : 0);
+  const out = { x: side(said.x), y: side(said.y) };
+  return out.x || out.y ? out : undefined;
+}
+
+/** A box's middle, and the stem from its place's dot to it; no stem is no dot. */
+export interface Standing extends Point {
+  stem: { from: Point; to: Point } | null;
+}
+
+/**
+ * Where a thing's box stands, all in pixels on the screen: `beside` from its place. The place keeps a dot of `radius`,
+ * with a stem from the dot's edge to the nearest point of the box, unless the box covers the place or comes nearer to it
+ * than the dot and 4 px.
+ */
+export function besidePlace(place: Point, beside: Point | undefined, size: { width: number; height: number }, radius: number): Standing {
+  if (!beside) return { x: place.x, y: place.y, stem: null };
+  const x = place.x + beside.x;
+  const y = place.y + beside.y;
+  const to = { x: Math.max(x - size.width / 2, Math.min(x + size.width / 2, place.x)), y: Math.max(y - size.height / 2, Math.min(y + size.height / 2, place.y)) };
+  const far = Math.hypot(to.x - place.x, to.y - place.y);
+  if (far < radius + 4) return { x, y, stem: null };
+  return { x, y, stem: { from: { x: place.x + ((to.x - place.x) / far) * radius, y: place.y + ((to.y - place.y) / far) * radius }, to } };
+}
+
+/** What a thing takes on the stage: its box and, where it has one, its place's dot, as the middle and size of both. */
+export function bothOf(place: Point, standing: Standing, size: { width: number; height: number }, radius: number): { x: number; y: number; width: number; height: number } {
+  if (!standing.stem) return { x: standing.x, y: standing.y, width: size.width, height: size.height };
+  const left = Math.min(standing.x - size.width / 2, place.x - radius);
+  const right = Math.max(standing.x + size.width / 2, place.x + radius);
+  const top = Math.min(standing.y - size.height / 2, place.y - radius);
+  const foot = Math.max(standing.y + size.height / 2, place.y + radius);
+  return { x: (left + right) / 2, y: (top + foot) / 2, width: right - left, height: foot - top };
 }
 
 /** Words cut to `room` pixels, ending in three dots. */

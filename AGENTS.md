@@ -104,7 +104,11 @@ one added moving neither the others nor the view, a box pressed to its corners, 
 and a dashed line, a choice from the app glided to, a zoom across alone, no frame at rest and 5,000 things timed; it needs
 `./build` and no server; the shots `graph-places`, `graph-places-light` and `graph-places-out`), `node test/graphtitles.mjs`
 (titles of up to three lines in a graph's boxes, read from the pixels, and the arrows in an app's own order, on pages of their
-own; it needs `./build` and no server, `--shots` writes one graph with one line and with three), `node test/folds.mjs` (folding table groups, heading and row keys, range selection, searches, pages, printing and New), `node test/tablepages.mjs` (moonglass-227, decision 0215, numbered pages on Orders and Ledger views with ?pages, selection, groups and keys), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers, a table that follows its end kept there
+own; it needs `./build` and no server, `--shots` writes one graph with one line and with three),
+`node test/graphbeside.mjs` (boxes beside their places, on pages of their own, read from the pixels: the distance at three
+zooms and across alone, dot and stem, pressing and pointing, lines from dot to dot, the fit, a graph handed over in part,
+the arrows and F, an offset changed and in a glide, two picture sizes; it needs `./build` and no server, `--shots` writes
+one graph with its boxes on their places and beside them), `node test/folds.mjs` (folding table groups, heading and row keys, range selection, searches, pages, printing and New), `node test/tablepages.mjs` (moonglass-227, decision 0215, numbered pages on Orders and Ledger views with ?pages, selection, groups and keys), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers, a table that follows its end kept there
 as a box under it is written in, with totals and a foot,
 the Ledger read a page at a time), `node test/layouts.mjs` (the Orders as a gallery, a list and a calendar by keys and
 pointer, a colour by a rule), `node test/tagcards.mjs` (cards with their choices, labels, people and links as tags: measured, wrapped and as
@@ -762,7 +766,7 @@ the keyboard, caret, marked words, scroll, a frame's page and a view's state as 
 `moveBefore`; a panel folded, or put away in a narrow window by each way there is, shown again as it was left and out of
 every key's reach while hidden; at 390 px the browser's undo going on in it, its drawer on the page shut, in
 `test/dockkeptundo.mjs`; the dock's elements in each other in the demo, the starter and the templates).
-All two hundred and fifty-five use `src/check/browser.mjs`.
+All two hundred and fifty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
