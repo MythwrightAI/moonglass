@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.449.0 (2026-12-30)
+
+- A fifth backdrop, `space()`: empty space with few stars and a slow drift forward. `quiet`, 0 to 1, says how quiet it
+  is; `rush()` on the layer's handle takes the view forward for a moment; with motion reduced the stars stand still; over
+  a light ground none are drawn unless the app says `onLight: 'faint'`. It is in the backdrop's controls as Space. An app
+  that switches over `BackdropName` itself has one name more; otherwise apps have nothing to do.
+
 ## 0.447.0 (2026-12-30)
 
 - A new line of code can start under the one before: with `indent={4}` on a `CodeView`, Enter keeps the line's spaces,

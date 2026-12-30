@@ -64,8 +64,9 @@ export type SpriteKind = (typeof SPRITE)[keyof typeof SPRITE];
 
 /**
  * A sprite as the painters take it, 12 floats: `(x, y, ux, uy)` its middle and half its first axis, `(vx, vy, alpha,
- * kind)` half its second axis, how strongly it is drawn and its shape, `(soft, veil, turn, 0)` how soft its edge is in
- * its own units, how much it is veiled, and a flake's turn. Axes are in canvas pixels.
+ * kind)` half its second axis, how strongly it is drawn and its shape, `(soft, veil, turn, tint)` how soft its edge is
+ * in its own units, how much it is veiled, a flake's turn and a star's tint (-1 slightly blue, 1 slightly warm). Axes
+ * are in canvas pixels.
  */
 export const SPRITE_FLOATS = 12;
 
@@ -81,6 +82,7 @@ export interface Sprite {
   soft: number;
   veil: number;
   turn: number;
+  tint?: number;
 }
 
 /** Sprites packed for the painters, scaled to canvas pixels by `ratio`; how many fitted. */
@@ -89,7 +91,7 @@ export function packSprites(sprites: readonly Sprite[], ratio: number, into: Flo
   for (const one of sprites) {
     const at = count * SPRITE_FLOATS;
     if (at + SPRITE_FLOATS > into.length) break;
-    into.set([one.x * ratio, one.y * ratio, one.ux * ratio, one.uy * ratio, one.vx * ratio, one.vy * ratio, one.alpha, one.kind, one.soft, one.veil, one.turn, 0], at);
+    into.set([one.x * ratio, one.y * ratio, one.ux * ratio, one.uy * ratio, one.vx * ratio, one.vy * ratio, one.alpha, one.kind, one.soft, one.veil, one.turn, one.tint ?? 0], at);
     count += 1;
   }
   return count;

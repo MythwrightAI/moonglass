@@ -97,6 +97,11 @@ export interface BackdropHandle {
    * the bubbles morph round them there, rather than following every frame of the move.
    */
   holdClear(ms: number): void;
+  /**
+   * The view goes forward for a moment (empty space's, decision 0233; nothing in a scene that has none). Asked for while
+   * the tab is hidden, the window left, the tier flat or motion reduced, it is dropped, never played later.
+   */
+  rush(): void;
   stats(): BackdropStats;
   /** The scene's model, for a check. */
   probe(): unknown;
@@ -405,6 +410,11 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     if (blurredAt !== null) onFocus();
   };
   for (const one of HERE) window.addEventListener(one, onHere, { capture: true, passive: true });
+  // The canvas lets the pointer through, so a scene that follows a mouse is told from the window. It asks for no frame.
+  const onPointer = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') engine?.point?.(event.clientX / Math.max(1, size.width) - 0.5, event.clientY / Math.max(1, size.height) - 0.5);
+  };
+  window.addEventListener('pointermove', onPointer, { passive: true });
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('blur', onBlur);
@@ -439,10 +449,16 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     clearChanged() {
       engine?.clearChanged?.();
       if (resting() && (engine?.clearInside?.() ?? true)) clearWhileAway(CLEARING_MS);
+      else if (settled && engine?.redrawsCleared) wake();
     },
     holdClear(ms) {
       engine?.holdClear?.(ms);
       if (resting()) clearWhileAway(ms + CLEARING_MS);
+      else if (settled && engine?.redrawsCleared) setTimeout(wake, ms);
+    },
+    rush() {
+      // The manners read now, not as last heard: an app may ask in the same instant as it changes them.
+      if (seen() === 'running' && tierNow() !== 'flat' && !calmNow()) engine?.rush?.();
     },
     stats() {
       return {
@@ -471,6 +487,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       if (pacer !== null) clearTimeout(pacer);
       if (restTimer !== null) clearTimeout(restTimer);
       if (clearingTimer !== null) clearTimeout(clearingTimer);
+      window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);

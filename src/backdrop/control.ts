@@ -7,8 +7,8 @@ import { isBackdropName, optionsLaid, sceneSaid } from '../core/backdropset.ts';
 import type { BackdropHandle } from './layer.ts';
 import type { BackdropScene } from './scene.ts';
 
-/** Makes each scene from its options. */
-export type SceneMakers = Readonly<Record<BackdropName, (options: never) => BackdropScene>>;
+/** Makes each scene offered from its options; one with no maker here leaves the app's own drawn. */
+export type SceneMakers = Readonly<Partial<Record<BackdropName, (options: never) => BackdropScene>>>;
 
 export class BackdropControl {
   private now: BackdropSet = {};
@@ -50,9 +50,10 @@ export class BackdropControl {
   /** The app's scene with what is changed laid over it. */
   laid(scene: BackdropScene): BackdropScene {
     const name = sceneSaid(this.now, scene.name);
-    if (!isBackdropName(name) || !this.makers) return scene;
+    const make = isBackdropName(name) ? this.makers?.[name] : undefined;
+    if (!isBackdropName(name) || !make) return scene;
     if (name === scene.name && !this.now.scenes?.[name]) return scene;
-    return this.makers[name](optionsLaid(this.now, name, scene.name, (scene.options ?? {}) as Record<string, unknown>) as never);
+    return make(optionsLaid(this.now, name, scene.name, (scene.options ?? {}) as Record<string, unknown>) as never);
   }
 
   listen(heard: () => void): () => void {

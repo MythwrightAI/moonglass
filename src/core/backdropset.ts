@@ -6,9 +6,10 @@ import { FLOWERS_DEFAULTS, PALETTES } from './flowers.ts';
 import { BUBBLES_DEFAULTS } from './bubbles.ts';
 import { RAIN_DEFAULTS } from './rain.ts';
 import { SNOW_DEFAULTS } from './snow.ts';
+import { SPACE_DEFAULTS } from './space.ts';
 
-export type BackdropName = 'bubbles' | 'flowers' | 'snow' | 'rain';
-export const BACKDROP_NAMES: readonly BackdropName[] = ['bubbles', 'flowers', 'snow', 'rain'];
+export type BackdropName = 'bubbles' | 'flowers' | 'snow' | 'rain' | 'space';
+export const BACKDROP_NAMES: readonly BackdropName[] = ['bubbles', 'flowers', 'snow', 'rain', 'space'];
 
 export type KnobId = 'density' | 'speed' | 'hue' | 'wind';
 export interface Knob {
@@ -24,13 +25,16 @@ const SPEED: Knob = { id: 'speed', name: 'Speed', least: 0, most: 3, step: 0.1 }
 const HUE: Knob = { id: 'hue', name: 'Hue', least: 0, most: 360, step: 5 };
 const WIND: Knob = { id: 'wind', name: 'Wind', least: -0.2, most: 0.2, step: 0.01 };
 
-const PLAIN: Readonly<Record<BackdropName, Readonly<Partial<Record<string, unknown>>>>> = { bubbles: { ...BUBBLES_DEFAULTS }, flowers: { ...FLOWERS_DEFAULTS }, snow: { ...SNOW_DEFAULTS }, rain: { ...RAIN_DEFAULTS } };
+const PLAIN: Readonly<Record<BackdropName, Readonly<Partial<Record<string, unknown>>>>> = { bubbles: { ...BUBBLES_DEFAULTS }, flowers: { ...FLOWERS_DEFAULTS }, snow: { ...SNOW_DEFAULTS }, rain: { ...RAIN_DEFAULTS }, space: { ...SPACE_DEFAULTS } };
 
 export const isBackdropName = (name: unknown): name is BackdropName => BACKDROP_NAMES.includes(name as BackdropName);
 
-/** What a scene has to turn: a hue for bubbles, a wind for what falls. An app's own scene has none known here. */
+/**
+ * What a scene has to turn: a hue for bubbles, a wind for what falls, neither in empty space. An app's own scene has
+ * none known here.
+ */
 export function knobsOf(scene: string): readonly Knob[] {
-  return scene === 'bubbles' ? [DENSITY, SPEED, HUE] : isBackdropName(scene) ? [DENSITY, SPEED, WIND] : [];
+  return scene === 'bubbles' ? [DENSITY, SPEED, HUE] : scene === 'space' ? [DENSITY, SPEED] : isBackdropName(scene) ? [DENSITY, SPEED, WIND] : [];
 }
 
 /** What is changed of one scene. */
@@ -109,7 +113,7 @@ export function panelPlaced(at: { x: number; y: number }, panel: { width: number
 }
 
 /** What a scene's things are called. */
-const THINGS: Readonly<Record<string, string>> = { bubbles: 'bubbles', flowers: 'petals', snow: 'flakes', rain: 'drops' };
+const THINGS: Readonly<Record<string, string>> = { bubbles: 'bubbles', flowers: 'petals', snow: 'flakes', rain: 'drops', space: 'stars' };
 const RUNGS: Readonly<Record<string, string>> = { webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: '2D canvas' };
 
 /** The line of figures: how it is drawn, the frames in the last second, the script's time a frame, how many things. */

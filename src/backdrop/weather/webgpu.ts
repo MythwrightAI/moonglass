@@ -8,7 +8,7 @@ import { COPY_WGSL, GROUND_WGSL } from '../bubbles/wgsl.ts';
 import type { SceneSize } from '../scene.ts';
 import type { SpritePainter } from './paint.ts';
 import { MOST_SPRITES } from './paint.ts';
-import { SPRITES_WGSL } from './shaders.ts';
+import { PLAIN_GROUND_WGSL, SPRITES_WGSL } from './shaders.ts';
 
 type Loose = any;
 const VERTEX = 0x0020;
@@ -18,6 +18,7 @@ const STAGE_VERTEX = 0x1;
 const STAGE_FRAGMENT = 0x2;
 
 const groundShader = shader({ name: 'weather-ground', inputs: 0, uniforms: 8, wgsl: GROUND_WGSL });
+const plainShader = shader({ name: 'weather-plain', inputs: 0, uniforms: 8, wgsl: PLAIN_GROUND_WGSL });
 const copyShader = shader({ name: 'weather-copy', inputs: 1, uniforms: 0, wgsl: COPY_WGSL });
 
 export function webGpuSprites(device: WebGpuDevice, label: string): SpritePainter {
@@ -46,7 +47,7 @@ export function webGpuSprites(device: WebGpuDevice, label: string): SpritePainte
 
   const paint: SpritePainter['paint'] = (sprites, ask) => {
     if (!size) return;
-    const key = `${size.pixelWidth}x${size.pixelHeight}:${ask.ground.join(',')}`;
+    const key = `${size.pixelWidth}x${size.pixelHeight}:${ask.ground.join(',')}:${ask.plain}`;
     if (key !== groundKey || !ground) {
       groundKey = key;
       const width = Math.max(1, Math.round(size.pixelWidth / 2));
@@ -55,7 +56,7 @@ export function webGpuSprites(device: WebGpuDevice, label: string): SpritePainte
         ground?.dispose();
         ground = device.target(width, height);
       }
-      device.pass(groundShader, { into: ground, uniforms: [...ask.ground, 1, width, height, 1, 0] });
+      device.pass(ask.plain ? plainShader : groundShader, { into: ground, uniforms: [...ask.ground, 1, width, height, 1, 0] });
     }
     device.pass(copyShader, { into: 'screen', inputs: [ground] });
     const count = packSprites(sprites, size.ratio, instances);

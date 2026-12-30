@@ -64,6 +64,10 @@ behind it veiled, over 30 s no band round the question or the composer more than
 none with reduced motion, and the scene picker; `--shots` writes its shots), `node test/weather.mjs` (the snow and the rain on every rung: drawn, passing behind the content veiled, 30 frames a
 second, flat off, reduced fewer, none with reduced motion, a hidden tab resting them, the scene picker and Settings, a
 flake read out, the cost at rest beside the flowers; the shots `weather-snow`, `weather-rain` and `weather-snow-light`),
+`node test/space.mjs` (empty space on every rung: a plain ground, stars veiled behind what is read with its words as
+clear, 30 frames a second at no more than the snow's cost, a rush; what is sent turning it quiet, a mouse, flat, reduced,
+a hidden tab, stars standing with reduced motion and drawn again as something changes, a light ground both ways;
+pictures to `test/out/space/`; the shot `space-conversation`),
 `node test/inspect.mjs` (a click on a bubble or a petal: the targeting display in the look's greys, its readout,
 following, the dismissals, the composer keeping the keyboard, a control of each widget role over a bubble hearing
 its press, the label off the content, RUPTURE, nothing on the reduced
@@ -769,7 +773,7 @@ every key's reach while hidden; at 390 px the browser's undo going on in it, its
 `node test/newline.mjs` (a new line of code under the one before, on a page of its own: a Python function written by the keys
 with no space typed, each new line and step back one Ctrl+Z, with room below and without; a new line with no key, a word
 being put together, an app's offers, Tab, and a box with no step as before; it needs no server).
-All two hundred and fifty-seven use `src/check/browser.mjs`.
+All two hundred and fifty-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -931,8 +935,8 @@ timeline tells nothing until a finger goes along it or lifts (0226, the rule `fi
   rung's own through `raw`; a shader is the app's own forms (WGSL, GLSL ES 3.0, a 2D form), never translated, never
   taken from another project; it draws in `app.frames`, never a loop of its own. A shader in the kit or an example
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
-- **A backdrop is a scene on the layer** (0010; bubbles, flowers whose petals the core lays out as triangles, 0176, and snow and rain drawn by one sprite painter a rung,
-  0167), its targeting display in the look's colours (`--mg-hud-*`, 0155): its model pure in `src/core/` with tests, a painter for each rung it
+- **A backdrop is a scene on the layer** (0010; bubbles, flowers whose petals the core lays out as triangles, 0176, and snow, rain and empty space drawn by one sprite painter a rung,
+  0167, 0233), its targeting display in the look's colours (`--mg-hud-*`, 0155): its model pure in `src/core/` with tests, a painter for each rung it
   draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own. **What a person changes
   of it is `BackdropControls`** (0179), laid over what the app says; its command is the one no list says (`UNLISTED`), and
   whatever lists commands asks `isListed`.

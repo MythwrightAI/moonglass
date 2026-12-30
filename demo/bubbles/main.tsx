@@ -1,5 +1,7 @@
 // The backdrop demo (decisions 0010, 0015, 0167): the backdrop layer with the bubbles scene, or the flowers
-// (`?scene=flowers`, or /flowers/), the snow (`?scene=snow`) or the rain (`?scene=rain`), behind a front screen whose field is a pane of glass, as an app's first screen would have it, and the
+// (`?scene=flowers`, or /flowers/), the snow (`?scene=snow`), the rain (`?scene=rain`) or empty space (`?scene=space`,
+// with `?quiet=` and `?onlight=faint`; what is sent there is said in the page, behind which the view rushes forward and
+// turns quiet: decision 0233), behind a front screen whose field is a pane of glass, as an app's first screen would have it, and the
 // kit's own controls of a backdrop open over it (`BackdropControls`, decision 0179; Alt+Shift+B). The address sets
 // the scene and what it is drawn with to start (`?density=0.6&speed=1.5&hue=40&palette=autumn&wind=0.1&tier=reduced`), with `?gpu=` for the
 // rung, `?ground=` for the colour the snow or the rain falls over, `?clear=0` to let them cross the content, `?fps=` for the most frames a second, `?passevery=` for the mean
@@ -15,6 +17,7 @@ import type { BackdropHandle } from '../../src/backdrop/layer.ts';
 import { bubbles } from '../../src/backdrop/bubbles/index.ts';
 import { flowers } from '../../src/backdrop/flowers/index.ts';
 import { rain, snow } from '../../src/backdrop/weather/index.ts';
+import { space } from '../../src/backdrop/weather/space.ts';
 import type { Palette } from '../../src/core/flowers.ts';
 import { PALETTES } from '../../src/core/flowers.ts';
 import { MoonGlass } from '../../src/core/app.ts';
@@ -41,7 +44,7 @@ retier();
  * The page's content, which the bubbles flow round and never cross: the question, its choices, the field and the
  * backdrop's controls. Read by the scene about once a second, and at once when one changes size (`watchClear`).
  */
-const content = () => (address.get('clear') === '0' ? [] : document.querySelectorAll('.front h1, .front .choices, .glass .mg-composer-row, .mg-backdrop-controls, .demo-slide'));
+const content = () => (address.get('clear') === '0' ? [] : document.querySelectorAll('.front h1, .front .choices, .front .said p, .glass .mg-composer-row, .mg-backdrop-controls, .demo-slide'));
 
 /**
  * A panel sliding in (as an app's next question does, over `ms`), its box told to the layer every frame of the slide,
@@ -130,7 +133,7 @@ const app = new MoonGlass(dock(group('main', [])));
 hearKeys(app);
 let watching: ReturnType<typeof watchClear> | null = null;
 
-const SCENES = ['bubbles', 'flowers', 'snow', 'rain', 'none'] as const;
+const SCENES = ['bubbles', 'flowers', 'snow', 'rain', 'space', 'none'] as const;
 type SceneName = (typeof SCENES)[number];
 /** The scene: `?scene=`, or flowers at /flowers/, else bubbles. */
 const asked = address.get('scene') ?? '';
@@ -150,6 +153,14 @@ function Page() {
   const wind = address.has('wind') ? number('wind', 0) : undefined;
   const ground = address.get('ground') ?? undefined;
   const seed = number('seed', 7);
+  // What has been sent over empty space, said in the page as a conversation is.
+  const [said, setSaid] = useState<string[]>([]);
+  const send = (words: string) => {
+    if (chosen !== 'space') return;
+    if (!said.length) layer?.rush();
+    setSaid([...said, words]);
+  };
+  useEffect(() => layer?.clearChanged(), [said]);
   const scene =
     chosen === 'flowers'
       ? flowers({ palette, density, speed, wind, keepClear, seed })
@@ -157,7 +168,9 @@ function Page() {
         ? snow({ density, speed, wind, keepClear, seed, ground })
         : chosen === 'rain'
           ? rain({ density, speed, wind, keepClear, seed, ground })
-          : bubbles({ density, speed, hue: number('hue', 0), keepClear, seed, passEvery: number('passevery', 75) });
+          : chosen === 'space'
+            ? space({ density, speed, keepClear, seed, ground, quiet: said.length ? 1 : number('quiet', 0), onLight: address.get('onlight') === 'faint' ? 'faint' : 'none' })
+            : bubbles({ density, speed, hue: number('hue', 0), keepClear, seed, passEvery: number('passevery', 75) });
   const [settings, setSettings] = useState(false);
   const [calm, setCalm] = useState(false);
   // The words and the backdrop the tokens say, taken as they are applied; a backdrop chosen in Settings after stays.
@@ -219,8 +232,15 @@ function Page() {
             </button>
           ))}
         </div>
+        {chosen === 'space' && said.length > 0 && (
+          <div class="said" role="log" aria-label="Said">
+            {said.map((words) => (
+              <p>{words}</p>
+            ))}
+          </div>
+        )}
         <div class="glass">
-          <Composer look="glass" placeholder={tokens.lines('front-examples')[0]} label="Describe it" onSend={() => {}} />
+          <Composer look="glass" placeholder={tokens.lines('front-examples')[0]} label="Describe it" onSend={(sent) => send(sent.text)} />
           <Tips />
         </div>
       </main>
@@ -234,6 +254,7 @@ function Page() {
   stats: () => layer?.stats() ?? null,
   probe: () => layer?.probe() ?? null,
   inspected: () => layer?.inspected() ?? null,
+  rush: () => layer?.rush(),
   slidePanel,
   answerPanel,
   jitterClear,

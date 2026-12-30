@@ -9,6 +9,8 @@ export { bubbles } from './bubbles/index.ts';
 export { flowers } from './flowers/index.ts';
 export { rain, snow } from './weather/index.ts';
 export type { RainOptions, SnowOptions } from './weather/index.ts';
+export { space } from './weather/space.ts';
+export type { OnLight, SpaceOptions } from './weather/space.ts';
 export type { FlowersOptions, Palette } from './flowers/index.ts';
 export { rectsOf, watchClear } from './clear.ts';
 export type { ClearWatch, WatchAsk } from './clear.ts';

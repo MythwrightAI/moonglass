@@ -60,6 +60,12 @@ export interface SceneEngine {
    * again only as something changes.
    */
   still?(pace: Pace): boolean;
+  /** Drawn again while still as the places kept clear move (decision 0233): what stands there is drawn anew for them. */
+  readonly redrawsCleared?: boolean;
+  /** The view goes forward for a moment and comes to rest (decision 0233), where the scene has a view to take. */
+  rush?(): void;
+  /** Where a mouse is over the page, from its middle: -0.5 to 0.5 each way. */
+  point?(x: number, y: number): void;
   /** Reads the places kept clear now and says whether a thing is in the room kept round them (a resting layer asks). */
   clearInside?(): boolean;
   stats(): SceneStats;
