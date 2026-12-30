@@ -213,5 +213,6 @@ const signed = (out: boolean) => {
 // `?out` begins with nobody signed in, as an app mostly does.
 if (asked.has('out')) signed(true);
 
-const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at }, keep: false });
+// `?nosky` leaves the empty space behind it out.
+const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
 (window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true) };

@@ -38,6 +38,8 @@ export interface SampleWork {
 export type SampleMade = MessagingThing & { said?: string };
 
 export interface MessagingOptions extends TemplateOptions {
+  /** What lies behind the app: empty space, or nothing but the page's ground, with no setting for it. */
+  backdrop: (typeof MESSAGING_BACKDROPS)[number];
   /** The question over the box on the first screen, and what the box says while it is empty. */
   question: string;
   hint: string;
@@ -69,6 +71,7 @@ export interface MessagingOptions extends TemplateOptions {
 }
 
 export const MESSAGING_SECTIONS = ['look', 'people', 'security', 'where'] as const;
+export const MESSAGING_BACKDROPS = ['space', 'none'] as const;
 
 const PLAN = `A small shop with a page for each piece, open to anybody who has the link.
 
@@ -96,10 +99,11 @@ export const messagingInfo: TemplateInfo<MessagingOptions> = {
   main: undefined,
   panels: [{ id: 'messages', title: 'Messages', kind: 'messages', home: 'main', stays: true }],
   chrome: { bar: false, bare: true },
-  choices: { sections: MESSAGING_SECTIONS },
+  choices: { sections: MESSAGING_SECTIONS, backdrop: MESSAGING_BACKDROPS },
   defaults: {
     density: 'comfortable',
     label: 'Prototype',
+    backdrop: 'space',
     question: 'What do you want to build?',
     hint: 'Say it in your own words',
     first: true,

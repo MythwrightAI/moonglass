@@ -87,7 +87,8 @@ export interface TemplateInfo<O extends TemplateOptions = TemplateOptions> {
   defaults: O;
   /**
    * The names a list option may hold, by option (`{ tools: ['move', 'lasso', ...] }`): one given is kept in its order
-   * with the names it does not know left out, each said as a problem. `[]` is none.
+   * with the names it does not know left out, each said as a problem. `[]` is none. For an option that is one name, the
+   * names it may be.
    */
   choices?: Readonly<Record<string, readonly string[]>>;
   /** The dock it starts with, every panel in it where it shows by default. */
@@ -144,6 +145,11 @@ export function optionsOf<O extends TemplateOptions>(info: TemplateInfo<O>, give
       continue;
     }
     const names = info.choices?.[key];
+    if (names && typeof had === 'string') {
+      if (names.includes(value as string)) out[key] = value;
+      else problems.push(`"${key}" is one of ${names.join(', ')}; it was given ${JSON.stringify(value)}.`);
+      continue;
+    }
     if (names) {
       if (!Array.isArray(value) || value.some((one) => typeof one !== 'string')) {
         problems.push(`"${key}" is a list of names from ${names.join(', ')}.`);

@@ -25,7 +25,8 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 800 
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 const page = await context.newPage();
 page.on('pageerror', (error) => wrong.push(error.message));
-page.on('console', (one) => ['error', 'warning'].includes(one.type()) && wrong.push(one.text()));
+// What the browser says of its own graphics on a machine with none is not the app's.
+page.on('console', (one) => ['error', 'warning'].includes(one.type()) && !/No available adapters|GL Driver Message/.test(one.text()) && wrong.push(one.text()));
 
 const until = (what, given) => page.waitForFunction(what, given, { timeout: 6000 }).then(() => true, () => false);
 const holds = (selector) => until((selector) => document.activeElement?.matches(selector), selector);
@@ -181,8 +182,28 @@ try {
   await page.waitForSelector('button:text("Sign in")');
   const outside = await page.evaluate(() => ({ words: document.querySelector('[data-messaging]').textContent, stage: document.querySelector('[data-messaging]').dataset.messaging, parts: document.querySelectorAll('.msg-list, .mg-message, textarea').length }));
   said(outside.stage === 'first' && outside.parts === 0 && outside.words.includes('Nobody is signed in here.') && !/Builder|Designer|ceramics|My space|Almanac|plots/.test(outside.words), `opened with nobody signed in it says so, with none of the app’s words or the sample’s: ${outside.words.trim().slice(0, 80)}`);
+  await until(() => document.querySelector('canvas.mg-backdrop-layer')?.backdrop?.stats().drawn > 3);
+  await page.evaluate(() => {
+    window.rushed = false;
+    setInterval(() => (window.rushed ||= document.querySelector('canvas.mg-backdrop-layer')?.backdrop.stats().sceneStats?.rushing === 1), 30);
+  });
   await page.click('button:text("Sign in")');
   said((await there('[data-messaging="app"]')) && (await titled('Almanac')), 'and once signed in, home is there');
+  await page.waitForTimeout(600);
+  said(!(await page.evaluate(() => window.rushed)), 'signing in rushes nothing');
+
+  // ---- With no sky behind it ----
+  await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&nosky`);
+  await there('[data-messaging="app"]');
+  await page.keyboard.press('Alt+Shift+s');
+  await there('.msg-set');
+  const bare = await page.evaluate(() => ({
+    layers: document.querySelectorAll('.mg-backdrop-layer').length,
+    mark: 'msgSky' in document.documentElement.dataset,
+    lines: [...document.querySelectorAll('.msg-set-name')].map((one) => one.textContent).join(),
+    ground: getComputedStyle(document.querySelector('.tpl .mg-group')).backgroundColor,
+  }));
+  said(bare.layers === 0 && !bare.mark && bare.lines === 'Light or dark,Motion' && bare.ground !== 'rgba(0, 0, 0, 0)', `with backdrop none nothing is mounted, Look has no Stars and the page keeps its grounds (${bare.lines})`);
   said(wrong.length === 0, `nothing goes wrong meanwhile${wrong.length ? `: ${[...new Set(wrong)].join('; ')}` : ''}`);
 } finally {
   await browser.close();

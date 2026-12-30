@@ -21,6 +21,7 @@ import { WHERE_MENU } from './middle.tsx';
 import { sampleMessaging } from './sample.ts';
 import { MESSAGING_FOUND, MessagingScreens } from './screens.tsx';
 import { messagingSections } from './sections.tsx';
+import { Sky } from './sky.tsx';
 
 const FIELD = '.mg-composer-field';
 const ROOM = '.msg-room:not([hidden])';
@@ -80,12 +81,22 @@ function parts(app: MoonGlass, options: MessagingOptions, kit: Kit): Parts {
   const set = sample ? Date.parse(options.now.replace(' ', 'T')) : Number.NaN;
   let picker: (() => void) | null = null;
 
-  for (const section of messagingSections(app, options.sections, handed.sections, sample !== null)) app.dialogs.addSection('settings', section);
+  const sky = options.backdrop === 'space';
+  const unstars = sky ? desk.keepStars(kit.kept) : undefined;
+  for (const section of messagingSections(app, options.sections, handed.sections, sample !== null, sky ? desk : undefined)) app.dialogs.addSection('settings', section);
   app.views.add({
     id: MESSAGES_VIEW,
     title: messagingInfo.panels[0]!.title,
     home: 'main',
-    body: { kind: 'custom', component: () => <MessagingScreens desk={desk} options={options} kinds={kinds} onPicker={(open) => (picker = open)} now={Number.isNaN(set) ? undefined : set} /> },
+    body: {
+      kind: 'custom',
+      component: () => (
+        <>
+          {sky && <Sky desk={desk} />}
+          <MessagingScreens desk={desk} options={options} kinds={kinds} onPicker={(open) => (picker = open)} now={Number.isNaN(set) ? undefined : set} />
+        </>
+      ),
+    },
   });
 
   // Where the reader is, is an address: Back closes what was opened, on a phone too. Every start is at home but where the
@@ -260,6 +271,7 @@ function parts(app: MoonGlass, options: MessagingOptions, kit: Kit): Parts {
     dispose: () => {
       unhear();
       unlisten();
+      unstars?.();
       unkeyboard();
       uncover();
       sample?.stop();

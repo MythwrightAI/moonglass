@@ -4,6 +4,7 @@ import { groupOf, move, resize, views } from '../src/core/dock.ts';
 import type { TemplateInfo } from '../src/core/templates.ts';
 import { boxesOf, findTemplates, layoutOf, optionsOf, readLayout, startingDock, thumbnailSvg } from '../src/core/templates.ts';
 import { ADJUSTMENT_IDS, imageInfo, TOOL_IDS, toolAfterCrop, TOOLS } from '../src/templates/image/info.ts';
+import { messagingInfo } from '../src/templates/messaging/info.ts';
 import { fillsOf, sheetInfo } from '../src/templates/sheet/info.ts';
 import { EFFECTS, entering, listed, TRANSITIONS, videoInfo } from '../src/templates/video/info.ts';
 
@@ -151,6 +152,14 @@ test('every group field survives a layout round trip, including in saved places'
   };
   const kept = { root, places: { ...root, tabs: [...root.tabs, 'c'] }, closed: [{ view: 'c', group: 'side', index: 2 }], next: 1 };
   assert.deepEqual(readLayout(JSON.stringify(layoutOf('one', kept)), 'one', kept.places.tabs), kept);
+});
+
+test('the messaging app has empty space behind it unless the option says none', () => {
+  assert.equal(optionsOf(messagingInfo).options.backdrop, 'space');
+  assert.equal(optionsOf(messagingInfo, { backdrop: 'none' }).options.backdrop, 'none');
+  const wrong = optionsOf(messagingInfo, { backdrop: 'snow' });
+  assert.equal(wrong.options.backdrop, 'space');
+  assert.deepEqual(wrong.problems, ['"backdrop" is one of space, none; it was given "snow".']);
 });
 
 test('a layout ignores unknown group settings and values other than the three supported overrides', () => {

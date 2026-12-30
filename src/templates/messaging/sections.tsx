@@ -6,11 +6,27 @@ import type { DialogSection } from '../../core/dialog.ts';
 import type { SettingLine } from '../../core/lines.ts';
 import type { MotionChoice } from '../../core/presence.ts';
 import { AppearanceSwitch, Segmented, SettingsLines, useHeard } from '../../preact/index.ts';
+import type { MessagingDesk } from './desk.ts';
 
 const MOTIONS: readonly MotionChoice[] = ['system', 'on', 'off'];
 const MOTION: Record<MotionChoice, string> = { system: 'As the system says', on: 'Always', off: 'Never' };
 
-function Look({ app }: { app: MoonGlass }) {
+const STARS = ['on', 'off'] as const;
+const STARS_SAID = { on: 'On', off: 'Off' };
+
+function Stars({ desk }: { desk: MessagingDesk }) {
+  useHeard((heard) => desk.listen(heard), () => desk.stars);
+  return (
+    <div class="msg-set">
+      <span class="msg-set-name">Stars</span>
+      <Segmented label="Stars" options={STARS} value={desk.stars ? 'on' : 'off'} names={STARS_SAID} onChange={(one) => desk.setStars(one === 'on')} />
+      {/* Seen in the light look alone (messaging.css): there, On shows nothing. */}
+      <p class="msg-set-note">Seen in the dark look.</p>
+    </div>
+  );
+}
+
+function Look({ app, desk }: { app: MoonGlass; desk?: MessagingDesk }) {
   useHeard((heard) => app.listen(heard), () => app.motion);
   return (
     <div class="msg-look">
@@ -22,6 +38,7 @@ function Look({ app }: { app: MoonGlass }) {
         <span class="msg-set-name">Motion</span>
         <Segmented label="Motion" options={MOTIONS} value={app.motion} names={MOTION} onChange={(one) => app.setMotion(one)} />
       </div>
+      {desk && <Stars desk={desk} />}
     </div>
   );
 }
@@ -71,9 +88,10 @@ const sampled = (id: string): DialogSection => {
   };
 };
 
-/** The sections in their order: Look, then the app's own; with none handed in and the sample playing, the sample's. */
-export function messagingSections(app: MoonGlass, listed: readonly string[], own: readonly DialogSection[] | undefined, sample: boolean): DialogSection[] {
-  const look: DialogSection = { id: 'look', title: 'Look', body: () => <Look app={app} /> };
+/** The sections in their order: Look, then the app's own; with none handed in and the sample playing, the sample's. With
+ * a sky behind the app (`desk` given), Look has the line that turns it off. */
+export function messagingSections(app: MoonGlass, listed: readonly string[], own: readonly DialogSection[] | undefined, sample: boolean, desk?: MessagingDesk): DialogSection[] {
+  const look: DialogSection = { id: 'look', title: 'Look', body: () => <Look app={app} desk={desk} /> };
   const base = listed.flatMap((id) => (id === 'look' ? [look] : sample && !own && SAMPLES[id] ? [sampled(id)] : []));
   const mine = own ?? [];
   const sections = [...base.map((one) => mine.find((other) => other.id === one.id) ?? one), ...mine.filter((one) => !base.some((other) => other.id === one.id))];

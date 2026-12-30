@@ -8,9 +8,10 @@ import type { MessageSource } from '../../core/messages.ts';
 import type { MessagingOpened, MessagingPlace, MessagingWay } from '../../core/messaging.ts';
 import { addressOfMessaging, keyOfWhere, markOf, MESSAGING_ONE, messagingBack, messagingClose, messagingLink, messagingRound, openedOf, placeOfMessaging, sameWhere, whereOf } from '../../core/messaging.ts';
 import type { MessagingBoard, MessagingRoom, MessagingSource, MessagingWhere } from '../../core/messagingsource.ts';
-import { hrefOf } from '../../preact/index.ts';
+import { hrefOf, type KeptWords } from '../../preact/index.ts';
 
 export const MESSAGES_VIEW = 'messages';
+const STARS_KEY = 'moonglass.messaging.stars';
 /** The template's own act on a message, beside the app's. */
 export const COPY_LINK = 'messaging-copy-link';
 
@@ -26,6 +27,11 @@ export class MessagingDesk {
   /** While the same message is asked for again: let go of first, and named in the next frame. */
   private hushed = false;
   private last: MessagingWhere = HOME;
+  /** The reader has sent from the first screen, and the conversation it begins has not come yet: the sky rushes once for it. */
+  sending = false;
+  /** Whether the sky behind the app is wanted (the setting Stars), and where that is kept between visits. */
+  stars = true;
+  private kept: KeptWords | undefined;
   private opener: HTMLElement | null = null;
   private heard = new Set<() => void>();
   private wrapped = new WeakMap<MessageSource, MessageSource>();
@@ -44,6 +50,25 @@ export class MessagingDesk {
 
   tell(): void {
     for (const one of [...this.heard]) one();
+  }
+
+  /** Takes the Stars choice kept, keeps each one made, and hears one made in another window of the app. */
+  keepStars(kept: KeptWords): () => void {
+    this.kept = kept;
+    this.stars = kept.read(STARS_KEY) !== 'off';
+    return (
+      kept.listen?.((key, value) => {
+        if (key !== STARS_KEY) return;
+        this.stars = value !== 'off';
+        this.tell();
+      }) ?? (() => {})
+    );
+  }
+
+  setStars(on: boolean): void {
+    this.stars = on;
+    this.kept?.write(STARS_KEY, on ? 'on' : 'off');
+    this.tell();
   }
 
   get place(): MessagingPlace {
@@ -240,6 +265,7 @@ export class MessagingDesk {
     this.asksDay = false;
     this.last = HOME;
     this.hushed = false;
+    this.sending = false;
     this.wrapped = new WeakMap();
     this.epoch += 1;
     this.app.places.restart(MESSAGES_VIEW, addressOfMessaging(HOME));

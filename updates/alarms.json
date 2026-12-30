@@ -134,6 +134,7 @@
     "src/preact/messages#MessageListProps.marked": "as before",
     "src/preact/messages#MessageListProps.own": "as before",
     "src/preact/messages#MessageListProps.ownLine": "as before",
+    "src/templates/messaging/middle#Box.first": "as before",
     "src/templates/messaging/middle#Box.thread": "as before",
     "src/templates/messaging/opened#OpenedProps.now": "as before",
     "src/templates/messaging/opened#Shown.class": "as before",

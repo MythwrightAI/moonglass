@@ -24,7 +24,7 @@ import { openedStop, hearOpeners, pressed as lastPress, pressedAgain } from '../
 import type { Tier } from '../core/tiers.ts';
 import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
 import { bridgeTour } from '../core/tourbridge.ts';
-import { appearanceCommand, DesktopChrome, hearKeys, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, wearAppearance, Workbench } from '../preact/index.ts';
+import { appearanceCommand, DesktopChrome, hearKeys, type KeptWords, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, wearAppearance, Workbench } from '../preact/index.ts';
 
 /** A menu of the bar: its name and its commands by id, `-` for a line between them. */
 export interface Menu {
@@ -59,6 +59,8 @@ export interface Kit {
   bind(bindings: Record<string, string>, context?: string, how?: { takes?: boolean }): void;
   /** What the app handed in by code (`MountOptions.code`), for the template to check and take. */
   code: unknown;
+  /** Where a person's choices are kept between visits, the look's among them; nothing is kept where the page may not. */
+  kept: KeptWords;
 }
 
 /** A template running in the page. */
@@ -157,7 +159,8 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   applyTier(html, options.tier ?? 'reduced', calm);
   // The look switch (decision 0158): dark, light or following the system, the last until the person says, kept for
   // every template of the page's origin where the browser lets it keep anything.
-  const unwear = wearAppearance(app, { theme: () => html.dataset.theme ?? 'system', listen: () => () => {}, kept: mount.shared ?? { read: kept.read, write: kept.write }, keys: APPEARANCE_KEYS });
+  const choices: KeptWords = mount.shared ?? { read: kept.read, write: kept.write };
+  const unwear = wearAppearance(app, { theme: () => html.dataset.theme ?? 'system', listen: () => () => {}, kept: choices, keys: APPEARANCE_KEYS });
   if (options.accent) html.style.setProperty('--mg-accent', options.accent);
   document.title = `${options.title || template.name} · ${template.name}`;
 
@@ -167,7 +170,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
     for (const [keys, command] of Object.entries(map)) bindings.push({ keys, command, context, layer: 'package', ...(takes ? { takes } : {}) });
     app.keymaps.add({ id: keymapId, bindings: [...bindings] });
   };
-  const kit: Kit = { say: words.say, bind, code: mount.code };
+  const kit: Kit = { say: words.say, bind, code: mount.code, kept: choices };
   const parts = template.parts(app, options, kit);
 
   for (const panel of template.panels) {

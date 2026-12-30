@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.451.0 (2026-12-30)
+
+- The `messaging` template has empty space behind it: bright on the first screen, going forward once as the reader's
+  first words are sent, faint behind what is read. Settings, under Look, has a line Stars that turns it off; no stars are
+  drawn over a light ground. An app that wants none says `backdrop: 'none'`.
+- A template's `choices` also holds a text option to its names, and a template's parts are handed `kit.kept`, where a
+  person's choices are kept between visits.
+
 ## 0.449.0 (2026-12-30)
 
 - A fifth backdrop, `space()`: empty space with few stars and a slow drift forward. `quiet`, 0 to 1, says how quiet it

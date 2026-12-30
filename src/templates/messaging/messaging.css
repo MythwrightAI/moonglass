@@ -21,6 +21,29 @@
   box-shadow: none;
 }
 
+/* With a sky behind (moonglass-433): its canvas lies under the page, so the page's ground is the root's alone, the same
+   colour with no canvas there, and what lay over it is seen through. What is opened keeps its own. */
+:root[data-msg-sky] {
+  background: var(--mg-page-ground, var(--mg-bg));
+}
+
+:root[data-msg-sky] body,
+:root[data-msg-sky] .tpl[data-bare] .mg-group,
+:root[data-msg-sky] .tpl[data-bare] .mg-group:focus-within {
+  background: transparent;
+}
+
+.msg-set-note {
+  flex-basis: 100%;
+  margin: -4px 0 0;
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+}
+
+:root:not([data-light]) .msg-set-note {
+  display: none;
+}
+
 /* The desktop window's own buttons, over the corner; the head there leaves them room. In a browser there are none. */
 .tpl-window {
   position: absolute;

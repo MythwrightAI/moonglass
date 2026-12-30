@@ -4,13 +4,15 @@
 // a document, a board and a person opened one at a time and closed by Esc, × and Back; a question answered; the space's menu and
 // the settings; a phone's screens, every press a finger tall and the box over its keyboard; an app's own source
 // (test/messagingapp.mjs has the rest of what an app says); no command without a key. Its shots `messaging-first`,
-// `messaging-app`, `messaging-document` and `messaging-settings`, each at 1280 and 400, dark and light.
+// `messaging-app`, `messaging-document` and `messaging-settings`, each at 1280 and 400, dark and light. And the sky behind
+// (moonglass-433): bright on the first screen, one rush at the first words, quiet after; its ground in each look; still or
+// off with reduced motion, flat and a hidden tab; the setting Stars, kept; and every word read with a star beside it.
 //
 //   node test/messaging.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 //   node test/messaging.mjs [address] --pictures   the pictures alone
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable } from '../src/check/browser.mjs';
+import { framesAsked, launch, reporter, unreachable } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -30,7 +32,8 @@ async function open({ options = {}, theme = 'dark', width = 1280, height = 800, 
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: motion, hasTouch: finger, isMobile: finger });
   const page = await context.newPage();
   page.on('pageerror', (error) => wrong.push(error.message));
-  page.on('console', (one) => ['error', 'warning'].includes(one.type()) && wrong.push(one.text()));
+  // What the browser says of its own graphics on a machine with none is not the app's.
+  page.on('console', (one) => ['error', 'warning'].includes(one.type()) && !/No available adapters|GL Driver Message/.test(one.text()) && wrong.push(one.text()));
   await page.goto(`${address}/templates/?t=messaging&keep=0&options=${encodeURIComponent(JSON.stringify({ pace: 0, now: NOW, ...options }))}${hash}`);
   await page.waitForSelector('[data-messaging]');
   return { page, close: () => context.close() };
@@ -367,6 +370,204 @@ try {
       }, FIELD);
       said(over.bottom <= 460 && over.bottom > 380 && over.size >= 16, `the box stands over a keyboard that leaves 460 px (its foot at ${Math.round(over.bottom)}), its words ${over.size} px`);
       await again.close();
+    }
+  }
+
+  // ---- The sky behind (moonglass-433) ----
+  if (!alone) {
+    const sky = (page) => page.evaluate(() => document.querySelector('canvas.mg-backdrop-layer')?.backdrop.stats() ?? null);
+    const drawn = (page) => page.waitForFunction(() => document.querySelector('canvas.mg-backdrop-layer')?.backdrop?.stats().drawn > 3, null, { timeout: 30000 });
+    const till = (page, test) => page.waitForFunction(`(() => { const s = document.querySelector('canvas.mg-backdrop-layer')?.backdrop.stats(); return Boolean(s && (${test})); })()`, null, { timeout: 8000 }).then(() => true, () => false);
+    // Every beginning of a rush, however the check comes by.
+    const counting = (page) => page.evaluate(() => {
+      window.rushes = 0;
+      let was = 0;
+      setInterval(() => {
+        const now = document.querySelector('canvas.mg-backdrop-layer')?.backdrop.stats().sceneStats?.rushing ?? 0;
+        if (now && !was) window.rushes += 1;
+        was = now;
+      }, 30);
+    });
+    const rushes = (page) => page.evaluate(() => window.rushes);
+    /** The backdrop alone (the app not seen, its places kept), inside `clip` or whole: its corner and its lightest. */
+    const behind = async (page, clip) => {
+      const hide = await page.addStyleTag({ content: '.tpl { opacity: 0 !important; }' });
+      const png = await page.screenshot(clip ? { clip } : undefined);
+      await hide.evaluate((one) => one.remove());
+      return page.evaluate(async (base64) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${base64}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        const data = ctx.getImageData(0, 0, image.width, image.height).data;
+        const sum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const corner = [data[0], data[1], data[2]];
+        let most = corner;
+        let least = corner;
+        for (let i = 0; i < data.length; i += 4) {
+          const one = [data[i], data[i + 1], data[i + 2]];
+          if (sum(one) > sum(most)) most = one;
+          if (sum(one) < sum(least)) least = one;
+        }
+        return { corner, most, least };
+      }, png.toString('base64'));
+    };
+    const contrast = (a, b) => {
+      const light = (rgb) => {
+        const [r, g, bl] = rgb.map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      };
+      const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
+      return (high + 0.05) / (low + 0.05);
+    };
+    /** The words against the lightest the sky draws in and round them, with a near bright star put just beside. */
+    const beside = async (page, selector, pseudo) => {
+      const element = page.locator(selector).first();
+      const box = await element.boundingBox();
+      await page.evaluate(([x, y]) => new Promise((done) => {
+        document.querySelector('canvas.mg-backdrop-layer').backdrop.probe().place(x, y, 0.12);
+        setTimeout(done, 120);
+      }), [Math.min(box.x + box.width + 3, page.viewportSize().width - 3), box.y + box.height / 2]);
+      const got = await behind(page, { x: Math.max(0, box.x - 4), y: Math.max(0, box.y - 4), width: Math.min(box.width + 8, page.viewportSize().width - Math.max(0, box.x - 4)), height: box.height + 8 });
+      const ink = await element.evaluate((one, pseudo) => getComputedStyle(one, pseudo).color.match(/\d+/g).slice(0, 3).map(Number), pseudo ?? null);
+      const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+      return { with: contrast(ink, got.most), without: contrast(ink, ground) };
+    };
+    /** Each of the words at rest and in the middle of a rush; none may read worse than the look asks of it. */
+    const reads = async (page, width, where, words) => {
+      for (const rushing of [false, true]) {
+        const got = [];
+        for (const [what, selector, pseudo] of words) {
+          if (rushing) {
+            await till(page, 's.sceneStats.rushing === 0');
+            await page.evaluate(() => document.querySelector('canvas.mg-backdrop-layer').backdrop.rush());
+            await page.waitForTimeout(800);
+          }
+          got.push({ what, ...(await beside(page, selector, pseudo)) });
+        }
+        const worse = got.filter((one) => one.with < Math.min(4.5, one.without) - 0.05);
+        said(worse.length === 0, `${width} px, ${where}, ${rushing ? 'mid rush' : 'at rest'}, a star beside each: ${got.map((one) => `${one.what} ${one.with.toFixed(1)} to 1 (${one.without.toFixed(1)} without)`).join(', ')}`);
+      }
+      await till(page, 's.sceneStats.rushing === 0');
+    };
+
+    for (const width of [1280, 400]) {
+      const { page, close } = await open({ width, motion: 'no-preference' });
+      await drawn(page);
+      const first = await sky(page);
+      said(first.scene === 'space' && first.state === 'running' && first.sceneStats.quiet === 0 && first.sceneStats.things > 20, `${width} px: empty space behind the first screen, bright (${first.sceneStats.things} stars, quiet ${first.sceneStats.quiet}, on ${first.rung})`);
+      const whole = await behind(page);
+      said(String(whole.most) !== String(whole.corner), `${width} px: stars are seen there (${whole.corner} the ground, ${whole.most} the lightest)`);
+      await reads(page, width, 'the first screen', [['the question', '.msg-question'], ['the hint', FIELD, '::placeholder'], ['the quiet line', '.msg-who']]);
+      await counting(page);
+      await begin(page);
+      const quieted = await till(page, 'Math.abs(s.sceneStats.quiet - 0.8) < 0.02 && s.sceneStats.rushing === 0');
+      said((await rushes(page)) === 1 && quieted, `${width} px: the first words rush the view once (${await rushes(page)}), which comes to rest quiet (${quieted})`);
+      await page.fill(FIELD, '');
+      await reads(page, width, 'a conversation', [['a message', `${ROOM} .mg-message .mg-prose p`], ['the hint', FIELD, '::placeholder'], ['the line over the box', '.msg-at-work']]);
+      await page.evaluate(() => (window.rushes = 0));
+      await page.keyboard.press('Alt+l');
+      await holds(page, '.msg-list .mg-outline-line');
+      await reads(page, width, 'the list', [['a line of the list', `${line('pages')} .mg-outline-name`]]);
+      await page.evaluate(() => (window.rushes = 0));
+      await page.click(line('pages'));
+      await titled(page, '#pages');
+      await page.keyboard.press('Alt+h');
+      await titled(page, 'Builder');
+      await page.keyboard.type('And a second thing.');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(500);
+      said((await rushes(page)) === 0, `${width} px: coming home later, and writing there, rushes nothing`);
+      await close();
+    }
+    {
+      const { page, close } = await open({ options: { first: false }, motion: 'no-preference' });
+      await counting(page);
+      await drawn(page);
+      await page.waitForTimeout(800);
+      const got = await sky(page);
+      said(got.sceneStats.quiet === 0.8 &&(await rushes(page)) === 0, `opened in a conversation, it is quiet from the start and nothing rushes (${got.sceneStats.quiet}, ${await rushes(page)})`);
+      const read = await page.evaluate(() => {
+        const at = document.querySelector('canvas.mg-backdrop-layer').backdrop.probe();
+        const list = document.querySelector('.msg-list').getBoundingClientRect();
+        const inside = at.things.filter((one) => at.clear.some((r) => one.x > r.x && one.x < r.x + r.width && one.y > r.y && one.y < r.y + r.height));
+        return { lists: at.clear.filter((r) => Math.abs(r.x - list.x) < 1 && Math.abs(r.height - list.height) < 1).length, inside: inside.length, veiled: inside.every((one) => one.veil > 0.5) };
+      });
+      said(read.lists === 1 && read.inside > 0 && read.veiled, `what is read is kept clear, the list as one box; the stars behind it are veiled (${read.inside})`);
+
+      // The look changed: the ground goes with it, and what was is never seen on it.
+      const ground = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor.match(/\d+/g).slice(0, 3).join());
+      const dark = [await ground(), String((await behind(page)).corner)];
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.waitForFunction(() => 'light' in document.documentElement.dataset && document.querySelector('canvas.mg-backdrop-layer').style.opacity === '', null, { timeout: 5000 });
+      const pale = [await ground(), await behind(page)];
+      said(dark[0] === dark[1] && pale[0] === String(pale[1].corner) && dark[0] !== pale[0], `the ground is the page’s in each look (dark ${dark.join(' drawn ')}; light ${pale[0]} drawn ${pale[1].corner})`);
+      said(String(pale[1].most) === String(pale[1].least), 'over the light ground no star is drawn');
+      await page.emulateMedia({ colorScheme: 'dark' });
+
+      await page.keyboard.press('Alt+t');
+      const flat = await till(page, "s.state === 'off'");
+      await page.waitForTimeout(200);
+      const asked = await framesAsked(page, 1200);
+      said(flat && asked.asked === 0, `flat: no frame is asked for (${asked.asked})`);
+      await page.keyboard.press('Alt+t');
+      await till(page, "s.state === 'running'");
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await till(page, "s.state === 'hidden'");
+      await page.waitForTimeout(200);
+      const hidden = await framesAsked(page, 1200);
+      said(hidden.asked === 0, `a hidden tab: no frame is asked for (${hidden.asked})`);
+      await close();
+    }
+    {
+      const { page, close } = await open({ motion: 'reduce' });
+      await drawn(page).catch(() => {});
+      await till(page, 's.still');
+      await counting(page);
+      await begin(page);
+      await till(page, 's.still && s.sceneStats.quiet === 0.8');
+      await page.waitForTimeout(600);
+      const asked = await framesAsked(page, 1200);
+      said(asked.asked === 0 && (await rushes(page)) === 0, `with reduced motion the stars stand still, no frame is asked for (${asked.asked}) and nothing rushes`);
+      await close();
+    }
+    {
+      // The setting, by the keys that open the settings, and kept over a reload.
+      const { page, close } = await open({ options: { first: false }, motion: 'no-preference' });
+      await drawn(page);
+      const settings = async () => {
+        await page.keyboard.press('Alt+Shift+s');
+        await page.waitForSelector('.msg-set');
+      };
+      const stars = '.msg-set:has(.msg-set-name:text-is("Stars"))';
+      const state = () => page.evaluate(() => ({ layers: document.querySelectorAll('.mg-backdrop-layer').length, mark: 'msgSky' in document.documentElement.dataset }));
+      await settings();
+      const names = await page.locator('.msg-set-name').allTextContents();
+      const note = page.locator('.msg-set-note');
+      said(names.join() === 'Light or dark,Motion,Stars' && (await note.isHidden()), `Look has Stars under Motion (${names.join(', ')}), with no note in the dark look`);
+      await page.emulateMedia({ colorScheme: 'light' });
+      await note.waitFor({ timeout: 5000 }).catch(() => {});
+      said((await note.isVisible()) &&(await note.textContent()) === 'Seen in the dark look.', 'in the light look the line says where they are seen');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.click(`${stars} button:text-is("Off")`);
+      await page.waitForFunction(() => !document.querySelector('.mg-backdrop-layer'));
+      const off = await state();
+      await page.reload();
+      await page.waitForSelector('[data-messaging]');
+      await settings();
+      const kept = await state();
+      said(off.layers === 0 && !off.mark && kept.layers === 0 && (await page.getAttribute(`${stars} button:text-is("Off")`, 'aria-checked')) === 'true', 'Off takes the sky down, and is kept over a reload');
+      await page.click(`${stars} button:text-is("On")`);
+      await drawn(page);
+      await page.reload();
+      await drawn(page);
+      said((await state()).layers === 1, 'On puts one sky back, kept too');
+      await close();
     }
   }
 

@@ -19,7 +19,7 @@ export const WHERE_MENU = 'messaging.where';
 const NO_LINES: readonly MessagingLine[] = [];
 
 /** The box, with the words not sent yet of the conversation or thread it is for; a sentence where nothing can be written. */
-export function Box({ desk, where, thread, placeholder, label }: { desk: MessagingDesk; where: MessagingWhere; thread?: string; placeholder: string; label: string }) {
+export function Box({ desk, where, thread, placeholder, label, first }: { desk: MessagingDesk; where: MessagingWhere; thread?: string; placeholder: string; label: string; first?: boolean }) {
   const { source } = desk;
   const closed = source.closed?.();
   if (closed)
@@ -50,7 +50,13 @@ export function Box({ desk, where, thread, placeholder, label }: { desk: Messagi
           .filter((one) => one.id !== source.me() && one.name.toLowerCase().includes(query.toLowerCase()))
           .map((one) => ({ id: one.id, label: one.name, insert: `@${one.name}`, hint: one.says }))
       }
-      onSend={({ text, files }) => source.send({ where, ...(thread ? { thread } : {}), text, files })}
+      onSend={({ text, files }) => {
+        // The first words, told before they are sent: the conversation they begin may come before the answer does.
+        if (first) desk.sending = true;
+        const answer = source.send({ where, ...(thread ? { thread } : {}), text, files });
+        if (first) void Promise.resolve(answer).then((said) => said !== true && (desk.sending = false), () => (desk.sending = false));
+        return answer;
+      }}
     />
   );
 }
@@ -260,7 +266,7 @@ export function Conversation({ desk, options, kinds, where, shown, first, now, b
             )}
           </div>
         )}
-        <Box key="box" desk={desk} where={where} placeholder={hint} label={first ? options.question : hint} />
+        <Box key="box" desk={desk} where={where} first={first} placeholder={hint} label={first ? options.question : hint} />
         {first && !source.closed?.() && <QuietLine desk={desk} onPicker={onPicker} />}
       </div>
     </main>

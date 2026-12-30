@@ -238,8 +238,15 @@ the conversation with one main agent, which is home, with the channels and board
   `tasks` is a board of the list too. `work`: what the others are at (`who`, `in`, `steps`).
 - `sections` of the settings (`look`, `people`, `security`, `where`), `pace` (0 answers at once), `now` (the time it is played at).
 
-A link in any words goes to a place in the app: `[#pages](#/in/pages#sold-asked)` is a message in a channel. These options
-are the sample's: with a source of your own only `question`, `hint`, `label` and `sections` are read.
+- `backdrop`: `space`, as it comes, or `none`. With `space` empty space lies behind the whole app
+  (decision [0233](decisions/0233-empty-space-is-a-fifth-backdrop.md)): bright on the first screen, going forward once as the reader's first words begin
+  the conversation, and faint behind what is read (`quiet` 0.8), veiled round each thing there is to read. Its ground is
+  the page's in the look worn; over a light ground no stars are drawn. Settings, under Look, has a line **Stars**, On and
+  Off, kept between visits where the look is; in the light look it says "Seen in the dark look." With `none` nothing is
+  mounted, there is no such line and the page is its plain ground.
+
+A link in any words goes to a place in the app: `[#pages](#/in/pages#sold-asked)` is a message in a channel. The other
+options are the sample's: with a source of your own only `question`, `hint`, `label`, `sections` and `backdrop` are read.
 
 Keys: Alt+M goes to the box, Alt+H home, Alt+L to the list, Alt+Shift+M to the messages (Enter opens a thread), Alt+U to the
 next conversation with something unread, Alt+Shift+↑ and ↓ along them, Alt+J shows who is at work, Alt+D goes to a day,
