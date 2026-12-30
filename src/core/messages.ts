@@ -25,6 +25,8 @@ export interface Message {
   sending?: boolean;
   /** Refused, with the sentence why: drawn in the error ink under its words. */
   refused?: string;
+  /** Whether it arrived is not known (no answer came), with the sentence that says so: neither sent nor refused, so in the quiet ink (0232). */
+  unsure?: string;
   /** How many replies its thread holds. */
   replies?: number;
   /** A quiet word after the name: `agent`, `bot`. */
@@ -119,27 +121,49 @@ export function carriesOn(before: Message | undefined, message: Message, within 
   return Boolean(before) && before!.author === message.author && message.at - before!.at >= 0 && message.at - before!.at < within && dayKey(before!.at) === dayKey(message.at) && !before!.refused;
 }
 
-/** One line of the list: a day's line, the line before what is new, or a message (`carried` where it carries on). */
-export type Entry = { kind: 'day'; key: string; said: string } | { kind: 'new'; key: string } | { kind: 'message'; key: string; message: Message; carried: boolean };
+/** A line of the app's own at its place in time, which is no message (decision 0232): nobody said it, and it is never unread. */
+export interface OwnLine {
+  id: string;
+  at: number;
+}
+
+/** One line of the list: a day's line, the line before what is new, a line of the app's own, or a message (`carried` where it carries on). */
+export type Entry = { kind: 'day'; key: string; said: string } | { kind: 'new'; key: string } | { kind: 'own'; key: string; id: string } | { kind: 'message'; key: string; message: Message; carried: boolean };
 
 /**
  * The list's lines: a day's line before each day's first message, the new line before the first message said after
  * `lastRead` (a moment) by someone other than `me`, and each message; one after either line never carries on. With
- * `today: 'between'`, Today is said only where an earlier day's messages stand over it.
+ * `today: 'between'`, Today is said only where an earlier day's messages stand over it. The app's `own` lines stand among
+ * them by their time, before a message said in the same moment, and no message carries on over one.
  */
-export function entriesOf(messages: readonly Message[], options: { now: number; firstNew?: string | null; lastRead?: number | null; me?: string | null; within?: number; today?: 'always' | 'between' }): Entry[] {
+export function entriesOf(messages: readonly Message[], options: { now: number; firstNew?: string | null; lastRead?: number | null; me?: string | null; within?: number; today?: 'always' | 'between'; own?: readonly OwnLine[] }): Entry[] {
   const out: Entry[] = [];
   let before: Message | undefined;
+  let last: number | undefined;
   let newSaid = false;
   const first = options.firstNew === undefined ? newMessages(messages, options.lastRead, options.me)[0] : options.firstNew;
-  for (const message of messages) {
-    let broken = false;
-    if (!before || dayKey(before.at) !== dayKey(message.at)) {
-      const key = dayKey(message.at);
-      const plain = !before && options.today === 'between' && key === dayKey(options.now);
-      if (!plain) out.push({ kind: 'day', key: `day:${key}`, said: daySaid(message.at, options.now) });
-      broken = true;
+  // A day's line before the first of that day; whether this is the first.
+  const begins = (at: number): boolean => {
+    const key = dayKey(at);
+    if (last !== undefined && dayKey(last) === key) return false;
+    const plain = last === undefined && options.today === 'between' && key === dayKey(options.now);
+    if (!plain) out.push({ kind: 'day', key: `day:${key}`, said: daySaid(at, options.now) });
+    return true;
+  };
+  const own = [...(options.own ?? [])].sort((a, b) => a.at - b.at);
+  let nth = 0;
+  const putOwn = (until: number) => {
+    for (; nth < own.length && own[nth]!.at <= until; nth += 1) {
+      const { id, at } = own[nth]!;
+      begins(at);
+      out.push({ kind: 'own', key: `own:${id}`, id });
+      last = at;
+      before = undefined;
     }
+  };
+  for (const message of messages) {
+    putOwn(message.at);
+    let broken = begins(message.at);
     if (!newSaid && message.id === first) {
       out.push({ kind: 'new', key: 'new' });
       newSaid = true;
@@ -147,7 +171,9 @@ export function entriesOf(messages: readonly Message[], options: { now: number; 
     }
     out.push({ kind: 'message', key: message.id, message, carried: !broken && carriesOn(before, message, options.within) });
     before = message;
+    last = message.at;
   }
+  putOwn(Number.POSITIVE_INFINITY);
   return out;
 }
 

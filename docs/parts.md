@@ -607,6 +607,8 @@ useUnsaved(draft !== saved, () => save(draft));                              // 
 - Unsaved: going on in place, or closing a tab (`app.closeTab`, which the tab strip, its menu and `tabs.close` use),
   asks Stay, Discard them, or Save and go (shown only where it is drawn with a save; a refusal said under the
   question). Back, Forward, another tab and another workspace ask nothing; the page asks before it unloads.
+- `restart(tab, address)` (decision 0232) shows an address as if the tab had just been opened: no step before it, nothing
+  kept of the places walked. For a page nobody is signed in to any more.
 - Workspaces: `switchTo(id)`, Alt+Shift+W (`workspace.next`), `workspace.<id>` in the palette; `saved()` and
   `restore()` to keep them across a reload.
 - The pure part (`src/core/address.ts`): `readAddress`, `writeAddress`, `matchPath`, `fillPath`, `routeOf`,
@@ -1574,6 +1576,7 @@ const source: BoardSource = {
   menu (`app.menus`, its context the column's id) opened from beside the name; `gap` the room between cards. Tokens, each
   default today's: `board-head-top`, `-side`, `-bottom` (8, 10, 8), `board-name-weight` (600), `board-count-size` (11),
   `board-count-weight` (400), `board-card-block` and `board-card-inline` (7, 9), `board-card-lines` (4).
+- `reveal` (decision 0232): a card chosen and brought into sight with the keyboard on it, once, as a link or a search asks.
 
 `test/board.test.ts`; `test/board.mjs`, with the shots `board-drag` and `board-lanes`. The demo's Board (Alt+B) and Lanes
 (Ctrl+Alt+B).
@@ -2059,6 +2062,9 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
   (`14:05`) by default. The demo's thread writes its times on a twelve-hour clock.
 - `onLink(href, event)` (gap 94): told a link in a message is followed, before the page follows it, as `Prose`'s;
   true where the app went there itself, so its own address opens in place rather than reloading the page.
+- `own` and `ownLine` (decision 0232): lines of the app's own at their time (`{ id, at }`, drawn by `ownLine(id)`), which are no
+  message: never unread, and passed by the arrows. `marked` is the message a link or a search asked for, tinted until another
+  is. A message whose arrival is not known says so in `unsure`, in the quiet ink.
 
 `test/messages.test.ts`; `test/messages.mjs`, with the shot `message-list`. The demo's Channel (Alt+Shift+M).
 

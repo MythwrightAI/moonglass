@@ -11,6 +11,24 @@ checked with, and its own check says when the moon glass beside it is another.
   a light ground none are drawn unless the app says `onLight: 'faint'`. It is in the backdrop's controls as Space. An app
   that switches over `BackdropName` itself has one name more; otherwise apps have nothing to do.
 
+## 0.448.0 (2026-12-30)
+
+- A new template, `messaging`: one box in the middle of an empty page, and from the first words on a messaging app. The
+  conversation with one main agent is home; the channels and boards where the other agents work are listed under it. A thread,
+  a document, a board or a person opens at the right, one at a time. What waits on the person comes to home as a message, with
+  a link to where it was asked. There is a search over everything, a day to go to, a link to each message and an archive. On a
+  phone each part is a whole screen, and Back goes between them.
+- An app hands the template its own source, settings and kinds of card, and none of the sample's words are then left
+  (`docs/templates.md`). The other five templates are as they were.
+- A template may fill the window itself, with no bar and no menus: `chrome: { bare: true }`.
+- `MessageList` takes lines of the app's own among the messages (`own` and `ownLine`), and a message `marked`. A message may
+  say it is not known whether it arrived (`unsure`). A `Board` can bring a card into sight (`reveal`), and
+  `app.places.restart` begins a tab's walk again.
+- In a `MessageList` under a finger, what may be done with a message is no longer shown for the one last tapped as well as the
+  one with the keyboard: one message's at a time. With a mouse nothing changes.
+- A message revealed in a list while another had the keyboard now gets it; before, the keyboard went back to the other.
+- Apps have nothing to do.
+
 ## 0.447.0 (2026-12-30)
 
 - A new line of code can start under the one before: with `indent={4}` on a `CodeView`, Enter keeps the line's spaces,

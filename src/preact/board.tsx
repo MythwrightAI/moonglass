@@ -54,6 +54,8 @@ export type BoardProps = {
   columnMark?: string;
   /** The room between cards, in pixels; the cards are still stacked by arithmetic. */
   gap?: number;
+  /** A card to choose and bring into sight with the keyboard on it, as a link or a search asks for one (decision 0232): once, as it is there. */
+  reveal?: string | null;
 } & ({ source: BoardSource } | { readOnly: true | string });
 
 const cls = (own: string, app?: string) => (app ? `${own} ${app}` : own);
@@ -77,7 +79,7 @@ interface Moving {
  *   board, read-only board, watch cards without dragging
  * @not with readOnly only the source moves cards; their faces are the app's (`face`).
  */
-export function Board({ source, readOnly, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, columnMark = 'rules', gap = CARD_GAP }: BoardProps) {
+export function Board({ source, readOnly, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, columnMark = 'rules', gap = CARD_GAP, reveal = null }: BoardProps) {
   const locked = readOnly === true || typeof readOnly === 'string';
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -264,6 +266,15 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
     // A key that leaves the choice where it was still brings its card back.
     redraw((n) => n + 1);
   };
+  const revealed = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!reveal) revealed.current = null;
+    else if (revealed.current !== reveal && spotOf(reveal)) {
+      revealed.current = reveal;
+      setPicked(reveal);
+      ask(reveal);
+    }
+  });
   useLayoutEffect(() => {
     if (follow) {
       asked.current = follow;

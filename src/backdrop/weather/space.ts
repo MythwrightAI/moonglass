@@ -76,8 +76,10 @@ function spaceEngine(device: Device, first: SpaceOptions, pageGround: string): S
     },
     point: (x, y) => field.point(x, y),
     clearChanged: () => field.clearChanged(),
-    // Standing still, a star under what has just come is veiled only by another frame.
-    redrawsCleared: true,
+    // Standing still, a star under what has just come is veiled only by another frame; with none drawn there is no need.
+    get redrawsCleared() {
+      return over() !== 'none';
+    },
     // Resting with the window left, it is woken only where a star is not yet veiled for what has come over it.
     clearInside: () => over() !== 'none' && field.uncleared(),
     still,

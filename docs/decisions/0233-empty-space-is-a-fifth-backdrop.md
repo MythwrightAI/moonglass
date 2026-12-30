@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 ## Date
 
@@ -10,10 +10,9 @@ proposed
 
 ## Context
 
-The backdrop layer (0010) had bubbles, flowers, snow and rain (0167). The owner, after clicking through the messaging
-template: "i like the new cofounder prototype, can we do an empty space background animation/simulation ?" and "use
-rocketfactory/moonglass for the primitives where you can". RocketFactory has nothing for points in space or their
-motion, so nothing of it is used.
+The backdrop layer (0010) had bubbles, flowers, snow and rain (0167). The owner, 2026-12-30, after trying the messaging
+template (0232), asked for a moving empty space behind it, made of our own primitives where they can be. There are none
+elsewhere for points in space or their motion, so it is built on the layer's own.
 
 ## Decision
 
@@ -43,6 +42,8 @@ motion, so nothing of it is used.
 
 ## Alternatives considered
 
+- **Stars worked out in one full-screen shader.** They are dots at fixed places: none has a depth, drifts forward or can be
+  veiled by itself, and the shader would be written three times for what the snow's painters do already.
 - **The trial's own 2D canvas sketch.** It showed the feel; it has none of the ladder, the manners or what is read.
 - **A lower least size in the GPU shaders.** A shape under a pixel flickers as it moves.
 - **A plain ground by the bubbles' ground shader with its light at nought.** It darkens its edges even so.

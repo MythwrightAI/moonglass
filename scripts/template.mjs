@@ -18,6 +18,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findTemplates, optionsOf, readLayout } from '../src/core/templates.ts';
 import { contentInfo } from '../src/templates/content/info.ts';
+import { messagingInfo } from '../src/templates/messaging/info.ts';
 import { simulationInfo } from '../src/templates/simulation/info.ts';
 import { KIT_PALETTE, PALETTE_META } from '../src/core/framepalette.ts';
 import { imageInfo } from '../src/templates/image/info.ts';
@@ -34,6 +35,7 @@ const TEMPLATES = {
   spreadsheet: { info: sheetInfo, module: 'src/templates/sheet/index.tsx', name: 'spreadsheet', css: 'src/templates/sheet/sheet.css' },
   'content-editor': { info: contentInfo, module: 'src/templates/content/index.tsx', name: 'contentEditor', css: 'src/templates/content/content.css' },
   simulation: { info: simulationInfo, module: 'src/templates/simulation/index.tsx', name: 'simulation', css: 'src/templates/simulation/simulation.css', code: true },
+  messaging: { info: messagingInfo, module: 'src/templates/messaging/index.tsx', name: 'messaging', css: 'src/templates/messaging/messaging.css', code: true },
 };
 
 const fail = (sentence) => {

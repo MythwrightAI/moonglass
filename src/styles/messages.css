@@ -97,6 +97,22 @@
   opacity: 0.55;
 }
 
+/* The one a link or a search asked for (decision 0232). */
+.mg-message.is-marked {
+  background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+/* A line of the app's own, which is no message (decision 0232): it begins where the messages' words do. */
+.mg-messages-own {
+  padding: calc(6px * var(--mg-density)) calc(20px * var(--mg-density)) calc(6px * var(--mg-density)) calc(20px * var(--mg-density) + var(--mg-message-face, 28px) * var(--mg-tall) + 10px);
+  color: var(--mg-dim);
+}
+
+.mg-messages-list[data-look='channel'] .mg-messages-own {
+  padding-inline: calc(8px * var(--mg-density) + var(--mg-message-face, 28px) * var(--mg-tall) + 10px) calc(8px * var(--mg-density));
+}
+
 .mg-message-side {
   display: flex;
   justify-content: flex-start;
@@ -194,6 +210,13 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* Whether it arrived is not known (decision 0232): no refusal, so never in the error ink. */
+.mg-message-unsure {
+  margin: 2px 0 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
 .mg-message-replies {
   display: block;
   padding: 2px 0;
@@ -221,10 +244,17 @@
   background: var(--mg-panel-solid);
 }
 
-.mg-message:hover .mg-message-actions,
 .mg-message:focus-within .mg-message-actions,
 .mg-message-actions[data-open] {
   visibility: visible;
+}
+
+/* A tap leaves the message under it pointed at while the keyboard may be in another: where nothing can be pointed at, that
+   shows nothing, so that the signs of one message at a time are seen. */
+@media (hover: hover) {
+  .mg-message:hover .mg-message-actions {
+    visibility: visible;
+  }
 }
 
 .mg-message-actions .mg-icon-button {

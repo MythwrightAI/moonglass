@@ -161,6 +161,20 @@ test('the browser is told each step, and its own Back and Forward are heard as s
   assert.equal(said.at(-1), 'push /other 3');
 });
 
+test('a tab begun again has no step behind it, and nothing is kept of where it was', () => {
+  const { app, said, door } = made('in-place');
+  app.places.routes.add({ id: 'list.in', path: '/in/:room', title: () => 'In', view: 'list' });
+  app.places.useDoor(door);
+  app.places.go('/in/orders', 'here');
+  app.places.keep('/in/orders', 'draft', 'Not sent');
+  app.places.go('/in/pages', 'here');
+  app.places.restart('list', '/list');
+  assert.equal(app.places.addressOf('list'), '/list');
+  assert.equal(said.at(-1), 'replace /list 2');
+  assert.equal(app.places.step(-1), false);
+  assert.equal(app.places.recall('/in/orders', 'draft'), undefined);
+});
+
 test('what a place keeps is there as it comes back, its selection too, and is let go of with its tab', () => {
   const { app } = made();
   app.places.go('/list/1', 'tab');

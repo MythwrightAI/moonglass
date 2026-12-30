@@ -107,6 +107,39 @@ try {
     said(errors.length === 0, `${id}: threw nothing in the frame${errors.length ? `: ${errors.join(' | ')}` : ''}`);
     await page.close();
   }
+
+  // The messaging template has no bar to press: from its first words to a card opened and closed, in a frame that may not
+  // write an address.
+  {
+    const file = join(scratch, 'messaging.html');
+    execFileSync(process.execPath, [join(root, 'scripts/template.mjs'), 'messaging', '--out', file, '--options', '{"pace":0}'], { stdio: 'pipe' });
+    const html = readFileSync(file, 'utf8');
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    const asked = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    await page.route('**/*', (route) => {
+      const url = route.request().url();
+      if (url === 'http://host.test/') return route.fulfill({ contentType: 'text/html', body: HOST });
+      if (url === 'http://proto.test/prototype.html') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html, headers: { 'content-security-policy': POLICY, 'cache-control': 'no-store' } });
+      asked.push(url);
+      return route.abort();
+    });
+    await page.goto('http://host.test/');
+    const frame = page.frameLocator('#proto');
+    await frame.locator('.msg-room textarea').fill('A shop.');
+    await frame.locator('.msg-room textarea').press('Enter');
+    await frame.locator('.msg-card[data-thing="plan"]').click();
+    const opened = frame.locator('[data-messaging-opened]:not([data-presence="leaving"])');
+    await opened.waitFor({ timeout: 5000 });
+    const title = await opened.locator('.msg-title').textContent();
+    await page.keyboard.press('Escape');
+    const gone = await opened.waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false);
+    said(title === 'The plan' && gone, `messaging: in the frame the first words make the app, ${title} opens and Esc closes it`);
+    said(asked.length === 0 && errors.length === 0, `messaging: asked the network for nothing and threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}${asked.length ? `: ${asked.join(', ')}` : ''}`);
+    await page.close();
+  }
 } finally {
   await browser.close();
   rmSync(scratch, { recursive: true, force: true });

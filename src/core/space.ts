@@ -355,7 +355,7 @@ export function spaceSprites(field: SpaceField, over: 'dark' | OnLight, into: Sp
     for (const one of field.stars) {
       if (faint && one.id % 5 >= 3) continue;
       const radius = Math.max(one.radius, least);
-      const alpha = one.alpha * (faint ? 0.45 : 1) * (one.radius / radius) ** 1.5;
+      const alpha = one.alpha * (faint ? 0.45 : 1) * (one.radius / radius);
       if (alpha < 0.012) continue;
       // Each frame's sprites written over the last frame's, so a frame makes none.
       const sprite = (into[count] ??= { x: 0, y: 0, ux: 0, uy: 0, vx: 0, vy: 0, alpha: 0, kind: SPRITE.disc, soft: 0, veil: 0, turn: 0 });

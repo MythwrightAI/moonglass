@@ -224,7 +224,11 @@ async function manners(browser, run) {
     if (onlight === 'faint') said(shown > 20, `a light ground, faint: fainter and fewer are drawn (${shown})`);
     else {
       const asked = await framesAsked(light, 1200);
-      said(shown === 0 && asked.asked === 0, `a light ground, none: none drawn (${shown}) and no frame asked for (${asked.asked})`);
+      const before = (await stats(light)).drawn;
+      await light.evaluate(() => window.dispatchEvent(new Event('scroll')));
+      await light.waitForTimeout(300);
+      const again = (await stats(light)).drawn - before;
+      said(shown === 0 && asked.asked === 0 && again === 0, `a light ground, none: none drawn (${shown}), no frame asked for (${asked.asked}), and none as the page scrolls (${again})`);
     }
     await light.close();
   }

@@ -24,7 +24,7 @@ import { openedStop, hearOpeners, pressed as lastPress, pressedAgain } from '../
 import type { Tier } from '../core/tiers.ts';
 import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
 import { bridgeTour } from '../core/tourbridge.ts';
-import { appearanceCommand, hearKeys, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, wearAppearance, Workbench } from '../preact/index.ts';
+import { appearanceCommand, DesktopChrome, hearKeys, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, wearAppearance, Workbench } from '../preact/index.ts';
 
 /** A menu of the bar: its name and its commands by id, `-` for a line between them. */
 export interface Menu {
@@ -324,6 +324,22 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
 
 function Frame<O extends TemplateOptions>({ template, options, parts, menus, app, words }: { template: Template<O>; options: O; parts: Parts; menus: FrameMenu[]; app: MoonGlass; words: Words }) {
   const { tools: Tools, options: Options, bar: Bar } = parts;
+  // One that fills the frame itself (decision 0232) has no bar and so no menus: the palette and the keys say its commands. The
+  // desktop window's own buttons stand over its top right corner, where its heads leave them room.
+  if (template.chrome.bare)
+    return (
+      <div class="tpl" data-template={template.id} data-bare="">
+        <div class="tpl-body">
+          <Workbench app={app} density={options.density ?? 'compact'} />
+        </div>
+        <div class="tpl-window">
+          <DesktopChrome />
+        </div>
+        <Said words={words} />
+        <Palette app={app} />
+        <ShortcutsSheet app={app} />
+      </div>
+    );
   return (
     <div class="tpl" data-template={template.id}>
       <TopBar

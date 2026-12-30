@@ -337,6 +337,14 @@ host's page playing it by its messages; the shots `template-simulation` and its 
 2D stage drawing the field at the stage's size and pixel ratio in the look's colours, nothing at rest, a step back
 replaying to the same pixels, a choice beginning the run again, another look drawn, the stage said in words, and with
 `?stage=3d` a three scene drawn as it steps and still after; the shot `template-simulation-wood`),
+`node test/messaging.mjs` (the messaging template: one box on an empty page, gliding to the foot as the first words are sent and at
+once with reduced motion; home, the list, a thread and back by the keys, a link to the message it came from, one thing opened at a
+time and closed by Esc, × and Back, who is at work, a board, a question answered, the search to a card, the settings; a phone's
+screens, each press a finger tall, a tapped message's acts in a row under its words and over none, one message's at a time, and the box over its keyboard; the shots `messaging-first`, `-app`, `-document`, `-settings` and
+others, at 1280 and 400, dark and light; `--pictures` takes them alone),
+`node test/messagingapp.mjs` (an app's own source in it, on its example page: none of the sample's words, a line and a card of its
+own, comments beside a document, a message refused and one that may have arrived, a day far up a channel, a message's link, the
+archive, and nothing left once nobody is signed in; the shot `messaging-own`),
 `node test/records.mjs` (the Records in grid iron: Open in a row's first cell as the row is pointed at, a row's
 properties as Mythwright's details list measured, a value a box only while written in, a count refused and put back by
 Esc then written, the stamps, a choice, a row opened by Enter; the shot `record-details`),
@@ -773,7 +781,7 @@ every key's reach while hidden; at 390 px the browser's undo going on in it, its
 `node test/newline.mjs` (a new line of code under the one before, on a page of its own: a Python function written by the keys
 with no space typed, each new line and step back one Ctrl+Z, with room below and without; a new line with no key, a word
 being put together, an app's offers, Tab, and a box with no step as before; it needs no server).
-All two hundred and fifty-eight use `src/check/browser.mjs`.
+All two hundred and sixty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -955,6 +963,8 @@ timeline tells nothing until a finger goes along it or lifts (0226, the rule `fi
   in `src/core/content.ts` (0116). A simulation's model keeps to the contract in `src/core/simulation.ts`, played by
   the `simulation` template (0121); an app hands in its own model and stage by code (`mountTemplate`'s `code`), each
   checked as it comes, a 2D stage drawn only as the step, size or look changes, a three scene through `simIn3d` (0124).
+  A messaging app is the `messaging` template (0232), fed by the app's `MessagingSource`; it fills the frame itself (`chrome.bare`),
+  so each of its commands has a key or is in the palette.
 - **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.

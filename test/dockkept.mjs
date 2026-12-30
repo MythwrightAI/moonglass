@@ -362,7 +362,7 @@ async function hidden() {
   }
 
   // The starter and the templates, every panel folded and unfolded, wide and narrow.
-  const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'];
+  const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation', 'messaging'];
   for (const path of ['starter/', ...templates.map((id) => `templates/?t=${id}&keep=0`)]) {
     for (const size of [{ width: 1280, height: 800 }, NARROW]) {
       const page = await browser.newPage({ viewport: size });
@@ -938,7 +938,7 @@ try {
   await ownPlaces();
 
   // The dock's elements in each other, as the dock says, in the pages that ship.
-  const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'];
+  const templates = ['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation', 'messaging'];
   for (const path of ['', 'starter/', ...templates.map((id) => `templates/?t=${id}&keep=0`)]) {
     const shipped = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     shipped.on('pageerror', (error) => errors.push(error.message));

@@ -271,4 +271,5 @@ that exists, and this index to every entry with its status and date.
 | [0229](0229-a-tour-shows-what-it-points-at.md) | A guided tour shows what it points at | accepted | 2026-12-30 |
 | [0230](0230-a-box-may-stand-beside-its-place.md) | A box in a graph may stand beside its place, and a picture may have a size of its own | accepted | 2026-12-30 |
 | [0231](0231-a-new-line-of-code-starts-under-the-one-before.md) | A new line of code starts under the one before, where the app says a step | accepted | 2026-12-30 |
-| [0233](0233-empty-space-is-a-fifth-backdrop.md) | Empty space is a fifth backdrop: few stars, a slow drift forward | proposed | 2026-12-30 |
+| [0232](0232-a-messaging-template.md) | A messaging template: one box, and from the first words on a conversation with one agent | accepted | 2026-12-30 |
+| [0233](0233-empty-space-is-a-fifth-backdrop.md) | Empty space is a fifth backdrop: few stars, a slow drift forward | accepted | 2026-12-30 |

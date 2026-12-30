@@ -1,0 +1,912 @@
+/* The messaging template (moonglass-430, decision 0232): one ground from edge to edge, a hairline between the list, what is
+   read and what is opened, and nothing boxed but the small card of something made. The words stand in one column in the
+   middle, as wide as the box under them. */
+
+.tpl[data-bare] {
+  height: var(--msg-tall, 100dvh);
+}
+
+.tpl[data-bare] .mg-workbench {
+  --mg-dock-padding: 0px;
+  --mg-dock-rim: 0px;
+  padding: 0;
+}
+
+.tpl[data-bare] .mg-group,
+.tpl[data-bare] .mg-group:focus-within {
+  border: 0;
+  border-radius: 0;
+  background: var(--mg-page-ground, var(--mg-bg));
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* The desktop window's own buttons, over the corner; the head there leaves them room. In a browser there are none. */
+.tpl-window {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  right: 12px;
+  height: 32px;
+}
+
+.tpl-window:empty {
+  display: none;
+}
+
+.tpl:has(> .tpl-window > .mg-window-slot) .msg > :is(.msg-room, .msg-opened, .msg-settings):last-child > .msg-head {
+  padding-right: 150px;
+}
+
+.msg {
+  /* The column the words and the box stand in. */
+  --msg-column: 720px;
+  --msg-edge: 20px;
+  --msg-press: calc(30px * var(--mg-tall));
+  --msg-head: calc(52px * var(--mg-tall));
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  overflow: hidden;
+  overflow: clip;
+  color: var(--mg-text);
+  font-size: calc(14px * var(--mg-size));
+}
+
+.msg [hidden] {
+  display: none;
+}
+
+/* The list. */
+.msg-list {
+  display: flex;
+  flex: 0 0 264px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--mg-line);
+}
+
+.msg-list-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: var(--msg-head);
+  padding: 0 10px;
+}
+
+.msg-list .mg-switcher {
+  min-width: 0;
+  min-height: var(--msg-press);
+}
+
+.msg-list .mg-switcher-tile {
+  display: none;
+}
+
+.msg-list .mg-switcher-name {
+  font-size: calc(15px * var(--mg-size));
+}
+
+.msg-list .mg-outline {
+  flex: 1 1 auto;
+  height: auto;
+  padding: 0 8px 16px;
+}
+
+.msg-list .mg-outline .mg-outline-tree {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.msg-list .mg-outline-line:not(.mg-outline-line-section) {
+  min-height: var(--msg-press);
+}
+
+/* What is on record stands quieter than home, and apart from it. */
+.msg-list .mg-outline-line:not(.mg-outline-line-section, .is-strong, [aria-current='true']) .mg-outline-name {
+  color: var(--mg-dim);
+}
+
+.msg-list .mg-outline .mg-outline-line-section:not(:first-child) {
+  margin-top: calc(16px * var(--mg-density));
+}
+
+.msg-list .mg-outline-count {
+  color: var(--mg-faint);
+  font-weight: 400;
+}
+
+.msg-sign {
+  color: var(--mg-faint);
+}
+
+/* The one mark of the list: something waits on the reader. */
+.msg-waits {
+  min-width: calc(20px * var(--mg-size));
+  height: calc(20px * var(--mg-size));
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: var(--mg-accent);
+  color: var(--mg-accent-ink, var(--mg-bg));
+  font: inherit;
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.msg-label {
+  flex: none;
+  margin: 0;
+  padding: 10px 18px max(12px, env(safe-area-inset-bottom));
+  color: var(--mg-faint);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+}
+
+/* Whether somebody is there is told by the shape too: full while here, a ring round a dot at work, half away, a ring gone. */
+.msg-dot,
+.msg-here[data-here]::before {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--mg-faint);
+  border-radius: var(--mg-radius-round);
+  vertical-align: middle;
+}
+
+.msg-here[data-here]::before {
+  content: '';
+  margin-right: 7px;
+  vertical-align: 0;
+}
+
+.msg-dot[data-here='here'],
+.msg-here[data-here='here']::before {
+  border-color: var(--mg-go);
+  background: var(--mg-go);
+}
+
+.msg-dot[data-here='working'],
+.msg-here[data-here='working']::before {
+  border-color: var(--mg-go);
+  background: radial-gradient(circle, var(--mg-go) 1.6px, transparent 2px);
+}
+
+.msg-dot[data-here='away'],
+.msg-here[data-here='away']::before {
+  background: linear-gradient(90deg, var(--mg-faint) 50%, transparent 50%);
+}
+
+/* A day to go to, asked for under the head's last button. */
+.msg-day {
+  padding: 12px;
+}
+
+/* What is read, and what is opened beside it: a head on one line, the words, the box. */
+.msg-room {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.msg-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: var(--msg-head);
+  padding: 0 12px 0 var(--msg-edge);
+}
+
+.msg-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: calc(15px * var(--mg-size));
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The name keeps its room, and what it is for gives way. */
+.msg-about {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg-back {
+  display: none;
+}
+
+.msg-back.is-step {
+  display: grid;
+}
+
+/* The list is out of sight in a phone's channel: the way to it says how many things wait in home, as home's line does. */
+.msg-way {
+  position: relative;
+  display: none;
+  flex: none;
+}
+
+.msg[data-fits='one'] .msg-way {
+  display: block;
+}
+
+.msg-way-waits {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  box-sizing: border-box;
+  min-width: calc(18px * var(--mg-size));
+  height: calc(18px * var(--mg-size));
+  padding: 0 4px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-accent);
+  color: var(--mg-accent-ink, var(--mg-bg));
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+  font-weight: 650;
+  line-height: calc(18px * var(--mg-size));
+  text-align: center;
+  pointer-events: none;
+}
+
+.msg-said {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* The words of a message begin where its face does, and the faces where the box does. */
+.msg-said .mg-messages-line {
+  right: max(calc(var(--msg-edge) - 8px), calc((100% - var(--msg-column)) / 2 - 8px));
+  left: max(calc(var(--msg-edge) - 8px), calc((100% - var(--msg-column)) / 2 - 8px));
+}
+
+.msg .mg-messages-list,
+.msg .mg-messages-list .mg-message-words > .mg-prose {
+  font-size: calc(14px * var(--mg-size));
+}
+
+.msg-foot {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--msg-column) + 2 * var(--msg-edge));
+  margin: 0 auto;
+  padding: 0 var(--msg-edge) max(20px, env(safe-area-inset-bottom));
+}
+
+/* One quiet line over the box: what is being done here, and in home how many are at work. Its room is there while it is empty,
+   so that the words over it stand still. */
+.msg-over {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  min-height: calc(32px * var(--mg-tall));
+}
+
+.msg-over > .mg-doing {
+  min-width: 0;
+  margin-left: -4px;
+}
+
+.msg-over .mg-doing-open {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.msg-at-work {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  cursor: pointer;
+}
+
+.msg-at-work:is(:hover, [aria-expanded='true']) {
+  color: var(--mg-text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.msg-foot .mg-composer-row {
+  padding: 7px;
+}
+
+.msg-foot .mg-composer-field {
+  padding-inline: 10px;
+  font-size: calc(15px * var(--mg-size));
+}
+
+.msg-foot .mg-composer-field::placeholder {
+  color: var(--mg-dim);
+  opacity: 1;
+}
+
+/* On a light page the box's ground hardly stands out: there it has an edge, as the kit's other controls have. */
+:root[data-light] .msg-foot .mg-composer-row {
+  padding: 6px;
+  border: 1px solid var(--mg-dim);
+}
+
+/* In the box's place, why nothing can be written. */
+.msg-closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--mg-line);
+}
+
+.msg-closed p {
+  margin: 0;
+}
+
+.msg-quiet,
+.msg-sample {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.msg-said .msg-quiet {
+  max-width: var(--msg-column);
+  margin: 0 auto;
+}
+
+.msg-none {
+  flex: 1;
+  padding: 24px var(--msg-edge);
+}
+
+.msg-board {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 4px 12px 12px;
+}
+
+/* A line of the app's own among the messages, and what it made. */
+.msg-line-says {
+  margin: 0;
+}
+
+/* The first screen: the question and its box, a little above the middle, and nothing else. */
+.msg:is([data-messaging='first'], [data-messaging='reading']) .msg-room {
+  justify-content: center;
+  padding-bottom: 12vh;
+}
+
+.msg-question {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 22px;
+  padding: 0 var(--msg-edge);
+  font-size: calc(28px * var(--mg-size));
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.msg[data-messaging='first'] .msg-foot {
+  padding-block: 0;
+}
+
+.msg[data-messaging='first'] .msg-closed {
+  flex-direction: column;
+  justify-content: center;
+  border: 0;
+  text-align: center;
+}
+
+.msg-who {
+  margin: 14px 0 0;
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+  text-align: center;
+}
+
+.msg-who > .mg-button {
+  margin-left: 6px;
+}
+
+.msg-who-then {
+  display: block;
+}
+
+.msg[data-messaging='first'] .mg-agent-line {
+  justify-content: center;
+  margin: 14px 0 0;
+}
+
+/* From the first words on: the list comes in from its edge, the head and the words fade in, as the box goes to the foot. */
+.msg[data-begun] > .msg-list {
+  animation: msg-list-in var(--mg-motion-slow) var(--mg-motion-slow-ease) backwards;
+}
+
+.msg[data-begun] > .msg-room[data-where='home'] > :is(.msg-head, .msg-said) {
+  animation: msg-fade-in var(--mg-motion-slow) var(--mg-motion-slow-ease) backwards;
+}
+
+@keyframes msg-list-in {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes msg-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+:root:is([data-motion='calm'], [data-tier='flat']) .msg[data-begun] * {
+  animation: none;
+}
+
+/* Something made, in a conversation: one line in a hairline, its facts and what may be pressed under it. A question has its
+   buttons and no box of its own. */
+.msg-card {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px 0;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.msg-card-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(38px * var(--mg-tall));
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+}
+
+button.msg-card-line {
+  cursor: pointer;
+}
+
+button.msg-card-line:hover {
+  background: color-mix(in srgb, var(--mg-text) 5%, transparent);
+}
+
+.msg-card-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  color: var(--mg-dim);
+}
+
+/* The title keeps its room: what is said after it gives way first, down to nothing. */
+.msg-card-title {
+  flex: 0 1 auto;
+  min-width: min-content;
+  max-width: calc(100% - 30px);
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg-card-said {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* As wide as its words where there is room for them. */
+.msg-card-line:has(> .msg-card-said) {
+  width: max-content;
+  max-width: 100%;
+}
+
+.msg-card > .msg-facts {
+  margin: 0;
+  padding: 0 14px 6px 40px;
+}
+
+.msg-card > .msg-acts {
+  padding: 4px 14px 12px 40px;
+}
+
+.msg-asks {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.msg-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.msg :is(.msg-acts, .msg-opened-foot, .msg-closed) .mg-button {
+  min-height: max(28px, calc(var(--mg-button-height, 28px) * var(--mg-tall)));
+  padding: 0 12px;
+}
+
+.msg-answered,
+.msg-refused {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.msg-answered {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--mg-button-height, 28px) * var(--mg-tall));
+}
+
+.msg-answered-by {
+  color: var(--mg-faint);
+}
+
+.msg-refused {
+  flex-basis: 100%;
+  color: var(--mg-error);
+}
+
+/* What is opened. */
+.msg-opened {
+  --msg-aside: clamp(380px, 38%, 560px);
+  display: flex;
+  flex: 0 0 var(--msg-aside);
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--mg-line);
+  background: var(--mg-page-ground, var(--mg-bg));
+}
+
+/* Going, it takes no room any more: the conversation has its own back at once, under it. */
+.msg-opened[data-presence='leaving'] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--msg-aside);
+}
+
+.msg-opened > .msg-head:has(> .is-step) {
+  padding-left: 10px;
+}
+
+.msg-opened > .msg-head > .msg-title {
+  flex: 1 1 auto;
+}
+
+.msg-opened-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 8px var(--msg-edge) 28px;
+  overflow: auto;
+  outline-offset: -2px;
+}
+
+.msg-opened-foot {
+  flex: none;
+  padding: 12px var(--msg-edge) max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--mg-line);
+}
+
+.msg-opened > .msg-foot {
+  padding-top: 8px;
+}
+
+.msg-opened[data-made='tasks'] .msg-opened-body {
+  padding-inline: 12px;
+}
+
+/* Three columns beside a conversation and on a phone, none cut. */
+:is(.msg-opened, .msg-board) .mg-board[data-columns='open'] {
+  gap: 6px;
+}
+
+:is(.msg-opened, .msg-board) .mg-board[data-columns='open'] .mg-board-column {
+  min-width: 104px;
+}
+
+.msg-task {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.msg-task-who {
+  display: block;
+  margin-top: 4px;
+  color: var(--mg-faint);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+}
+
+.msg-work {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.msg-work > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--mg-line);
+}
+
+.msg-work > li:first-child {
+  padding-top: 0;
+  border: 0;
+}
+
+.msg-work-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.msg-work-name {
+  font-weight: 600;
+}
+
+.msg-person-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.msg-here {
+  color: var(--mg-dim);
+}
+
+.msg-person-says {
+  margin: 16px 0;
+}
+
+.msg-facts {
+  margin: 0 0 20px;
+}
+
+.msg-facts > div {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--mg-line);
+}
+
+.msg-facts dt {
+  flex: 0 0 88px;
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+}
+
+.msg-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The settings: the kit's page of sections, its panel with no box round it. */
+.msg-settings {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.msg-settings > .msg-head > .msg-title {
+  flex: 1 1 auto;
+}
+
+.msg-settings .mg-settings-page {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.msg-settings .mg-settings-pagehead {
+  display: none;
+}
+
+.msg-settings .mg-settings-split {
+  max-width: 980px;
+}
+
+.msg-settings .mg-settings-box {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.msg-settings .mg-settings-head {
+  border: 0;
+  background: none;
+}
+
+.msg-sample {
+  margin-bottom: 12px;
+}
+
+.msg-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 0;
+}
+
+.msg-set + .msg-set {
+  border-top: 1px solid var(--mg-line);
+}
+
+/* A phone: each a whole screen, the way back at the left of its head. */
+.msg[data-fits='one'] {
+  --msg-edge: 16px;
+}
+
+.msg[data-fits='one'] > .msg-list {
+  flex: 1 1 auto;
+  border: 0;
+}
+
+.msg[data-fits='one'] > .msg-opened {
+  flex: 1 1 auto;
+  width: auto;
+  border: 0;
+}
+
+.msg[data-fits='one'] > .msg-opened[data-presence='leaving'] {
+  inset: 0;
+}
+
+.msg[data-fits='one'] .msg-head {
+  padding-left: 6px;
+}
+
+.msg[data-fits='one'] .msg-back {
+  display: grid;
+}
+
+.msg[data-fits='one'] :is(.msg-opened, .msg-settings) .msg-shut {
+  display: none;
+}
+
+.msg[data-fits='one'] .msg-foot {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.msg[data-fits='one'] .msg-question {
+  font-size: calc(24px * var(--mg-size));
+}
+
+/* The settings' sections are a screen, and each of them another. */
+.msg[data-fits='one'] .mg-settings-split {
+  display: flex;
+  flex-direction: column;
+}
+
+.msg[data-fits='one'] .mg-settings-page .mg-settings-list {
+  padding: 0 8px;
+}
+
+.msg[data-fits='one'] .msg-settings:not([data-section]) .mg-settings-body,
+.msg[data-fits='one'] .msg-settings[data-section] .mg-settings-list {
+  display: none;
+}
+
+/* Where the sections are a screen, none of them is open: only the keyboard lights one. */
+.msg[data-fits='one'] .msg-settings:not([data-section]) .mg-dialog-sections:not(:has(:focus-visible)) .mg-section-mark {
+  visibility: hidden;
+}
+
+.msg[data-fits='one'] .msg-settings:not([data-section]) .mg-dialog-section[aria-selected='true'] {
+  background: none;
+  font-weight: 400;
+}
+
+.msg[data-fits='one'] .mg-settings-page .mg-settings-body {
+  flex: 1 1 0;
+  padding-inline: 2px;
+}
+
+/* A finger: everything pressed is as tall as one. */
+@media (pointer: coarse) {
+  .msg {
+    --msg-press: 44px;
+  }
+
+  .msg :is(.msg-acts, .msg-opened-foot, .msg-closed) .mg-button {
+    min-height: 44px;
+  }
+
+  .msg :is(.mg-icon-button, .mg-button, .mg-composer-button, .mg-switcher, .mg-doing-line, .msg-at-work, .msg-card-line, .mg-dialog-section, .mg-agent-line-name, .mg-message-replies, .mg-segmented button) {
+    min-height: 44px;
+  }
+
+  .msg :is(.mg-icon-button, .mg-composer-button, .msg-waits) {
+    min-width: 44px;
+  }
+
+  .msg .msg-waits {
+    height: 44px;
+    background: none;
+    color: var(--mg-accent);
+  }
+
+  .msg .mg-agent-line,
+  .msg-list .mg-outline .mg-outline-line-section {
+    height: 44px;
+  }
+
+  .msg-over {
+    min-height: 44px;
+  }
+
+  /* What may be done with a message is a row of its own under its words, whose room is there only while it is seen, so that no
+     words of it or of another lie under it. It comes as the message itself is tapped, or gone to by a keyboard's keys, or one of
+     its signs has the keyboard, and not as something else in it is pressed: nothing then moves under the finger. */
+  .msg .mg-messages-list[data-look='channel'] .mg-message .mg-message-actions {
+    position: absolute;
+    top: auto;
+    right: auto;
+    bottom: 4px;
+    left: calc(8px * var(--mg-density) + var(--mg-message-face, 28px) * var(--mg-tall) + 10px);
+    margin: 0;
+    visibility: hidden;
+  }
+
+  /* Its room is inside the message, and not its own padding: the list hears of what is in a line growing, and moves the rest. */
+  .msg .mg-messages-list[data-look='channel'] .mg-message:is([data-tapped]:focus, :focus-visible, :has(.mg-message-actions:focus-within), :has(.mg-message-actions[data-open])):has(.mg-message-actions) > :is(.mg-message-main:not(:has(~ .mg-message-after)), .mg-message-after) {
+    padding-bottom: 47px;
+  }
+
+  .msg .mg-messages-list[data-look='channel'] .mg-message:is([data-tapped]:focus, :focus-visible, :has(.mg-message-actions:focus-within), :has(.mg-message-actions[data-open])) .mg-message-actions {
+    visibility: visible;
+  }
+
+  .msg-foot .mg-composer-field {
+    min-height: 44px;
+    padding-block: 10px;
+    /* Under 16 px a phone zooms the page as the box is given the keyboard. */
+    font-size: max(16px, calc(15px * var(--mg-size)));
+  }
+
+  .msg-settings .mg-dialog-section {
+    display: flex;
+    align-items: center;
+  }
+}
