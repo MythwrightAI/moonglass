@@ -12,12 +12,13 @@ const file = new URL('./stays-' + (before ? 'before' : 'after') + '.json', impor
 const lists = {};
 const failed = [];
 try {
-  for (const id of ['demo', 'image-editor', 'spreadsheet', 'simulation', 'content-editor', 'video-editor', 'notebook']) {
+  for (const id of ['demo', 'image-editor', 'spreadsheet', 'simulation', 'content-editor', 'video-editor', ...(before ? [] : ['messaging']), 'notebook']) {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     page.setDefaultTimeout(8000);
     const url = id === 'demo' ? '/' : id === 'notebook' ? '/examples/stays/' : '/templates/?keep=0&t=' + id;
     await page.goto(address + url);
-    await page.waitForSelector('.mg-tab');
+    // The messaging template draws no tab.
+    await page.waitForSelector(id === 'messaging' ? '[data-messaging]' : '.mg-tab');
     await viewOpened(page, { letGo: true });
     await page.keyboard.press('Control+k');
     const names = async selector => {

@@ -1,0 +1,3 @@
+/* The allotments' page: the templates' styles and the messaging template's own. */
+@import '../../src/templates/templates.css';
+@import '../../src/templates/messaging/messaging.css';

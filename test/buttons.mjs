@@ -53,7 +53,7 @@ try {
     await viewOpened(page);
     await look(id);
   }
-  for (const path of ['/starter/', '/templates/', ...['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'].map((id) => `/templates/?t=${id}&keep=0`)]) {
+  for (const path of ['/starter/', '/templates/', ...['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation', 'messaging', 'messaging&options=%7B%22first%22%3Afalse%2C%22pace%22%3A0%7D'].map((id) => `/templates/?t=${id}&keep=0`)]) {
     await page.goto(`${address}${path}`);
     await page.waitForFunction(() => document.body.innerText.trim().length > 10);
     await viewOpened(page);

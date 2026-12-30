@@ -15,6 +15,7 @@ frame round yours as round these: menus, docked panels, the palette, keys, dark 
 | `spreadsheet` | A virtualised grid, a formula bar, sheet tabs, formulas that evaluate, formats, a chart of the selection. |
 | `content-editor` | Banners, messages and switches as items of fields, the page previewed as drafted or live, changes asked, approved and published. |
 | `simulation` | A player for a simulation model: its stage with a transport to play, step and seek, its parameters and seed, its measures charted. |
+| `messaging` | One box on an empty page, and from the first words on a conversation with one agent: the channels and boards of the others in a list, and what is made opened beside it. No bar and no menus. |
 
 ## Start a prototype in one command
 
@@ -223,6 +224,62 @@ canvas (`stage.ts`) or as a three scene (`deep.ts`). `./serve`, then `/examples/
 a prototype with it, `node scripts/template.mjs simulation --code examples/simulation/code.ts --out wood.html`; the
 module's default export is bundled into the file.
 
+**messaging** (decision [0232](decisions/0232-a-messaging-template.md)): one box on an empty page, and from the first words on
+the conversation with one main agent, which is home, with the channels and boards where the others work listed under it.
+
+- `question` and `hint`: over the box of the first screen, and in it while it is empty. `label`: a quiet word at the list's
+  foot, `Prototype` unless you say another; empty for none.
+- `first`: false opens the app, begun with `words`. `space` and `spaces`: its name, and the others its menu lists.
+- `main`, `agents` and `people`: each a `name`, what they do in `says`, and `here` (`here`, `working`, `away` or `off`).
+  Somebody in `people` has a line for direct messages.
+- `channels`: a `name`, `about`, `members`, what was `said` (`from`, `text`, and an `id` that a link names), how many of the
+  last are `unread`, and `archived`.
+- `answer` and `made`: what the main agent says first, and what it then makes, each a card with what it `said`. A list of
+  `tasks` is a board of the list too. `work`: what the others are at (`who`, `in`, `steps`).
+- `sections` of the settings (`look`, `people`, `security`, `where`), `pace` (0 answers at once), `now` (the time it is played at).
+
+A link in any words goes to a place in the app: `[#pages](#/in/pages#sold-asked)` is a message in a channel. These options
+are the sample's: with a source of your own only `question`, `hint`, `label` and `sections` are read.
+
+Keys: Alt+M goes to the box, Alt+H home, Alt+L to the list, Alt+Shift+M to the messages (Enter opens a thread), Alt+U to the
+next conversation with something unread, Alt+Shift+↑ and ↓ along them, Alt+J shows who is at work, Alt+D goes to a day,
+Ctrl+Shift+F searches everything, Alt+S opens the space's menu, Alt+Shift+S the settings, Alt+A who answers on the first screen
+where there are several, F6 goes round the parts and Esc closes what is open.
+
+**An app's own** is handed in by code:
+
+```ts
+import { messaging } from '../moonglass/src/templates/messaging/index.tsx';
+import { mountTemplate } from '../moonglass/src/templates/kit.tsx';
+
+mountTemplate(messaging, root, { options: { label: '' }, code: { source, sections, things } });
+```
+
+- `source` is a `MessagingSource` (`src/core/messagingsource.ts`), read as the app draws and again each time `listen` tells.
+  It must have `space`, `me`, `main` (the agent whose conversation is home), `home`, `people`, `rooms`, `waiting`, `work`,
+  `messages`, `thread`, `send`, `made`, `thing` and `listen`; the template says in a sentence what one lacks.
+- The first screen shows while `home()` is known to hold nothing. `stands()`, and `home().stands()`, say how the lists stand:
+  until they are known, the app is not shown as empty. `quiet()` is the line under the first screen's box.
+- `closed()` puts a sentence in the box's place, with one press. With `nobody: true` nobody is signed in: the page is emptied
+  at once, of the words not sent too.
+- `send` and `answer` answer yes, or no with a sentence; the words of a message refused go back to the box. One that may have
+  arrived is a yes, and its message says so with `unsure`.
+- What the app does not know it says so: `unread: null` is a `?` in the list, and somebody with no `here` is "not known
+  whether here".
+- What is made is a `document` (Markdown), a list of `tasks`, a `question` with its `acts`, somebody who `joined`, or a kind
+  of the app's own, `app:invoice`. Any may have `facts`, lines of a name and a value on its card, and `acts`, pressed at the
+  foot of what is opened. `things['app:invoice']` says how a kind is drawn: its `glyph`, its `card` if the small one will not
+  do, what is `opened` at the right and its `foot`. With nothing said it has the small card and opens nothing.
+- `lines(where)` are lines of the app's own at their place in time, which nobody said; `comments(thing)` a `CommentSource`
+  beside a document's words.
+- `find`, `day` and `archive` bring the search, the day to go to and the archive; without one, its command is not there.
+  `find` answers with each thing's address (`addressOfMessaging`), and `day` the id of a message, which may be an older one
+  not fetched yet.
+- `sections` are the settings' sections after Look, each an `id`, a `title` and a `body`. The template's sample sections are
+  then left out. Roles and security are the app's: the kit decides nothing about who may do what.
+
+`examples/messaging/` is a small app handed in this way; `./serve`, then `/examples/messaging/`.
+
 ## The layout: what the person changed
 
 Panels are dragged by their tabs, docked on an edge, resized, hidden and shown. The layout is plain JSON:
@@ -284,7 +341,7 @@ findTemplates(templates.list(), 'a budget spreadsheet');   // the spreadsheet fi
 
 A template is its data (`info.ts`: panels, dock, defaults) and its `parts(app, options, kit)`, which registers views,
 commands, keys and menus. An app's own is mounted the same way, with no registry: `mountTemplate(yours, root)`. One that is to
-ship with the kit copies the shape of the five, and comes with a browser check and shots.
+ship with the kit copies the shape of the six, and comes with a browser check and shots.
 
 Set `stays: true` on a panel in `panels` to keep its tab and title. The person can move it, and a narrow window can
 put it on a strip until there is room. Its group cannot be folded by hand. Window and Alt with its number go to it.
@@ -319,5 +376,7 @@ command name. Reset the layout appears below the panels unless the only panel st
 `node test/templates.mjs` (after `./serve`) runs each template's interactions by key and pointer, the menus, a
 panel's key, the layout's round trip and the flat tier; `--shots` writes `docs/shots/template-*.png`.
 `node test/simulation.mjs` plays the simulation: its keys, a replay to the same measures, parameters refused, options
-and a host's messages. `node test/simwood.mjs` plays the wood an app hands in, on its 2D stage and in three dimensions. `node test/gallery.mjs` holds the gallery's
+and a host's messages. `node test/simwood.mjs` plays the wood an app hands in, on its 2D stage and in three dimensions.
+`node test/messaging.mjs` goes from the first words to a thread and back by the keys, through what is opened, the settings
+and a phone; `node test/messagingapp.mjs` an app's own source. `node test/gallery.mjs` holds the gallery's
 pictures to each template's own page, and the page inside the window at the gallery's three widths. `node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.

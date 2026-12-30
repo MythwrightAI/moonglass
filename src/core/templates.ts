@@ -12,8 +12,8 @@ import type { Theme, Tier } from './tiers.ts';
 import { THEMES, TIERS } from './tiers.ts';
 
 /** What a panel shows, for its thumbnail and for a tool that lists a template's panels. */
-export type PanelKind = 'viewport' | 'timeline' | 'list' | 'tiles' | 'props' | 'grid' | 'chart' | 'meter' | 'sliders' | 'layers';
-export const PANEL_KINDS: readonly PanelKind[] = ['viewport', 'timeline', 'list', 'tiles', 'props', 'grid', 'chart', 'meter', 'sliders', 'layers'];
+export type PanelKind = 'viewport' | 'timeline' | 'list' | 'tiles' | 'props' | 'grid' | 'chart' | 'meter' | 'sliders' | 'layers' | 'messages';
+export const PANEL_KINDS: readonly PanelKind[] = ['viewport', 'timeline', 'list', 'tiles', 'props', 'grid', 'chart', 'meter', 'sliders', 'layers', 'messages'];
 
 export interface PanelInfo {
   /** Keeps its tab open and its group unfolded, even in a layout saved before it stayed. */
@@ -67,6 +67,11 @@ export interface Chrome {
   options?: boolean;
   /** A status line along the bottom. */
   status?: boolean;
+  /**
+   * The template fills the frame itself (decision 0232): no bar and no menus over its dock, no room round it and no rim. Its
+   * commands are in the palette and on their keys as ever.
+   */
+  bare?: boolean;
 }
 
 export interface TemplateInfo<O extends TemplateOptions = TemplateOptions> {
@@ -383,11 +388,12 @@ export function thumbnailSvg<O extends TemplateOptions>(info: TemplateInfo<O>, s
   const kinds = new Map(info.panels.map((one) => [one.id, one.kind]));
   // The dock as the workbench lays it: a gap from the frame's sides and foot, its splits' edges a gap wide, a part sized
   // in pixels that size and the other taking the rest.
-  for (const box of framedBoxes(dockOf.root, left + GAP, top, NOMINAL.width - left - 2 * GAP, bottom - top - GAP)) {
+  const inset = info.chrome.bare ? 0 : GAP;
+  for (const box of framedBoxes(dockOf.root, left + inset, top, NOMINAL.width - left - 2 * inset, bottom - top - inset)) {
     const b = { x: box.x * k, y: box.y * ky, width: box.width * k, height: box.height * ky };
     parts.push(`<g data-view="${escape(box.view ?? '')}"><rect x="${round(b.x)}" y="${round(b.y)}" width="${round(b.width)}" height="${round(b.height)}" rx="1" fill="#0f1628" stroke="#222c48" stroke-width="0.6"/>`);
-    const tab = Math.min(b.height, 30 * k + 3);
-    box.tabs.forEach((one, i) => parts.push(`<rect x="${round(b.x + 4 + i * 26)}" y="${round(b.y + 2)}" width="22" height="${round(Math.max(2, tab - 4))}" rx="1" fill="${one === box.view ? '#2a3760' : '#182038'}"/>`));
+    const tab = info.chrome.bare ? 0 : Math.min(b.height, 30 * k + 3);
+    if (!info.chrome.bare) box.tabs.forEach((one, i) => parts.push(`<rect x="${round(b.x + 4 + i * 26)}" y="${round(b.y + 2)}" width="22" height="${round(Math.max(2, tab - 4))}" rx="1" fill="${one === box.view ? '#2a3760' : '#182038'}"/>`));
     const inner = { x: b.x + 4, y: b.y + tab + 2, width: Math.max(0, b.width - 8), height: Math.max(0, b.height - tab - 6) };
     parts.push(figure(kinds.get(box.view ?? '') ?? 'list', inner, accent), '</g>');
   }
@@ -447,6 +453,21 @@ function figure(kind: PanelKind, b: { x: number; y: number; width: number; heigh
     case 'props':
       for (let i = 0; i < rows(6); i += 1) out.push(r(b.x, b.y + i * 9 + 2, b.width * 0.35, 3, '#3a4466'), r(b.x + b.width * 0.45, b.y + i * 9 + 1, b.width * 0.5, 5, '#1f2a48'));
       break;
+    case 'messages': {
+      // The list, a few messages, and the box under them.
+      const list = b.width * 0.19;
+      for (let i = 0; i < rows(7); i += 1) out.push(r(b.x + 3, b.y + 6 + i * 9, list * (0.45 + ((i * 0.23) % 0.35)), 3, i === 2 ? accent : '#3a4466'));
+      out.push(r(b.x + list, b.y - 2, 0.6, b.height + 6, '#222c48', 0));
+      const wide = (b.width - list) * 0.6;
+      const at = b.x + list + (b.width - list - wide) / 2;
+      const said = Math.min(5, Math.floor((b.height - 30) / 20));
+      for (let i = 0; i < said; i += 1) {
+        const y = b.y + 10 + i * 20;
+        out.push(r(at, y, 7, 7, i % 2 ? '#8a5cd8' : '#3a6bd8'), r(at + 11, y, wide * 0.2, 2.4, '#5a6690'), r(at + 11, y + 5, wide * (0.5 + ((i * 0.31) % 0.4)), 2.4, '#3a4466'));
+      }
+      out.push(r(at, b.y + b.height - 15, wide, 11, '#1f2a48'), r(at + wide - 8, b.y + b.height - 11.5, 4, 4, accent));
+      break;
+    }
     case 'list':
       for (let i = 0; i < rows(8); i += 1) out.push(r(b.x + (i % 3 ? 6 : 0), b.y + i * 9 + 2, b.width * (0.4 + ((i * 0.23) % 0.4)), 3, i === 1 ? accent : '#3a4466'));
       break;

@@ -109,6 +109,28 @@ try {
     said(names.length === 3 && darkOne && lightOne && ground < 0.15 && lit > 0.9 && missing.length === 0, `${id}: the three in its View menu, dark (${ground.toFixed(2)}) and light (${lit.toFixed(2)}), every command reached (${missing.join(', ') || 'none left'})`);
   }
 
+  // The messaging template has no bar and no View menu: the same three stand in its space's menu.
+  {
+    await page.goto(`${address}/templates/?t=messaging&keep=0&options=${encodeURIComponent('{"first":false,"pace":0}')}`);
+    await page.waitForSelector('[data-messaging="app"]');
+    const choose = async (name) => {
+      await page.keyboard.press('Alt+s');
+      await page.waitForSelector('[role="menu"] [role="menuitemradio"], [role="menu"] [role="menuitemcheckbox"]');
+      const names = await page.locator('[role="menu"] [aria-checked]').allTextContents();
+      await page.click(`[role="menu"] [aria-checked]:has-text("${name}")`);
+      return names;
+    };
+    const names = await choose('dark');
+    const darkOne = await lightIs(page, false);
+    const ground = (await rootOf(page)).ground;
+    await choose('light');
+    const lightOne = await lightIs(page, true);
+    const lit = (await rootOf(page)).ground;
+    await choose('follow the system');
+    const missing = await unreachable(page);
+    said(names.length === 3 && darkOne && lightOne && ground < 0.15 && lit > 0.9 && missing.length === 0, `messaging: the three in its space's menu, dark (${ground.toFixed(2)}) and light (${lit.toFixed(2)}), every command reached (${missing.join(', ') || 'none left'})`);
+  }
+
   // Every look the kit ships, dark and light, its ground read.
   for (const theme of THEMES) {
     const options = encodeURIComponent(JSON.stringify({ theme }));

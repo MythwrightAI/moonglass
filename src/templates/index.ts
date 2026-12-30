@@ -5,6 +5,7 @@ import { Registry } from '../core/registry.ts';
 import type { Template } from './kit.tsx';
 import { contentEditor } from './content/index.tsx';
 import { imageEditor } from './image/index.tsx';
+import { messaging } from './messaging/index.tsx';
 import { simulation } from './simulation/index.tsx';
 import { spreadsheet } from './sheet/index.tsx';
 import { videoEditor } from './video/index.tsx';
@@ -15,6 +16,7 @@ templates.add(imageEditor);
 templates.add(spreadsheet);
 templates.add(contentEditor);
 templates.add(simulation);
+templates.add(messaging);
 
 export { mountTemplate } from './kit.tsx';
 export { keptStore } from '../core/kept.ts';

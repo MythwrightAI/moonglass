@@ -74,7 +74,7 @@ try {
   }
   said(tab && error(tab) < 1, 'tab + on hover, x and y offsets in px ' + (tab ? [tab.dx, tab.dy].join(', ') : 'unmeasured'));
   for (const path of ['/starter/', '/bubbles/', '/flowers/', '/templates/',
-    ...['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'].map(id => '/templates/?t=' + id + '&keep=0')]) {
+    ...['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation', 'messaging', 'messaging&options=%7B%22first%22%3Afalse%2C%22pace%22%3A0%7D'].map(id => '/templates/?t=' + id + '&keep=0')]) {
     await page.goto(address + path);
     await page.waitForFunction(() => document.body.innerText.trim().length > 10);
     await viewOpened(page);

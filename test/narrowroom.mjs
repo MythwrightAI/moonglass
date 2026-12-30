@@ -37,7 +37,7 @@ async function read(page) {
 }
 
 try {
-  for (const id of ['simulation', 'image-editor', 'video-editor', 'content-editor', 'spreadsheet', 'starter']) {
+  for (const id of ['simulation', 'image-editor', 'video-editor', 'content-editor', 'spreadsheet', 'messaging', 'starter']) {
     for (const width of [400, 600, 700, 900]) {
       const wide = await open(id, 1440);
       const initial = await read(wide);

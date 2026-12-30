@@ -51,7 +51,7 @@ try {
   await page.locator('.mg-view:not([hidden]) .mg-table[data-look="grid"] .mg-row [role="gridcell"]').first().dblclick();
   await page.waitForSelector('.mg-cell-input');
   await look('a cell begun');
-  for (const path of ['/starter/', '/templates/', ...['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation'].map((id) => `/templates/?t=${id}&keep=0`)]) {
+  for (const path of ['/starter/', '/templates/', ...['video-editor', 'image-editor', 'spreadsheet', 'content-editor', 'simulation', 'messaging', 'messaging&options=%7B%22first%22%3Afalse%2C%22pace%22%3A0%7D'].map((id) => `/templates/?t=${id}&keep=0`)]) {
     await page.goto(`${address}${path}`);
     await page.waitForFunction(() => document.body.innerText.trim().length > 10);
     await viewOpened(page);

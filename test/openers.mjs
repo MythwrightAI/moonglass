@@ -137,9 +137,10 @@ try {
   await gallery.waitForSelector('a[href*="t="]');
   const templates = await gallery.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="t="]')].map((one) => new URL(one.href).searchParams.get('t')).filter(Boolean))]);
   await gallery.close();
-  for (const id of templates) {
+  // The messaging template twice: its first screen, and the app after the first words. It has no bar of menus to wait for.
+  for (const id of [...templates, `messaging&options=${encodeURIComponent('{"first":false,"pace":0}')}`]) {
     const page = await opens(`templates/?t=${id}&keep=0`);
-    await page.waitForSelector('.tpl-menu-name');
+    await page.waitForSelector('.tpl-menu-name, [data-messaging]');
     await through(page, id, 0);
     await page.close();
   }

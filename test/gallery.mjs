@@ -82,15 +82,18 @@ try {
       await opened.waitForSelector('.mg-group');
       await opened.waitForFunction(() => [...document.querySelectorAll('.mg-group')].every((one) => one.getBoundingClientRect().width > 0));
       const real = await own(opened);
+      // One that fills the frame itself (decision 0232) has no bar, and its one group is the window.
+      const bare = (await opened.locator('.tpl[data-bare]').count()) === 1;
+      if (bare) said(real.bar === null && real.groups.length === 1 && real.groups[0].rect.join() === [0, 0, width, 900].join(), `${card.id} at ${width} px has no bar and fills the window (${real.groups.map((one) => one.rect).join('; ')})`);
       if (width === 1440) {
         const misses = real.groups.filter((one) => {
           const drawn = card.boxes[one.view];
           return !drawn || drawn.some((n, at) => Math.abs(n - one.rect[at]) > 1);
         });
-        said(misses.length === 0 && Object.keys(card.boxes).length === real.groups.length && real.bar[3] === 48, `${card.id}: its picture draws each of its ${real.groups.length} groups where its own page does at 1440 by 900, to the pixel${misses.length ? ` (not ${misses.map((one) => `${one.view} at ${one.rect} but ${card.boxes[one.view]}`).join('; ')})` : ''}`);
+        said(misses.length === 0 && Object.keys(card.boxes).length === real.groups.length && (bare || real.bar[3] === 48), `${card.id}: its picture draws each of its ${real.groups.length} groups where its own page does at 1440 by 900, to the pixel${misses.length ? ` (not ${misses.map((one) => `${one.view} at ${one.rect} but ${card.boxes[one.view]}`).join('; ')})` : ''}`);
       } else {
         const past = real.groups.filter((one) => one.rect[0] < 0 || one.rect[0] + one.rect[2] > width);
-        said(real.scrolled <= 0 && real.bar[0] === 0 && past.length === 0, `${card.id}: its own page at ${width} px stays inside the window, every group within it${past.length ? ` (not ${past.map((one) => `${one.view} at ${one.rect}`).join('; ')})` : ''}`);
+        said(real.scrolled <= 0 && (bare || real.bar[0] === 0) && past.length === 0, `${card.id}: its own page at ${width} px stays inside the window, every group within it${past.length ? ` (not ${past.map((one) => `${one.view} at ${one.rect}`).join('; ')})` : ''}`);
       }
       said(errors.length === 0, `${card.id} at ${width} px threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
       await opened.close();

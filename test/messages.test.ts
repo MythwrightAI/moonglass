@@ -53,6 +53,16 @@ test('a message carries on from the one before by the same author within five mi
   assert.equal(carriesOn(said('a', 'ana', at(13, 10), { refused: 'No.' }), said('b', 'ana', at(13, 10, 1))), false);
 });
 
+test('a line of the app’s own stands at its place in time, begins a day as a message does, and is never carried on over or unread', () => {
+  const messages = [said('a', 'ana', at(12, 9)), said('b', 'ana', at(12, 9, 2)), said('c', 'ben', at(13, 9))];
+  const own = [{ id: 'late', at: at(13, 10) }, { id: 'between', at: at(12, 9, 1) }, { id: 'morning', at: at(13, 8) }];
+  const entries = entriesOf(messages, { now: at(13, 12), lastRead: at(12, 10), me: null, own });
+  assert.deepEqual(entries.map((one) => one.key), ['day:2026-12-12', 'a', 'own:between', 'b', 'day:2026-12-13', 'own:morning', 'new', 'c', 'own:late']);
+  assert.deepEqual(entries.flatMap((one) => (one.kind === 'message' ? [one.carried] : [])), [false, false, false]);
+  assert.deepEqual(entriesOf([], { now: at(13, 12), today: 'between', own: own.slice(0, 1) }).map((one) => one.key), ['own:late'], 'alone, and today not said over it');
+  assert.equal(entriesOf(messages, { now: at(13, 12) }).filter((one) => one.kind === 'message' && one.carried).length, 1, 'without one, as before');
+});
+
 test('a day is said as today, yesterday, or its weekday and date, with its year where it is not this one', () => {
   const now = at(13, 15);
   assert.equal(daySaid(at(13, 9), now), 'Today');

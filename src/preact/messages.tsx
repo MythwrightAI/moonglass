@@ -11,7 +11,7 @@ import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Entry, Message, MessageSource } from '../core/messages.ts';
+import type { Entry, Message, MessageSource, OwnLine } from '../core/messages.ts';
 import type { HadMessages } from '../core/messages.ts';
 import { stillAtFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, messagesInSight, messageStep, messageTime, heldLine } from '../core/messages.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
@@ -95,6 +95,14 @@ export interface MessageListProps {
    * faint; measured with the message as `parts` is, and no room at all where it gives nothing.
    */
   over?: (message: Message) => ComponentChildren;
+  /**
+   * Lines of the app's own among the messages, each at its time and drawn by `ownLine` (decision 0232): what happened, a
+   * card. None is a message: nobody said it, it is never unread, and the arrows go past it. Give the same list until one changes.
+   */
+  own?: readonly OwnLine[];
+  ownLine?: (id: string) => ComponentChildren;
+  /** The message a link or a search asked for, marked until another is (decision 0232). */
+  marked?: string | null;
   /** The app's own initials for an author, or how it makes them from a name; the kit's `initialsOf` by default. */
   initials?: string | ((name: string) => string);
   /**
@@ -116,7 +124,7 @@ export interface MessageListProps {
 }
 
 /** A line's height before it is measured: a day's line, the new line, a message with or without its name. */
-const GUESS = { day: 34, new: 26, older: 30, headed: 58, carried: 28 };
+const GUESS = { day: 34, own: 34, new: 26, older: 30, headed: 58, carried: 28 };
 /** How near the top the list asks for older messages. */
 const NEAR_TOP = 320;
 
@@ -130,7 +138,7 @@ type Line = Entry | { kind: 'older'; key: string };
  *   feed, who said what and when, unread count, next unread message
  */
 export function MessageList(props: MessageListProps) {
-  const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, over, initials, reveal, time = messageTime, look } = props;
+  const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, over, own, ownLine, marked, initials, reveal, time = messageTime, look } = props;
   const actionsOf = (message: Message) => (typeof actions === 'function' ? actions(message) : actions);
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const messages = source.messages();
@@ -153,7 +161,7 @@ export function MessageList(props: MessageListProps) {
   }
   const firstNew = track ? opening.current?.id ?? null : unread[0] ?? null;
   const words = opening.current?.count ? props.newSaid?.(opening.current.count, opening.current.more) : undefined;
-  const entries = useMemo(() => entriesOf(messages, { now, firstNew, today }), [messages, now, firstNew, today]);
+  const entries = useMemo(() => entriesOf(messages, { now, firstNew, today, own }), [messages, now, firstNew, today, own]);
   const [positioned, setPositioned] = useState(false);
   const centring = useRef<string | null>(null);
   const [announcement, announce] = useState('');
@@ -161,7 +169,7 @@ export function MessageList(props: MessageListProps) {
   const lines: Line[] = fetching ? [{ kind: 'older', key: 'older' }, ...entries] : entries;
   const keys = lines.map((one) => one.key);
   // What stays put is a message, so a line above it changing height or going moves nothing read.
-  const isMessage = (at: number) => lines[at]?.kind === 'message';
+  const isMessage = (at: number) => lines[at]?.kind === 'message' || lines[at]?.kind === 'own';
 
   // Each line's height as it measured; a guess until it has.
   const heights = useRef(new Map<string, number>());
@@ -180,7 +188,7 @@ export function MessageList(props: MessageListProps) {
   shown.current = { keys, laid, isMessage };
 
   const [chosen, setChosen] = useState<string | null>(null);
-  const moving = useRef(false);
+  const moving = useRef<string | null>(null);
   const [refused, setRefused] = useState<ReadonlyMap<string, string>>(() => new Map());
   const placed = messages.map((one) => one.id);
   // A message asked to be revealed, until it is (or cannot be): taken up as `reveal` changes, never again for the same.
@@ -371,10 +379,11 @@ export function MessageList(props: MessageListProps) {
   });
   // The message the keyboard went to, given it once it is drawn.
   useLayoutEffect(() => {
-    if (!chosen || !(moving.current || owed.current)) return;
+    // One gone to is chosen in the next drawing: until then the one before is not given the keyboard in its place.
+    if (!chosen || (moving.current === null ? !owed.current : moving.current !== chosen)) return;
     const line = box.current?.querySelector<HTMLElement>(`.mg-message[data-key="${CSS.escape(chosen)}"]`);
     if (!line) return;
-    moving.current = false;
+    moving.current = null;
     owed.current = false;
     line.focus({ preventScroll: true });
   });
@@ -394,7 +403,7 @@ export function MessageList(props: MessageListProps) {
     anchor.current = { key: keys[now]!, offset: el.scrollTop - laid.tops[now]! };
     if (el.scrollTop + roomHeight(el) >= laid.height - 1) following.current = true;
     centring.current = centre ? id : null;
-    moving.current = true;
+    moving.current = id;
     setChosen(id);
     setView({ top: el.scrollTop, height: roomHeight(el) });
   };
@@ -457,7 +466,7 @@ export function MessageList(props: MessageListProps) {
   const stop = chosen && placed.includes(chosen) ? chosen : (placed.at(-1) ?? null);
   const sight = messagesInSight(laid, view.top, view.height);
   const drawn = lines.slice(sight.first, sight.last);
-  const shows = listShows(messages.length, source.stands?.());
+  const shows = listShows(messages.length + (own?.length ?? 0), source.stands?.());
 
   const seen = useRef(new Set<string>());
   const since = useRef(new Map<string, number>());
@@ -525,6 +534,13 @@ export function MessageList(props: MessageListProps) {
         </div>
       );
     }
+    if (one.kind === 'own') {
+      return (
+        <div key={one.key} class="mg-messages-line mg-messages-own" data-key={one.key} style={style} role="listitem">
+          {ownLine?.(one.id)}
+        </div>
+      );
+    }
     if (one.kind === 'new') {
       return (
         <div key={one.key} class={`mg-messages-line mg-messages-new${words ? ' counted' : ''}`} data-key={one.key} style={style} role="separator" aria-label={words || 'New since you last read'}>
@@ -534,14 +550,14 @@ export function MessageList(props: MessageListProps) {
     }
     const { message, carried } = one;
     const why = refused.get(message.id) ?? message.refused;
-    const own = message.sending ? [] : actionsOf(message);
+    const acts = message.sending ? [] : actionsOf(message);
     // Reply comes first, and only while there are no replies: their count opens them.
     const asks = !message.sending && onThread && !message.replies ? onThread : null;
     const isOpen = opened?.message === message.id;
-    const tools = (own.length > 0 || asks) && (
+    const tools = (acts.length > 0 || asks) && (
       <span class="mg-message-actions" data-open={isOpen || undefined}>
         {asks && <IconButton label="Reply in a thread" icon="thread" onPress={() => asks(message)} />}
-        {own.map((action) => {
+        {acts.map((action) => {
           const here = isOpen && opened.action === action.id;
           return (
             <IconButton
@@ -561,7 +577,7 @@ export function MessageList(props: MessageListProps) {
     return (
       <div
         key={one.key}
-        class={`mg-messages-line mg-message${carried ? ' is-carried' : ''}${message.sending ? ' is-sending' : ''}${threadOf === message.id ? ' is-threaded' : ''}${isOpen ? ' is-open' : ''}`}
+        class={`mg-messages-line mg-message${carried ? ' is-carried' : ''}${message.sending ? ' is-sending' : ''}${threadOf === message.id ? ' is-threaded' : ''}${isOpen ? ' is-open' : ''}${marked === message.id ? ' is-marked' : ''}`}
         data-key={one.key}
         style={style}
         role="listitem"
@@ -590,6 +606,11 @@ export function MessageList(props: MessageListProps) {
           {why && (
             <p class="mg-message-refused" role="alert">
               {why}
+            </p>
+          )}
+          {message.unsure && !why && (
+            <p class="mg-message-unsure" role="status">
+              {message.unsure}
             </p>
           )}
           {onThread && (message.replies ?? 0) > 0 && (

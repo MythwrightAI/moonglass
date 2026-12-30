@@ -466,6 +466,19 @@ export class Places {
     this.goHere(tab, address, false);
   }
 
+  /**
+   * Shows `address` in a tab as if it had just been opened (decision 0232: nobody is signed in any more): no step stands
+   * before it, and what each place walked kept is let go of. The browser's own steps stay the browser's.
+   */
+  restart(tab: string, address: string): void {
+    for (const step of this.walkOf(tab).steps) this.forget(step);
+    this.walks.set(tab, walkOf(address));
+    this.top = this.depth;
+    this.door?.replace(address, this.depth);
+    this.tidy();
+    this.tell();
+  }
+
   /** Goes up the breadcrumb, in the same tab; whether there was a place above. */
   up(within?: string): boolean {
     const tab = this.open(within) ?? this.showing();

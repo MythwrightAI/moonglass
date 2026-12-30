@@ -66,6 +66,12 @@ cp "$here/examples/simulation/index.html" "$here/dist/examples/simulation/index.
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --splitting --chunk-names='chunks/[name]-[hash]' \
   --outdir="$here/dist/examples/simulation" --entry-names='[name]' --log-level=warning --minify
+# An app handing the messaging template its own source (examples/messaging/), into dist/examples/messaging/.
+mkdir -p "$here/dist/examples/messaging"
+cp "$here/examples/messaging/index.html" "$here/dist/examples/messaging/index.html"
+[ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/examples/messaging/main.tsx" "$here/examples/messaging/main.css" \
+  --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
+  --outdir="$here/dist/examples/messaging" --entry-names='[name]' --log-level=warning --minify
 mkdir -p "$here/dist/examples/stays"
 cp "$here/examples/stays/index.html" "$here/dist/examples/stays/index.html"
 [ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/examples/stays/main.tsx" "$here/examples/stays/main.css" \
