@@ -33,7 +33,7 @@ This adds to [0165](0165-a-guided-tour-played-inside-its-frame.md) and [0178](01
   what is there is used; with none, the page opens no panel.
 - **`withTourScript` writes the side ahead of the page's own scripts.** The side also hears in the capture phase and stops
   the event for others, but at `window` the sides are called in the order they were wired, so only being first wins over
-  an older side in the same word.
+  an older side in the same word. There before the page is, it says it is ready only once the page has been read.
 - **Nothing is folded back**, at the next step or at the end.
 - **A view that is not open is never opened where places are shown one at a time**, and no view whose id begins with `/`
   is tried: opening those would go to another page.

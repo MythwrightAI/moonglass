@@ -112,6 +112,24 @@ export async function panelCases({ browser, said }) {
   // The twelfth row lies inside the window and outside its list: seen by nobody, though nothing says it is off the page.
   await one('far down a list', () => shows('a target far down in a list', '#item-12', {}));
 
+  // A stage drawn at twice its size: its boxes stand so on the screen, their own sizes are not those.
+  await one('a page drawn larger', async () => {
+    const tour = await play([{ title: 'One' }, { title: 'Two', target: '#scaled' }, { title: 'Three', target: '#row-20' }]);
+    await tour.settledAt(0);
+    await tour.frame.evaluate(() => {
+      const rows = Array.from({ length: 40 }, (_, at) => `<div id="row-${at}" style="height:12px;font-size:10px">${at}</div>`).join('');
+      document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;left:300px;top:240px;width:120px;height:90px;overflow:hidden;transform:scale(2);transform-origin:0 0;z-index:9;background:#222"><div id="rows" style="height:48px;overflow:auto">${rows}</div><p id="scaled" style="position:absolute;left:80px;top:60px;margin:0">in</p></div>`);
+    });
+    await tour.page.keyboard.press('Enter');
+    await tour.settledAt(1);
+    const [seen, still] = [await tour.wrong('#scaled'), await tour.frame.evaluate(() => document.querySelector('#rows').scrollTop)];
+    await tour.page.keyboard.press('Enter');
+    await tour.settledAt(2);
+    const [row, scrolled] = [await tour.wrong('#row-20'), await tour.frame.evaluate(() => document.querySelector('#rows').scrollTop)];
+    said(!seen && still === 0 && !row && Math.abs(scrolled - (21 * 12 - 48)) <= 1, `in a stage drawn at twice its size what can be seen is lit and moves nothing, and a list is scrolled as far as it needs${seen || row ? `: ${seen ?? row}` : ''} (${still}, ${scrolled})`);
+    await tour.page.close();
+  });
+
   // A film of a step that opens a folded panel and lights what is in it, in test/out/tour-folded.png.
   await one('a film', async () => {
     const tour = await play([{ title: 'Before', says: 'The panel at the foot is folded away.' }, { title: 'In the folded panel', says: 'It opens, and what the words speak of is lit.', target: '#in-c' }], { width: 900 });

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cardBeside, goesOn, headingOf, onHost, readTour, sameBoxes, tourAct, tourAuto, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourLights, tourNext, tourShows } from '../src/core/tour.ts';
-import { tourScript, withTourScript } from '../src/core/tourbridge.ts';
+import { bridgeTour, tourScript, withTourScript } from '../src/core/tourbridge.ts';
 import { IMAGE_TOUR, LIGHTS_TOUR } from '../demo/tourdata.ts';
 
 const three = readTour({ steps: [{ title: 'One' }, { target: '#a', do: 'press', title: 'Two', hold: true }, { target: { x: 1, y: 2, width: 3, height: 4 }, title: 'Three' }] });
@@ -138,6 +138,44 @@ test("the page's side as a script names nothing outside itself, and is written i
   assert.equal(written('<!DOCTYPE html>\n<html lang="en"><head>\n<meta charset="utf-8">\n<meta content="a > b"><script>mine()</script></head></html>'), '<!DOCTYPE html>\n<html lang="en"><head>\n<meta charset="utf-8">\n<meta content="a > b">|<script>mine()</script></head></html>');
   assert.equal(written('<!-- <head> --><!doctype html><body><p>x</p></body>'), '<!-- <head> --><!doctype html>|<body><p>x</p></body>');
   assert.equal(written('<header><script>"<head>"</script></header>'), '|<header><script>"<head>"</script></header>');
+  assert.equal(written('<head><title>A page</title><meta charset="utf-8"><style></style>'), '<head><title>A page</title><meta charset="utf-8">|<style></style>', 'a character set after the title stays near the start');
+});
+
+test('a page with very many comments at its start has the script written in at once', () => {
+  const comments = '<!-- one -->\n'.repeat(5000);
+  const began = performance.now();
+  assert.equal(withTourScript(`<head>${comments}<style></style>`, 'w'), `<head>${tourScript('w')}${comments}<style></style>`);
+  assert.equal(withTourScript(`<head>${comments}<meta charset="utf-8"><style></style>`, 'w'), `<head>${comments}<meta charset="utf-8">${tourScript('w')}<style></style>`);
+  assert.ok(performance.now() - began < 1000);
+});
+
+test("the page's side, there before the page is, says it is ready only once the page has been read", () => {
+  const said: unknown[] = [];
+  const parent = { postMessage: (message: unknown) => said.push(message) };
+  let hear = (_: unknown) => {};
+  let read = () => {};
+  const page = { readyState: 'loading', addEventListener: (name: string, then: () => void) => name === 'DOMContentLoaded' && (read = then) };
+  const before = Object.getOwnPropertyDescriptors(globalThis) as Record<string, PropertyDescriptor | undefined>;
+  const put = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  try {
+    put('document', page);
+    put('window', { parent, addEventListener: (_: string, heard: (event: unknown) => void) => (hear = heard), removeEventListener: () => {} });
+    bridgeTour('w');
+    const hello = { data: tourHello('w'), source: parent, stopImmediatePropagation: () => {} };
+    hear(hello);
+    assert.deepEqual(said, [], 'nothing while the page is being read');
+    read();
+    assert.deepEqual(said, [{ w: 'tour', ready: true }]);
+    page.readyState = 'interactive';
+    hear(hello);
+    assert.equal(said.length, 2);
+  } finally {
+    for (const name of ['document', 'window']) {
+      const was = before[name];
+      if (was) Object.defineProperty(globalThis, name, was);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  }
 });
 
 test('a step may name the panel that holds what it points at, lights, drags to or waits for', () => {

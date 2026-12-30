@@ -53,7 +53,7 @@ export function bridgeTour(word: string, app?: MoonGlass): () => void {
 
   // The boxes round an element that cut what goes past them, the inner first, as its position has it.
   const holders = (element: Element) => {
-    const out: { box: Element; scrolls: { x: boolean; y: boolean }; inner: Sides }[] = [];
+    const out: { box: Element; scrolls: { x: boolean; y: boolean }; scale: { x: number; y: number }; inner: Sides }[] = [];
     let position = view.getComputedStyle(element).position;
     for (let at = element.parentElement; at && at !== doc.body && at !== doc.documentElement; at = at.parentElement) {
       const style = view.getComputedStyle(at);
@@ -63,8 +63,11 @@ export function bridgeTour(word: string, app?: MoonGlass): () => void {
       position = style.position;
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
       const r = at.getBoundingClientRect();
-      const [left, top] = [r.left + at.clientLeft, r.top + at.clientTop];
-      out.push({ box: at, scrolls: { x: /auto|scroll/.test(style.overflowX), y: /auto|scroll/.test(style.overflowY) }, inner: { left, top, right: left + at.clientWidth, bottom: top + at.clientHeight } });
+      // A page drawn larger or smaller (a stage fitted to its window) has its boxes so on the screen, their own sizes not.
+      const sized = at instanceof HTMLElement && at.offsetWidth > 0 && at.offsetHeight > 0;
+      const scale = sized ? { x: r.width / at.offsetWidth, y: r.height / at.offsetHeight } : { x: 1, y: 1 };
+      const [left, top] = [r.left + at.clientLeft * scale.x, r.top + at.clientTop * scale.y];
+      out.push({ box: at, scrolls: { x: /auto|scroll/.test(style.overflowX), y: /auto|scroll/.test(style.overflowY) }, scale, inner: { left, top, right: left + at.clientWidth * scale.x, bottom: top + at.clientHeight * scale.y } });
     }
     return out;
   };
@@ -90,7 +93,7 @@ export function bridgeTour(word: string, app?: MoonGlass): () => void {
       const top = one.scrolls.y ? along(r.top, r.bottom, one.inner.top, one.inner.bottom) : 0;
       if (!left && !top) continue;
       const [x, y] = [one.box.scrollLeft, one.box.scrollTop];
-      one.box.scrollBy({ left, top, behavior: 'instant' });
+      one.box.scrollBy({ left: left / one.scale.x, top: top / one.scale.y, behavior: 'instant' });
       moved ||= one.box.scrollLeft !== x || one.box.scrollTop !== y;
     }
     const r = element.getBoundingClientRect();
@@ -204,6 +207,7 @@ export function bridgeTour(word: string, app?: MoonGlass): () => void {
         held.set(selector, id);
         return true;
       }
+      // Written into the copy handed over, whose mark says this is a change of the dock and not another layout.
       now.setDock((was) => {
         const back = { ...was } as unknown as Record<string, unknown>;
         for (const key of Object.keys(back)) delete back[key];
@@ -345,7 +349,13 @@ export function bridgeTour(word: string, app?: MoonGlass): () => void {
     // sides wired after this one, which is why `withTourScript` writes it ahead of the page's own scripts.
     event.stopImmediatePropagation();
     const answer = (said: Record<string, unknown>) => parent.postMessage({ [word]: 'tour', ...said }, '*');
-    if (typeof asked.ask !== 'number') return answer({ ready: true });
+    if (typeof asked.ask !== 'number') {
+      // Written at the page's start, this side is there before the page is: it is ready once the page has been read.
+      const ready = () => answer({ ready: true });
+      if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', ready, { once: true });
+      else ready();
+      return;
+    }
     if ('find' in asked) {
       if (!plain(asked.open)) return answer({ ask: asked.ask, box: boxOf(asked.find) });
       const named = typeof asked.open.within === 'string' ? asked.open.within : undefined;

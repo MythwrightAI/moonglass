@@ -50,15 +50,40 @@ export function atBodyEnd(html: string, script: string): string {
 }
 
 /**
- * A page with a script written ahead of all of its own: after its doctype, `<html>`, `<head>` and the `<meta>`s that
- * open it (its character set and any policy stay first), whichever of them it has; at its very start where it has none.
+ * A page with a script written ahead of all of its own: after its doctype, `<html>`, `<head>` and the `<meta>`s and
+ * title that open it (its character set and any policy stay first), whichever of them it has; at its very start where it
+ * has none.
  * Only what opens the page is looked at, so words in it that look like a tag are never taken for one.
  */
 export function atPageStart(html: string, script: string): string {
-  const skipped = '(?:\\s|<!--[\\s\\S]*?-->)*';
-  const opening = new RegExp(`^\\uFEFF?${skipped}(?:<!doctype[^>]*>)?${skipped}(?:<html(?:\\s[^>]*)?>)?${skipped}(?:<head(?:\\s[^>]*)?>)?(?:${skipped}<meta\\s(?:"[^"]*"|'[^']*'|[^'">])*>)*`, 'i');
-  const at = opening.exec(html)![0].length;
-  return html.slice(0, at) + script + html.slice(at);
+  let at = 0;
+  const take = (one: RegExp): boolean => {
+    one.lastIndex = at;
+    const found = one.exec(html);
+    if (found) at += found[0].length;
+    return found !== null;
+  };
+  // Space and comments, each comment read in one way only: many in a row would else be tried in every grouping.
+  const skip = () => {
+    for (;;) {
+      take(/\s*/y);
+      const end = html.startsWith('<!--', at) ? html.indexOf('-->', at + 2) : -1;
+      if (end < 0) return;
+      at = end + 3;
+    }
+  };
+  skip();
+  take(/<!doctype[^>]*>/iy);
+  skip();
+  take(/<html(?:\s[^>]*)?>/iy);
+  skip();
+  take(/<head(?:\s[^>]*)?>/iy);
+  for (;;) {
+    const from = at;
+    skip();
+    if (take(/<meta\s(?:"[^"]*"|'[^']*'|[^'">])*>/iy) || take(/<title(?:\s[^>]*)?>[^<]*<\/title\s*>/iy)) continue;
+    return html.slice(0, from) + script + html.slice(from);
+  }
 }
 
 /** What a framed page said, where it is one of the two things it may say, as this page `id`: ready, or its height. */
