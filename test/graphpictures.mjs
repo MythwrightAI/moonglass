@@ -184,6 +184,44 @@ async function rest({ opening, said, rested }) {
     }
   }
 
+  // Changed while it stands and one is chosen: seen at the next frame, with nothing chosen anew and no picture played again.
+  const moves = (key) => {
+    const { label, steps: [last] } = field(key);
+    return { label, steps: [{ marks: [{ ...last.marks[0], x: 460 }], rest: 100 }, { ...last, ms: 300 }] };
+  };
+  const live = await opening({ things: [things.map((one) => ({ ...one, picture: moves(one.id) })), links], initial: { tools: false, chosen: null, limits: { min: 1, max: 1 } } });
+  await rested(live);
+  await live.page.evaluate(() => {
+    const real = CanvasRenderingContext2D.prototype.fillRect;
+    window.painted = 0;
+    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+      if (!this.canvas.isConnected) window.painted += 1;
+      return real.apply(this, args);
+    };
+    window.motion('on');
+    window.draw({ chosen: 'a' });
+  });
+  await rested(live, 2000);
+  const counts = () => live.page.evaluate(() => ({ painted: window.painted, choices: window.choices.length }));
+  const unlinked = async () => {
+    const [at, stage] = [await live.at('c'), await live.surface.boundingBox()];
+    return live.page.evaluate(([x, y]) => document.querySelector('.mg-graph-canvas').getContext('2d').getImageData(Math.round(x) - 50, Math.round(y) - 20, 100, 40).data.join(), [at.x - stage.x, at.y - stage.y]);
+  };
+  const [played, faint, stood] = [await counts(), await unlinked(), await live.raw()];
+  const seen = [];
+  for (const rest of ['lit', 'quiet']) {
+    await live.page.evaluate((rest) => window.draw({ rest }), rest);
+    await live.frames();
+    seen.push(await unlinked());
+  }
+  await rested(live, 1000);
+  const after = await counts();
+  said(
+    played.painted > 3 && seen[0] !== faint && seen[1] === faint && after.painted === played.painted && after.choices === played.choices && (await live.raw()) === stood,
+    `the rest lit and quiet again while one is chosen: seen at once, nothing chosen anew, the view where it was and no picture played again (${played.painted} painted before, ${after.painted - played.painted} after)`,
+  );
+  await live.page.close();
+
   const own = await opening({});
   const paint = (rest, chosen) => own.page.evaluate((one) => window.paintedRest(one), { rest, chosen });
   const [none, lit, quiet] = [await paint('lit', null), await paint('lit', 'p90'), await paint('quiet', 'p90')];

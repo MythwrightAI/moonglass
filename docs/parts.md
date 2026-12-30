@@ -323,7 +323,7 @@ const source: GraphSource = {
 - `onPressLink`: a press on a line, or Shift and an arrow toward the thing at its other end from the chosen one.
 - `rest="lit"` (decision 0227; `"quiet"` where not given), with every mark and in three dimensions: while one thing is
   chosen or pointed at, nothing else goes faint. The chosen thing keeps its edge or ring and its lines their stronger
-  ink.
+  ink. It may be changed at any time, also while a thing is chosen.
 - `zoom="across"` stretches the places sideways only. `limits={{ min, max }}` bounds the zoom and the fit; with given
   places and none said, both go out as far as the graph needs.
 - With `dims={3}` a given place's `z` is taken (else 0); boxes, dashes and arrowheads are the flat stage's alone.
@@ -346,7 +346,8 @@ const stones = { id: 'stones', label: 'Stone pair', picture: { label: 'Grain goe
   down to 40 by 24. The boxes, which things have room to be one and the fit go by it, and the words of a picture wider
   than 200 use its width. The field is fitted in whole, in the middle: in another proportion than 5 to 3 the box's
   ground shows at two sides, and nothing is stretched or cut. It may be changed while the graph is shown; the view
-  stays where it is.
+  stays where it is. Change it in steps, as one size from far and one from near, and not at every frame of a zoom: each
+  new size paints the pictures in sight anew, six a frame, and a box waits for its own.
 - The **last** step stands still in every box. The chosen thing plays its steps once: the first stands for its `rest`,
   then each glides in over its `ms` by its `ease` and stands for its `rest` (600 ms, `in-out` and 250 ms where not
   said; `ms: 0` is there at once). One step alone never plays.
