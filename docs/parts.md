@@ -3266,9 +3266,11 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
 <AmountBar label="Memory" total={32e9} parts={[{ id: 'agents', name: 'Agents', amount: 6.2e9 }]} />   // the bar alone
 ```
 
-- moonglass-138. A part is `{ id, name, amount }`. The largest is the first, in the bar, the colours and the key alike. One
-  that is nothing of the app's and nothing it can free (`others`) stands after them in a quiet grey. `total` null
-  is no limit: the parts fill the bar. `warnAt` (0.9) is from where it is nearly full; `nearSaid` and `fullSaid` word it.
+- moonglass-138. A part is `{ id, name, amount }`. The largest is the first, in the bar and the key alike. Its colour is its
+  place in your list (moonglass-431): keep the list in one order, and leave an empty part in it, with `amount` 0. It is not
+  shown, and the others keep their colours. A part that is nothing of the app's and nothing it can free (`others`) stands
+  after them in a quiet grey and takes no colour. `total` null is no limit: the parts fill the bar.
+  `warnAt` (0.9) is from where it is nearly full; `nearSaid` and `fullSaid` word it.
 - `kept` is `{ id, name, amount, sort, said, parts }`, as deep as the app has it; an amount left out is its parts' sum.
   `sort` is `yours`, `again` or `while`, and `sorts` words their headings; with none said there are no headings.
 - `counted` is `never`, `counting`, `counted` with `at`, or `failed` with `why` (a sentence).

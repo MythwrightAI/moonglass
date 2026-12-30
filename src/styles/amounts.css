@@ -1,7 +1,7 @@
 /*
  * What is used of a whole (moonglass-138): a bar in parts, its key, a breakdown and freeing. The parts' hues are the
- * look's eight in order, and the key stands in the same order with each part's name and figure. Figures line up at the
- * right. Square corners, as the kit's.
+ * look's eight in the order of the app's list. The bar and the key both go from the largest to the smallest, the key with
+ * each part's name and figure. Figures line up at the right. Square corners, as the kit's.
  */
 .mg-amount,
 .mg-storage,

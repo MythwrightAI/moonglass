@@ -19,12 +19,13 @@ export function bytesSaid(bytes: number): string {
   return `${Number(shown.toFixed(value >= 9.95 ? 1 : 1))} ${units[unit]}`;
 }
 
-/** A part of what is used. */
+/** A part of what is used. Its colour is its place in the app's list: give the list in one order, an empty part left in it. */
 export interface AmountPart {
   id: string;
   name: string;
+  /** With 0 it is not drawn, and keeps its place, so that the others keep their colours. */
   amount: number;
-  /** Nothing of the app's, and nothing it can free (everything else on a disk): drawn quietly, after the app's own. */
+  /** Nothing of the app's, and nothing it can free (everything else on a disk): drawn quietly, after the app's own, and in no place among them. */
   others?: boolean;
 }
 
@@ -32,7 +33,7 @@ export interface AmountPart {
 export interface AmountShare extends AmountPart {
   from: number;
   share: number;
-  /** Which of the look's eight colours it has, the app's largest the first; none for what is not the app's. */
+  /** Which of the look's eight colours it has, by its place among the app's own parts as given, whatever its size; none for what is not the app's. */
   hue: number | null;
 }
 
@@ -41,7 +42,10 @@ export interface AmountShare extends AmountPart {
  * (the others give it up in their shares); and what is left of the whole. With no whole (nothing limits it) the parts fill it.
  */
 export function sharesOf(parts: readonly AmountPart[], total: number | null, least = 0.006): { shares: AmountShare[]; used: number; left: number | null } {
-  const shown = parts.filter((one) => one.amount > 0).sort((a, b) => Number(a.others ?? false) - Number(b.others ?? false) || b.amount - a.amount);
+  // The colours before anything is left out or sorted, so that a part keeps its own as sizes change (moonglass-431).
+  let place = 0;
+  const coloured = parts.map((one) => ({ ...one, hue: one.others ? null : (place++ % 8) + 1 }));
+  const shown = coloured.filter((one) => one.amount > 0).sort((a, b) => Number(a.others ?? false) - Number(b.others ?? false) || b.amount - a.amount);
   const used = shown.reduce((sum, one) => sum + one.amount, 0);
   const whole = Math.max(total ?? used, used) || 1;
   const wide = shown.map((one) => Math.max(least, one.amount / whole));
@@ -50,7 +54,7 @@ export function sharesOf(parts: readonly AmountPart[], total: number | null, lea
   let from = 0;
   const shares = shown.map((one, i) => {
     const share = wide[i]! > least && giving > 0 ? wide[i]! - (over * wide[i]!) / giving : wide[i]!;
-    const at = { ...one, from, share, hue: one.others ? null : (i % 8) + 1 };
+    const at = { ...one, from, share };
     from += share;
     return at;
   });

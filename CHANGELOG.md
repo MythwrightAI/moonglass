@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.450.0 (2026-12-30)
+
+- In a `StorageSection` or an `AmountBar`, a part keeps its colour when the sizes change: the colour goes by its place in the
+  app's list, no longer by its size. The bar and the names under it still go from the largest to the smallest.
+- A part whose amount is 0 keeps its place in the list, so the others keep their colours. As before, it shows neither in the
+  bar nor among the names. Keep the list in one order and leave empty parts in it.
+- Where an app does not give its parts from the largest down, their colours change once with this version. Apps have nothing
+  to do.
+
 ## 0.448.0 (2026-12-30)
 
 - A new template, `messaging`: one box in the middle of an empty page, and from the first words on a messaging app. The

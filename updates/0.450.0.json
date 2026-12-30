@@ -1,0 +1,26 @@
+{
+  "version": "0.450.0",
+  "changes": [
+    {
+      "id": "amount-colours-by-place",
+      "kind": "looks",
+      "says": "In a StorageSection or an AmountBar, a part has its colour by its place in the app's list and keeps it as sizes change, where the largest had the first colour. Colours change once where the list is not given from the largest down. An app has nothing to do; one that leaves empty parts out of its list may leave them in, with an amount of 0, so that the others keep their colours.",
+      "kept": [
+        "kept/uses-amount-bar.tsx",
+        "kept/uses-storage-section.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<StorageSection",
+            "<AmountBar"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

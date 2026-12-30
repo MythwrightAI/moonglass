@@ -56,7 +56,28 @@ test('what is ticked to be freed is summed, and when it was counted is said plai
   assert.deepEqual([0, 5, 60 * 3, 60 * 30, 60 * 72].map((minutes) => agoSaid(now - minutes * 60_000, now)), ['just now', '5 min ago', '3 h ago', 'yesterday', '3 days ago']);
 });
 
-test('what is not the app’s stands after its own in no colour, and its own have the colours, the largest the first', () => {
-  const { shares } = sharesOf([{ id: 'rest', name: 'Everything else', amount: 200, others: true }, { id: 'logs', name: 'Logs', amount: 1 }, { id: 'builds', name: 'Builds', amount: 40 }], 500);
-  assert.deepEqual(shares.map((one) => [one.id, one.hue]), [['builds', 1], ['logs', 2], ['rest', null]]);
+/** The parts as drawn, each with its colour, of `[id, amount]` in the app's order; `rest` is what is not the app's. */
+const hues = (...parts: [string, number][]) => sharesOf(parts.map(([id, amount]) => ({ id, name: id, amount, ...(id === 'rest' ? { others: true } : {}) })), 500).shares.map((one) => [one.id, one.hue]);
+
+test('what is not the app’s stands after its own in no colour, and its own have the colours in the order the app gives them', () => {
+  assert.deepEqual(hues(['logs', 1], ['builds', 40], ['rest', 200]), [['builds', 2], ['logs', 1], ['rest', null]]);
+});
+
+test('a part keeps its colour when a new count changes the order they are drawn in', () => {
+  assert.deepEqual(hues(['files', 10], ['builds', 40], ['logs', 1]), [['builds', 2], ['files', 1], ['logs', 3]]);
+  assert.deepEqual(hues(['files', 60], ['builds', 4], ['logs', 9]), [['files', 1], ['logs', 3], ['builds', 2]]);
+});
+
+test('an empty part is not drawn and keeps its place, so the others keep their colours and it comes back in its own', () => {
+  assert.deepEqual(hues(['files', 10], ['builds', 0], ['logs', 1]), [['files', 1], ['logs', 3]]);
+  assert.deepEqual(hues(['files', 10], ['builds', 40], ['logs', 1]), [['builds', 2], ['files', 1], ['logs', 3]]);
+});
+
+test('what is not the app’s takes no place among the colours, wherever it stands in the list', () => {
+  assert.deepEqual(hues(['files', 10], ['rest', 200], ['logs', 1]), [['files', 1], ['logs', 2], ['rest', null]]);
+});
+
+test('after eight parts the colours begin again', () => {
+  const nine = Array.from({ length: 9 }, (_, i): [string, number] => [`p${i + 1}`, i + 1]);
+  assert.deepEqual(hues(...nine), [['p9', 1], ...nine.slice(0, 8).reverse()]);
 });
