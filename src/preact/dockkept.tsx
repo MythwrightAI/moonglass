@@ -58,8 +58,14 @@ export function keptGroup(kept: Kept, { key, group }: Drawn): KeptGroup {
 /** Whether a group's element stands in the dock's place of rest. */
 const atRest = (element: Element) => element.parentElement?.classList.contains('mg-resting') === true;
 
-/** The drawer a group put away stands in, if it stands in one. */
-const drawerOf = (element: Element) => element.closest<HTMLElement>('.mg-viewdrawer');
+/**
+ * The drawer of its own dock a group put away stands in, if it stands in one. A dock drawn inside a panel of another is
+ * hidden with that panel and told nothing: drawn while the outer drawer is shut, it would stay empty as that opens again.
+ */
+const drawerOf = (element: Element) => {
+  const drawer = element.closest<HTMLElement>('.mg-viewdrawer');
+  return drawer?.closest('.mg-workbench') === element.closest('.mg-workbench') ? drawer : null;
+};
 
 /** Whether a group put away is out of sight: at rest, or in a drawer that is shut (decision 0221). */
 export const rests = (element: Element) => atRest(element) || drawerOf(element)?.hidden === true;

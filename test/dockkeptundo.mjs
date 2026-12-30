@@ -184,6 +184,22 @@ export function undoCases({ said, open, still, app, call, mark, AWAY, NARROW, WI
     await show();
     said(opened && closed && (await same()), `a view opened in it while shut is seen, and one closed is taken down, the box's panel the same (${opened}, ${closed})`);
 
+    // A dock drawn by itself inside the panel hears of its own app only, and has to be whole as the panel is shown again.
+    await call(page, 'tab', 'within');
+    await app(page, 'openView', 'within');
+    await still(page);
+    const inner = () => page.evaluate(() => ['in-a', 'in-b'].map((id) => (document.querySelector(`.case [data-view="${id}"] input`)?.getClientRects().length ? 'seen' : 'hidden')).join(' '));
+    const before = await inner();
+    await shut();
+    await page.evaluate(() => window.within.app.openView('in-b'));
+    await still(page);
+    await app(page, 'openView', 'within');
+    await still(page);
+    const after = await inner();
+    said(before === 'seen hidden' && after === 'hidden seen', `a dock inside the panel, changed while the drawer is shut, shows its view as it opens again (${before}; ${after})`);
+    await call(page, 'shut', 'within');
+    await show();
+
     for (const when of ['open', 'shut']) {
       if (when === 'shut') await shut();
       await page.setViewportSize(WIDE_PAGE);

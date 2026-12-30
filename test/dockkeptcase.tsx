@@ -91,6 +91,16 @@ const table: TableSource = {
   stands: () => 'here',
 };
 
+// A dock of its own inside a panel, put on the page by itself as an embedded editor is.
+const within: { app?: MoonGlass } = {};
+const inside = (into: HTMLElement) => {
+  const app = new MoonGlass(dock(group('in', ['in-a', 'in-b'])));
+  for (const id of ['in-a', 'in-b']) app.views.add({ id, title: id, body: { kind: 'custom', component: plain(id) } });
+  render(<Workbench app={app} />, into);
+  within.app = app;
+  return { resize: () => {}, shown: () => {}, dispose: () => render(null, into) };
+};
+
 const layout = (third = 'other', first = 'box', folded = false): Dock => {
   const made = dock(split('s-a', 'row', { secondPx: 300 }, split('s-b', 'row', { firstPx: 320 }, group('one', [first]), group('two', ['mid'])), group('three', [third])));
   return folded ? fold(made, 'one', true) : made;
@@ -106,6 +116,7 @@ function mount(main?: string, third?: string, first?: string, folded?: boolean) 
   app.views.add({ id: 'deep', title: 'deep', putAway: 'down', body: { kind: 'custom', component: Deep } });
   for (const [id, component] of [['messages', Messages], ['logged', Logged]] as const) app.views.add({ id, title: id, body: { kind: 'custom', component } });
   app.views.add({ id: 'tailed', title: 'tailed', body: { kind: 'table', source: table, follow: true } });
+  app.views.add({ id: 'within', title: 'within', body: { kind: 'surface', mount: inside } });
   app.views.add({
     id: 'surf',
     title: 'surf',
@@ -153,6 +164,7 @@ Object.assign(window, {
   seen,
   read,
   surf,
+  within,
   push: { messages: messages.push, logged: logged.push, tailed: tailed.push },
   off: (one: ReturnType<typeof mount>) => render(null, one.root),
   start: (main?: string, third?: string, first?: string, folded?: boolean) => (made = mount(main, third, first, folded)),
