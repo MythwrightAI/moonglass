@@ -2,6 +2,7 @@
   "since": "8843f56",
   "options": {
     "src/core/app#View.putAway": "panel-hidden-is-kept",
+    "src/preact/viewdrawer#ViewDrawerProps.keptShut": "as before",
     "src/preact/inspector#InspectorProps.thing": "details-say-which-thing",
     "src/preact/curve#CurveEditorProps.onDragging": "as before",
     "src/core/cells#scrollAcross.right": "as before",

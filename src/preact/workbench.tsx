@@ -67,13 +67,14 @@ export function Workbench({ app, icon, density = 'comfortable', main, viewport }
   const kept = useRef(noneKept()).current;
   // A group put away that nobody has been shown yet is not drawn at all.
   const drawn = narrow.width > 0 ? drawnGroups(app.dock.root, narrow.away).filter((one) => one.away === undefined || one.away === app.shownAway || kept.groups.has(one.key)) : [];
-  // A drawer's slot comes and goes in its own time: the groups are placed and drawn again then.
+  // A drawer's slot comes, is shut and goes in its own time: the groups are placed and drawn again then.
   const [, placeAgain] = useReducer((n: number) => n + 1, 0);
   const slots = useRef<Slots>({
     // Drawn again only for a group that found no slot: one placed already would be drawn twice for nothing.
     came: (split) => {
       if ([...kept.groups.values()].some((one) => one.awaits === split)) placeAgain(0);
     },
+    shut: () => placeAgain(0),
     goes: (slot) => {
       // A dock that goes takes its panels with it: its box is let go of before what is under it is taken down.
       if (!box.current) return;
@@ -83,7 +84,7 @@ export function Workbench({ app, icon, density = 'comfortable', main, viewport }
   }).current;
   return (
     <div ref={box} class="mg-workbench" data-dock-width={narrow.width} data-density={density} data-viewport={under ? 'over' : undefined}>
-      <Parking kept={kept} drawn={drawn} box={box}>
+      <Parking kept={kept} drawn={drawn} box={box} shown={app.shownAway}>
         {narrow.width > 0 && <NodeView app={app} node={app.dock.root} icon={icon} under={under} narrow={narrow} slots={slots} />}
       </Parking>
       {/* Where what is put away stands while no drawer shows it. */}
@@ -181,6 +182,8 @@ function Away({ app, split, part, icon }: { app: MoonGlass; split: Split; part: 
 /** What a drawer's slot says as it comes into the page and before it goes. */
 interface Slots {
   came: (split: string) => void;
+  /** Its drawer is shut, and stays. */
+  shut: () => void;
   goes: (slot: HTMLElement) => void;
 }
 
@@ -227,8 +230,11 @@ function NodeView({ app, node, icon, under, narrow, slots }: { app: MoonGlass; n
       </div>
       {away && (
         <ViewDrawer
+          // Another split's panel is another drawer: what one has been is not the other's.
+          key={node.id}
           bare
           sheetBelow={0}
+          keptShut={slots.shut}
           at={app.shownAway === node.id ? node.id : null}
           edge={away === 'first' ? 'left' : 'right'}
           size={'firstPx' in node.sizing ? node.sizing.firstPx : 'secondPx' in node.sizing ? node.sizing.secondPx : undefined}

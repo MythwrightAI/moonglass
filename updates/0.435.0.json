@@ -1,0 +1,28 @@
+{
+  "version": "0.435.0",
+  "changes": [
+    {
+      "id": "shut-drawer-stays",
+      "kind": "means",
+      "says": "In a narrow window a panel that has been shown over the middle stays on the page once it is put away, hidden and inert, so that the browser's undo goes on in it. An element with mg-part-over is no longer a panel that is shown: a browser check that waits for it to leave the page, or code that looks for it, passes over one that is hidden.",
+      "decide": "Where the app, or a check of its own, looks for mg-part-over, ask for one that is not hidden (.mg-part-over:not([hidden])), or wait for it to be hidden rather than detached.",
+      "kept": [
+        "kept/waits-for-a-panel-over.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "mg-part-over"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "css"
+          ]
+        }
+      }
+    }
+  ]
+}

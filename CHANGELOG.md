@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.435.0 (2026-12-29)
+
+- In a narrow window or on a phone, Undo still works in a panel that was put away and shown again: you can take back
+  what you wrote before you went to look something up. It still ends where a panel changes its place, as when the window
+  is made wide. Apps have nothing to do, but a check of their own that waits for that panel to leave the page now waits
+  for it to be hidden.
+
 ## 0.434.0 (2026-12-29)
 
 - What you wrote in a panel is still there after it was folded or put away, also in a narrow window or on a phone: the

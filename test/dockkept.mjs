@@ -15,6 +15,7 @@
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { framesAsked, launch, reporter, viewOpened } from '../src/check/browser.mjs';
+import { undoCases } from './dockkeptundo.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -146,15 +147,21 @@ const still = async (page) => {
 };
 const present = (page, selector) => page.evaluate((selector) => Boolean(document.querySelector(selector)), selector);
 const mark = (page) => page.locator('.case [data-away] .mg-fold-tab[aria-label="Box"]').click();
+/** The panel's mark reached by the keyboard and pressed with Enter. */
+const markKey = async (page) => {
+  await page.locator('.case [data-away] .mg-fold-tab[aria-label="Box"]').focus();
+  await page.keyboard.press('Enter');
+};
 const call = (page, act, ...args) => page.evaluate(([act, args]) => window.act[act](...args), [act, args]);
 const app = (page, name, ...args) => page.evaluate(([name, args]) => void window.made().app[name](...args), [name, args]);
 
 // Each way the box's panel goes out of sight, and comes back.
 const AWAY = {
-  'folded and unfolded': { from: 1280, hide: (page) => app(page, 'foldGroup', 'one', true), show: (page) => app(page, 'foldGroup', 'one', false) },
-  'put away by its mark': { from: 390, hide: mark, show: mark },
-  'put away by Esc': { from: 390, hide: (page) => page.keyboard.press('Escape'), show: mark },
-  'put away by opening in the middle': { from: 390, hide: (page) => app(page, 'openView', 'mid'), show: (page) => app(page, 'openView', 'box') },
+  'folded and unfolded': { undo: true, from: 1280, hide: (page) => app(page, 'foldGroup', 'one', true), show: (page) => app(page, 'foldGroup', 'one', false) },
+  'put away by its mark': { undo: true, from: 390, hide: mark, show: mark },
+  'put away by Esc': { undo: true, from: 390, hide: (page) => page.keyboard.press('Escape'), show: mark },
+  'put away by opening in the middle': { undo: true, from: 390, hide: (page) => app(page, 'openView', 'mid'), show: (page) => app(page, 'openView', 'box') },
+  'put away by its mark’s key': { undo: true, from: 390, hide: markKey, show: markKey },
   'the window narrowed and widened': { from: 1280, hide: (page) => page.setViewportSize(NARROW), show: (page) => page.setViewportSize(WIDE_PAGE) },
   'the window narrowed, shown over the middle, widened': { from: 1280, hide: (page) => page.setViewportSize(NARROW), show: (page) => app(page, 'openView', 'box') },
   'folded, then narrowed and widened': {
@@ -249,7 +256,9 @@ async function roundTrip(name, way, { move = true, tier = 'full', motion = 'ease
       said(value === 'half a sentence more', `${name}: it is written on (${JSON.stringify(value)})`);
       for (let n = 0; n < 6; n++) await page.keyboard.press('Control+z');
       const undone = await page.evaluate(() => !window.kept.text.value.includes('half'));
-      console.log(`      undo of what was written before, ${name}: ${undone ? 'goes on' : 'is lost'}`);
+      // Where the panel is not moved, the browser's undo goes on (decision 0221).
+      if (way.undo) said(undone, `${name}: Ctrl+Z takes back what was written before it was hidden`);
+      else console.log(`      undo of what was written before, ${name}: ${undone ? 'goes on' : 'is lost'}`);
     }
   } catch (error) {
     said(false, `${name}: ${error.message.split('\n')[0]}`);
@@ -347,7 +356,7 @@ async function hidden() {
     await still(page);
     await page.evaluate(() => window.other.app.showAway(null));
     await still(page);
-    const found = await page.evaluate(() => [...document.querySelectorAll('.mg-workbench')].map((dock) => [dock.querySelectorAll('[data-view="box"]').length, Boolean(dock.querySelector('.mg-part-over #text'))]));
+    const found = await page.evaluate(() => [...document.querySelectorAll('.mg-workbench')].map((dock) => [dock.querySelectorAll('[data-view="box"]').length, Boolean(dock.querySelector('.mg-part-over:not([hidden]) #text'))]));
     said(JSON.stringify(found) === '[[1,true],[1,false]]', `two docks on a page keep their own panels (${JSON.stringify(found)})`);
     await page.close();
   }
@@ -391,7 +400,7 @@ async function hidden() {
           await page.evaluate(() => document.querySelectorAll('.mg-part-over .mg-view').forEach((one) => (one.dataset.over = '1')));
           const views = await page.evaluate(() => document.querySelectorAll('.mg-part-over .mg-view').length);
           await marks.nth(n).click();
-          await page.waitForSelector('.mg-part-over', { state: 'detached' });
+          await page.waitForSelector('.mg-part-over', { state: 'hidden' });
           const kept = await page.evaluate(() => document.querySelectorAll('.mg-workbench [data-over]').length);
           if (kept < views) lost.push(`a panel put away ${views} → ${kept}`);
           await page.evaluate(() => document.querySelectorAll('[data-over]').forEach((one) => delete one.dataset.over));
@@ -417,13 +426,17 @@ async function showing(view, { width = 1280, motion = 'eased', caught } = {}) {
   return page;
 }
 
-/** A dock taken off the page while a panel is shown over the middle, or on its way out. */
+/** A dock taken off the page while a panel is shown over the middle, on its way out or shut. */
 async function takenOff() {
-  for (const [when, two] of [['open', false], ['on its way out', false], ['open', true], ['on its way out', true]]) {
+  for (const [when, two] of [['open', false], ['on its way out', false], ['shut', false], ['open', true], ['on its way out', true], ['shut', true]]) {
     const thrown = [];
     const page = await showing('surf', { width: 390, caught: thrown });
     if (two) {
       await page.evaluate(() => ((window.other = window.second()), void (window.other.root.style.top = '50%')));
+      await still(page);
+    }
+    if (when === 'shut') {
+      await app(page, 'showAway', null);
       await still(page);
     }
     const failed = await page.evaluate(async (leaving) => {
@@ -438,7 +451,7 @@ async function takenOff() {
       } catch (error) {
         return error.message;
       }
-    }, when !== 'open');
+    }, when === 'on its way out');
     await page.waitForTimeout(700);
     const found = await page.evaluate(() => {
       const root = window.made().root;
@@ -917,6 +930,7 @@ try {
 
   // What is folded or put away is hidden, not taken down (moonglass-414).
   await hidden();
+  await undoCases({ said, open, still, app, call, mark, AWAY, NARROW, WIDE_PAGE })();
   await takenOff();
   await downKeeps();
   await nobodyMoved();

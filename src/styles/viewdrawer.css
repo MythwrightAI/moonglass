@@ -23,6 +23,11 @@
   outline: none;
 }
 
+/* One that stays on the page while shut (`keptShut`). */
+.mg-viewdrawer[hidden] {
+  display: none;
+}
+
 .mg-viewdrawer-left,
 .mg-viewdrawer-right {
   top: 0;

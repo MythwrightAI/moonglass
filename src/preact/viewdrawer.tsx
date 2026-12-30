@@ -42,6 +42,11 @@ export interface ViewDrawerProps {
   /** In a room narrower than this it comes up from the bottom (560); 0 keeps it at its edge however narrow. */
   sheetBelow?: number;
   class?: string;
+  /**
+   * Given, a drawer that has been open stays on the page as it shuts, hidden and inert, with what it holds, which goes
+   * on being drawn: nothing in it is moved, so the browser's undo goes on there (decision 0221). Told once it is so.
+   */
+  keptShut?: () => void;
   children?: ComponentChildren;
 }
 
@@ -51,7 +56,7 @@ const PLAIN_SIZE = 380;
  * A drawer over a view with one thing's details: it slides in from an edge beside the rest, its width dragged.
  * @also detail panel, details of one thing, record opened beside a list, side panel, inspector, open a row
  */
-export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SIZE, onSize, least = DRAWER_LEAST, closes, closeKey, head, foot, bare = false, sheetBelow, class: own, children }: ViewDrawerProps) {
+export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SIZE, onSize, least = DRAWER_LEAST, closes, closeKey, head, foot, bare = false, sheetBelow, class: own, keptShut, children }: ViewDrawerProps) {
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   // What it last showed goes out with it.
@@ -64,6 +69,10 @@ export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SI
   const shown = usePresence(at !== null, { kind: 'drawer', edge: stands });
   const changed = useChanged(at);
   const anchor = useRef<HTMLSpanElement>(null);
+  const shut = Boolean(keptShut) && !shown.rendered && last.current !== null;
+  useLayoutEffect(() => {
+    if (shut) keptShut!();
+  }, [shut]);
 
   // The room it stands in: its nearest positioned element, followed as it changes.
   useLayoutEffect(() => {
@@ -131,14 +140,17 @@ export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SI
     handle.addEventListener('pointercancel', off);
     window.addEventListener('keydown', escape, true);
   };
-  const drawn = last.current;
+  // What stays on the page is what it is given now, shut or going: what stands in it is placed by that.
+  const drawn = keptShut && last.current ? { ...last.current, children } : last.current;
   return (
     <>
       <span ref={anchor} class="mg-viewdrawer-room" aria-hidden="true" />
-      {shown.rendered && drawn && (
+      {(shown.rendered || shut) && drawn && (
         <aside
           {...presenceProps(shown, `mg-viewdrawer mg-viewdrawer-${stands}${own ? ` ${own}` : ''}`)}
           ref={panel}
+          hidden={shut}
+          inert={shut || shown.inert}
           style={{ ...shown.style, '--mg-viewdrawer-size': `${wide}px` }}
           aria-label={label}
           tabIndex={-1}

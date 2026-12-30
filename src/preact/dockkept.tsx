@@ -10,7 +10,8 @@
 //
 // A group folded, or put away for want of room, is hidden and not taken down (decision 0220): folded, its body stays in
 // it beside the strip; put away, its element stands in the dock's place of rest (`.mg-resting`, hidden and inert) until
-// the drawer that shows it over the middle has a slot for it. A scroll that being hidden loses is noted and put back,
+// the drawer that shows it over the middle has a slot for it. A drawer that has been open stays on the page as it shuts
+// (decision 0221), and the element stays in its slot, unmoved. A scroll that being hidden loses is noted and put back,
 // unless somebody has moved it since, or the list it is in keeps its own place (`data-own-place` on its box).
 
 import { Component } from 'preact';
@@ -55,7 +56,16 @@ export function keptGroup(kept: Kept, { key, group }: Drawn): KeptGroup {
 }
 
 /** Whether a group's element stands in the dock's place of rest. */
-export const rests = (element: Element) => element.parentElement?.classList.contains('mg-resting') === true;
+const atRest = (element: Element) => element.parentElement?.classList.contains('mg-resting') === true;
+
+/** The drawer a group put away stands in, if it stands in one. */
+const drawerOf = (element: Element) => element.closest<HTMLElement>('.mg-viewdrawer');
+
+/** Whether a group put away is out of sight: at rest, or in a drawer that is shut (decision 0221). */
+export const rests = (element: Element) => atRest(element) || drawerOf(element)?.hidden === true;
+
+/** Whether its drawer is going or gone: what is noted of it then is not to be put back yet. */
+const shutting = (element: Element) => drawerOf(element)?.matches('[hidden], [data-presence="leaving"]') === true;
 
 /** The body of a group's element, where it can be seen. */
 const bodyInSight = (element: HTMLElement) => Boolean(element.querySelector(':scope > .mg-body')?.getClientRects().length);
@@ -175,6 +185,8 @@ function noted(elements: HTMLElement[]): () => void {
 }
 
 interface Places {
+  /** The split whose panel is shown over the middle, or none. */
+  shown?: string | null;
   kept: Kept;
   drawn: Drawn[];
   box: { current: HTMLElement | null };
@@ -186,16 +198,17 @@ interface Places {
  */
 export class Parking extends Component<Places & { children?: ComponentChildren }> {
   getSnapshotBeforeUpdate() {
-    const { kept, drawn, box } = this.props;
+    const { kept, drawn, box, shown } = this.props;
     const next = new Map(drawn.map((one) => [one.key, one]));
     const changes = (key: string, one: KeptGroup) => {
       const to = next.get(key);
       return one.way !== undefined && (!to || wayOf(to) !== one.way);
     };
-    // Before anything is hidden or moved, while its scrolls can still be read.
-    if (box.current) for (const [key, one] of kept.groups) if (next.get(key)?.group.folded || changes(key, one)) noteScrolls(one);
+    // Before anything is hidden or moved, while its scrolls can still be read: also as the drawer it stands in shuts.
+    const closing = (to: Drawn | undefined) => to?.away !== undefined && to.away !== shown;
+    if (box.current) for (const [key, one] of kept.groups) if (next.get(key)?.group.folded || closing(next.get(key)) || changes(key, one)) noteScrolls(one);
     // What is at rest stands outside the tree already.
-    const moving = [...kept.groups].filter(([key, one]) => changes(key, one) && !rests(one.element)).map(([, one]) => one.element);
+    const moving = [...kept.groups].filter(([key, one]) => changes(key, one) && !atRest(one.element)).map(([, one]) => one.element);
     if (!box.current || !moving.length) return null;
     kept.putBack = noted(moving);
     // Parked at the size it has, so nothing in it is laid out anew, nor a scroll cut short, while it waits.
@@ -203,7 +216,8 @@ export class Parking extends Component<Places & { children?: ComponentChildren }
     for (const [element, width, height] of sizes) {
       const parked = document.createElement('div');
       parked.className = 'mg-parked';
-      parked.style.cssText = `position:absolute;left:-100000px;top:0;display:grid;width:${width}px;height:${height}px`;
+      // What had no size, in a shut drawer, is parked unseen.
+      parked.style.cssText = `position:absolute;left:-100000px;top:0;display:${width || height ? 'grid' : 'none'};width:${width}px;height:${height}px`;
       box.current.append(parked);
       put(parked, element);
     }
@@ -256,7 +270,7 @@ export function Placing({ kept, drawn, box }: Places) {
     for (const one of kept.groups.values()) {
       letGo(one.element);
       const scrolls = one.scrolls;
-      if (!scrolls || !bodyInSight(one.element)) continue;
+      if (!scrolls || shutting(one.element) || !bodyInSight(one.element)) continue;
       one.scrolls = undefined;
       scrollBackUntilTouched(one, scrolls);
     }

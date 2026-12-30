@@ -424,7 +424,7 @@ export class MoonGlass {
   private handOn(id: string): void {
     if (typeof document === 'undefined' || modalsOpen().length) return;
     const at = document.activeElement as HTMLElement | null;
-    const over = document.querySelector('.mg-part-over:not([data-presence="leaving"])');
+    const over = document.querySelector('.mg-part-over:not([data-presence="leaving"], [hidden])');
     if (!over || (at && at !== document.body && !over.contains(at))) return;
     over.setAttribute('data-handed', '');
     const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
@@ -589,7 +589,7 @@ export class MoonGlass {
         if (view?.contains(document.activeElement)) return null;
         // The first it can take, shown: never one hidden until something else is (a full screen's Exit).
         const stop = firstShownStop(view, VIEW_STOPS);
-        if (stop || !view?.closest('.mg-part-over')) return stop;
+        if (stop || !view?.closest('.mg-part-over:not([hidden])')) return stop;
         // An empty Inspector has no controls. Keep the keyboard in its tab without adding a Tab stop.
         view.tabIndex = -1;
         return view;

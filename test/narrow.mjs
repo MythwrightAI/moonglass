@@ -67,7 +67,7 @@ async function withPanel(width, { query = 'tier=full', motion, close } = {}) {
 
 /** A letter typed at once lands in `id` or in no view; then `id` is what is seen in its middle, and has the keyboard. */
 async function thereAt(page, id, how) {
-  const gone = await page.waitForFunction(() => window.moonglassDemo.app.shownAway === null || window.moonglassDemo.app.away.has('resources') && document.querySelector('.mg-part-over:not([data-presence="leaving"]) [data-view="resources"]'), null, { timeout: 2000 }).then(() => true, () => false);
+  const gone = await page.waitForFunction(() => window.moonglassDemo.app.shownAway === null || window.moonglassDemo.app.away.has('resources') && document.querySelector('.mg-part-over:not([data-presence="leaving"], [hidden]) [data-view="resources"]'), null, { timeout: 2000 }).then(() => true, () => false);
   await page.keyboard.press('z');
   const typed = await page.evaluate(() => window.typed ?? null);
   const seen = await page.waitForFunction((id) => {
@@ -196,9 +196,9 @@ try {
   const state = (target = page) =>
     target.evaluate(() => {
       const dock = document.querySelector('.mg-workbench').getBoundingClientRect();
-      // A panel put away and kept at rest, hidden, is not on the screen (decision 0220).
+      // A panel put away and kept, hidden, at rest or in its shut drawer, is not on the screen (decisions 0220 and 0221).
       const of = (id) => { const box = document.querySelector(`[data-group="${id}"]:not(.mg-resting > *)`)?.getBoundingClientRect(); return box ? Math.round(box.width) : null; };
-      return { main: of('main'), left: of('side'), strips: document.querySelectorAll('[data-away]').length, over: document.querySelector('.mg-part-over:not([data-presence="leaving"])') !== null, out: [...document.querySelectorAll('[data-group]')].some((one) => one.getBoundingClientRect().right > dock.right + 1) };
+      return { main: of('main'), left: of('side'), strips: document.querySelectorAll('[data-away]').length, over: document.querySelector('.mg-part-over:not([data-presence="leaving"], [hidden])') !== null, out: [...document.querySelectorAll('[data-group]')].some((one) => one.getBoundingClientRect().right > dock.right + 1) };
     });
   const size = async (width) => {
     await page.setViewportSize({ width, height: 860 });
@@ -226,11 +226,11 @@ try {
   await page.mouse.move(400, 850);
   await pictures.look(page, 'dock-narrow');
   await mark.click();
-  await page.waitForFunction(() => !document.querySelector('.mg-part-over'));
+  await page.waitForFunction(() => !document.querySelector('.mg-part-over:not([hidden])'));
   await mark.click();
   await page.waitForSelector('.mg-part-over[data-presence="shown"]');
   await page.keyboard.press('Escape');
-  const escaped = await page.waitForFunction(() => !document.querySelector('.mg-part-over'), null, { timeout: 3000 }).then(() => true, () => false);
+  const escaped = await page.waitForFunction(() => !document.querySelector('.mg-part-over:not([hidden])'), null, { timeout: 3000 }).then(() => true, () => false);
   said(escaped, 'the same mark puts it away again, and so does Esc');
 
   // A view in it that is opened by the palette, or anything else, is shown.

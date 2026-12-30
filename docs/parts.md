@@ -1520,7 +1520,10 @@ app.views.add({ id: 'preview', title: 'Preview', putAway: 'down', body });
 ```
 
 **Undo is not kept across a move**: in a panel that changes its level in the layout, what was typed before cannot be
-undone. In one that is only resized it can. In a browser without `moveBefore` the keyboard, the caret and the scroll are
+undone, and so from a narrow window to a wide one or back, or with a phone turned. It goes on in a panel only resized,
+in one folded and unfolded, and in one put away in a narrow window and shown again (decision 0221): its drawer stays on
+the page, hidden and inert, once it has been open, so an element with `mg-part-over` is shown only where it is not
+`hidden`. In a browser without `moveBefore` the keyboard, the caret and the scroll are
 put back by hand, a box that saves as it is left hears a blur meanwhile, and **a page in a frame is loaded again**.
 
 What a move keeps, tried in Chromium 149 and in no other browser:

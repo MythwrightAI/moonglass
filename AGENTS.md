@@ -742,7 +742,8 @@ places read after the frame).
 `node test/dockkept.mjs` (a panel that stays kept as a view beside it opens in a group of its own, is folded, dragged and closed:
 the keyboard, caret, marked words, scroll, a frame's page and a view's state as they were, no typed letter lost, with and without
 `moveBefore`; a panel folded, or put away in a narrow window by each way there is, shown again as it was left and out of
-every key's reach while hidden; the dock's elements in each other in the demo, the starter and the templates).
+every key's reach while hidden; at 390 px the browser's undo going on in it, its drawer on the page shut, in
+`test/dockkeptundo.mjs`; the dock's elements in each other in the demo, the starter and the templates).
 All two hundred and fifty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
