@@ -10,8 +10,14 @@ export interface BoxSize {
   /** The title and the second line as they fit, cut with three dots where longer. */
   title: string;
   second?: string;
-  /** Whether it holds its thing's picture over the words. */
-  picture?: true;
+  /** The room its thing's picture has over the words, where it holds one. */
+  picture?: PictureSize;
+}
+
+/** The size of the pictures in a graph's boxes, in pixels on the screen. */
+export interface PictureSize {
+  width: number;
+  height: number;
 }
 
 /** Whether a thing's picture has a shape to draw: one with no steps, or only empty ones, is none. */
@@ -27,10 +33,25 @@ export interface Box extends Point {
 }
 
 /**
- * A box's measures: at most this wide; `pad` at each side, the kind's mark and the gap after it before the words; a
- * picture's room over them, 5 to 3 as the field its shapes stand in.
+ * A box's measures: at most this wide (wider only for a wider picture); `pad` at each side, the kind's mark and the gap
+ * after it before the words; a picture's room over them where the app says no other, 5 to 3 as the field its shapes
+ * stand in.
  */
 export const BOX = { most: 200, pad: 10, mark: 8, gap: 6, one: 30, two: 46, picture: { width: 160, height: 96 } } as const;
+
+/**
+ * The picture size a graph goes by (decision 0227): whole pixels, 40 to 320 across and 24 to 240 down, the usual for a
+ * side not said or not finite. The largest keeps half a box within the margin round the stage that is still drawn.
+ */
+export function pictureSizeOf(said: Partial<PictureSize> | undefined): PictureSize {
+  const side = (value: number | undefined, least: number, most: number, usual: number) => (value !== undefined && Number.isFinite(value) ? Math.max(least, Math.min(most, Math.round(value))) : usual);
+  return { width: side(said?.width, 40, 320, BOX.picture.width), height: side(said?.height, 24, 240, BOX.picture.height) };
+}
+
+/** How many still pictures of this size are kept: as many as hold the pixels of 200 usual ones. */
+export function stillsKept(size: PictureSize): number {
+  return Math.floor((200 * BOX.picture.width * BOX.picture.height) / (size.width * size.height));
+}
 
 /** Words cut to `room` pixels, ending in three dots. */
 export function cutToFit(text: string, room: number, measure: (text: string) => number): string {
@@ -45,20 +66,23 @@ export function cutToFit(text: string, room: number, measure: (text: string) => 
   return `${text.slice(0, low).trimEnd()}…`;
 }
 
-export function boxSize(title: string, second: string | undefined, measure: (text: string, line: 'title' | 'second') => number, picture = false): BoxSize {
+/** A thing's box. `picture`: the size of the picture it holds (`true` for the usual one), false for none. */
+export function boxSize(title: string, second: string | undefined, measure: (text: string, line: 'title' | 'second') => number, picture: PictureSize | boolean = false): BoxSize {
+  const held = picture === true ? BOX.picture : picture || undefined;
   const lead = BOX.pad + BOX.mark + BOX.gap;
-  const room = BOX.most - lead - BOX.pad;
+  const most = Math.max(BOX.most, held?.width ?? 0);
+  const room = most - lead - BOX.pad;
   const first = cutToFit(title, room, (text) => measure(text, 'title'));
   const under = second ? cutToFit(second, room, (text) => measure(text, 'second')) : undefined;
   const words = Math.max(measure(first, 'title'), under ? measure(under, 'second') : 0);
-  const width = Math.min(BOX.most, Math.ceil(lead + words + BOX.pad));
+  const width = Math.min(most, Math.ceil(lead + words + BOX.pad));
   const height = under ? BOX.two : BOX.one;
   return {
-    width: picture ? Math.max(BOX.picture.width, width) : width,
-    height: picture ? BOX.picture.height + height : height,
+    width: held ? Math.max(held.width, width) : width,
+    height: held ? held.height + height : height,
     title: first,
     ...(under ? { second: under } : {}),
-    ...(picture ? { picture: true as const } : {}),
+    ...(held ? { picture: { width: held.width, height: held.height } } : {}),
   };
 }
 

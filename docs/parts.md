@@ -321,6 +321,9 @@ const source: GraphSource = {
 - A stage too small for the marks fits their middles, and the graph is fitted again as the stage grows. Among boxes the
   fit leaves the line at the foot free. With `zoom="across"` the arrows go by where things are seen.
 - `onPressLink`: a press on a line, or Shift and an arrow toward the thing at its other end from the chosen one.
+- `rest="lit"` (decision 0227; `"quiet"` where not given), with every mark and in three dimensions: while one thing is
+  chosen or pointed at, nothing else goes faint. The chosen thing keeps its edge or ring and its lines their stronger
+  ink.
 - `zoom="across"` stretches the places sideways only. `limits={{ min, max }}` bounds the zoom and the fit; with given
   places and none said, both go out as far as the graph needs.
 - With `dims={3}` a given place's `z` is taken (else 0); boxes, dashes and arrowheads are the flat stage's alone.
@@ -339,6 +342,11 @@ const stones = { id: 'stones', label: 'Stone pair', picture: { label: 'Grain goe
 - With `marks="boxes"` a thing's `picture` stands over its title, 160 by 96 px, its shapes the scene's
   [marks](../src/core/scene.ts) in the same 1000 × 600 field. Squares and dots do not read it. No steps, or only empty
   ones, is no picture.
+- `pictureSize={{ width, height }}` (decision 0227) is the size of every picture in the graph, up to 320 by 240 and
+  down to 40 by 24. The boxes, which things have room to be one and the fit go by it, and the words of a picture wider
+  than 200 use its width. The field is fitted in whole, in the middle: in another proportion than 5 to 3 the box's
+  ground shows at two sides, and nothing is stretched or cut. It may be changed while the graph is shown; the view
+  stays where it is.
 - The **last** step stands still in every box. The chosen thing plays its steps once: the first stands for its `rest`,
   then each glides in over its `ms` by its `ease` and stands for its `rest` (600 ms, `in-out` and 250 ms where not
   said; `ms: 0` is there at once). One step alone never plays.
@@ -348,7 +356,8 @@ const stones = { id: 'stones', label: 'Stone pair', picture: { label: 'Grain goe
 - `label` is said after the chosen thing's title and second line.
 - Words in so small a picture stay at 12 px and soon cover the shapes: draw with shapes.
 - A box with a picture is about 142 px tall, and the fit keeps the line at the foot free: give the stage **at least 200 px
-  of height**, or it counts as too small for its marks.
+  of height**, or it counts as too small for its marks. With a larger picture give it as much more: the picture's height
+  and about 100 px (340 px for 240).
 
 ### A very large graph: only what is in sight (decision 0224)
 
@@ -376,7 +385,8 @@ const source: GraphSource = {
   units), so that titles and boxes at the edges are there, in the same order each time, and both ends of every line that
   crosses it. A dot's size goes by the links handed over.
 - `show(box)` puts the box's edges at the stage's, so things that stand on them are half outside. For boxes, widen it
-  first: a `width` of `width * size.width / (size.width - 216)` about the same middle leaves room for one at each side.
+  first: a `width` of `width * size.width / (size.width - room)` about the same middle leaves room for one at each side,
+  where `room` is the widest box and 16: 216, or the picture's width and 16 where that is wider than 200.
 - **The kit's search, its kinds and its count go by what is handed over.** An app of which only a part is handed over
   searches the whole itself: `tools={false}`, a box of its own, and `show(box)` to what was found.
 - `extent()`: the box round everything there is. The first fit, 0 and `whole()` go by it; without it, by what was

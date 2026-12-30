@@ -12,6 +12,7 @@ import { baselines } from '../src/check/baseline.mjs';
 import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
 import { boxesChosen } from '../src/core/graphboxes.ts';
 import { graphBundle, graphOpener } from './graphpage.mjs';
+import { pictureCases } from './graphpictures.mjs';
 
 const before = process.argv.includes('--before');
 // The painter as it was before decision 0224: nothing left out for being out of sight, and every title counted.
@@ -409,6 +410,9 @@ try {
     await rested(played);
     said(counted.inSight > 20 && counted.frames >= 3 && counted.frames <= Math.ceil(counted.inSight / 6) + 3 &&(await pixels(played)) === after, `${counted.inSight} new pictures in sight are all there ${counted.frames} frames after the view rests`);
     await played.page.close();
+
+    // The pictures' size and the rest kept lit (decision 0227).
+    await pictureCases({ opening, said, rested, timed }, pictures.shooting);
 
     assert.deepEqual(errors, []);
     said(true, 'no page errors');

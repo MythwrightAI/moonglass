@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.442.0 (2026-12-30)
+
+- A graph's small pictures can be larger: an app says one size for them with `pictureSize`, up to 320 by 240 px. And
+  with `rest="lit"` nothing goes faint while one thing is chosen or pointed at. An app that says neither sees what it
+  saw before. Apps have nothing to do.
+
 ## 0.441.0 (2026-12-30)
 
 - The playback bar can be used with a finger. On a phone or a tablet its buttons, speeds and time line are 44 px tall, and

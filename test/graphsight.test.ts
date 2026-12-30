@@ -46,6 +46,13 @@ test('the fit by the box round everything leaves room for whole boxes at its cor
   assert.deepEqual(cornersOf(all, 'others', true, 96), [{ x: 0, y: 0, width: 96, height: 96 }, { x: 300, y: 1000, width: 96, height: 96 }]);
 });
 
+test('the corners leave room as wide and as tall as the app’s picture size asks', () => {
+  const all = { x: 0, y: 0, width: 300, height: 1000 };
+  assert.deepEqual(cornersOf(all, 'boxes', { width: 320, height: 240 }, 60)[0], { x: 0, y: 0, width: 336, height: 46 + 240 + 24 });
+  assert.deepEqual(cornersOf(all, 'boxes', { width: 80, height: 48 }, 60)[0], { x: 0, y: 0, width: 216, height: 46 + 48 + 24 });
+  assert.deepEqual(cornersOf(all, 'boxes', { width: 160, height: 96 }, 60), cornersOf(all, 'boxes', true, 60));
+});
+
 test('the box in sight is in the app’s own units, also with a zoom across alone', () => {
   assert.deepEqual(boxSeen({ x: 100, y: 50, scale: 2 }, 800, 600), { x: -100, y: -100, width: 400, height: 300 });
   assert.deepEqual(boxSeen({ x: 0, y: 0, scale: 0.5, down: 1 }, 800, 600), { x: -800, y: -300, width: 1600, height: 600 });

@@ -1,7 +1,8 @@
 // A graph drawn flat on a canvas (decision 0032), one frame: its links as lines (dashed, or with an arrowhead at `to`,
 // where a link says so), its things as small squares beside their labels (the usual), as Mythwright's graph draws them
 // (gap 65), round dots sized by their links with their titles under them on the stage's ground, or as boxes (decision
-// 0222) where there is room, dots where not. What is pointed at or chosen is lit with its neighbours, the rest quiet.
+// 0222) where there is room, dots where not. What is pointed at or chosen is lit with its neighbours, the rest quiet
+// unless the app keeps it lit (`rest`, decision 0227).
 // Only what reaches the stage, or a margin round it, is drawn (decision 0224), and a thing that stands for many is a
 // round mark with the number in it. `graph.tsx` asks for a frame in the app's frames; nothing here keeps state of its own.
 
@@ -23,6 +24,8 @@ export interface GraphPaint {
   neighbours: ReadonlyMap<string, ReadonlySet<string>>;
   hover: string | null;
   chosen: string | null;
+  /** What is not lit while one thing is chosen or pointed at: quiet (the usual), or as with nothing chosen. */
+  rest?: 'quiet' | 'lit';
   /** The line pointed at, where lines may be pressed: lit as the lines of a chosen thing are. */
   overLink?: GraphLink | null;
   colour: (kind: string) => string;
@@ -79,7 +82,10 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
   g.clearRect(0, 0, width, height);
   // A thing pointed at or chosen that is no longer there lights nothing and quiets nothing.
   const focus = [paint.hover, chosen].find((id) => id !== null && places.has(id)) ?? null;
+  // `lit` says which are the focus and its neighbours: their lines are stronger and their titles served first.
+  // `dimmed` is the same where the rest goes quiet, and null where nothing does.
   const lit = focus ? new Set([focus, ...(paint.neighbours.get(focus) ?? [])]) : null;
+  const dimmed = paint.rest === 'lit' ? null : lit;
   const at = (id: string) => onScreen(places.get(id)!, view, width, height);
   const dots = paint.marks === 'dots';
   const boxed = paint.marks === 'boxes';
@@ -93,7 +99,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     const over = paint.overLink?.from === link.from && paint.overLink.to === link.to;
     const on = over || (lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus));
     g.strokeStyle = ink;
-    const strength = boxed ? (on ? 0.8 : lit ? 0.12 : 0.4) : dots ? (on ? 0.55 : lit ? 0.12 : 0.3) : on ? 0.75 : lit ? 0.06 : 0.18;
+    const strength = boxed ? (on ? 0.8 : dimmed ? 0.12 : 0.4) : dots ? (on ? 0.55 : dimmed ? 0.12 : 0.3) : on ? 0.75 : dimmed ? 0.06 : 0.18;
     const opacity = Math.min(paint.alpha?.get(link.from) ?? 1, paint.alpha?.get(link.to) ?? 1);
     g.globalAlpha = strength * opacity;
     const line = linkLine(paint, link, start, stop);
@@ -121,7 +127,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
       g.fill();
     }
     if (link.flow && paint.phase !== undefined) {
-      g.globalAlpha = opacity * (lit && !on ? 0.25 : 0.9);
+      g.globalAlpha = opacity * (dimmed && !on ? 0.25 : 0.9);
       g.fillStyle = ink;
       for (const t of [paint.phase, (paint.phase + 0.5) % 1]) {
         g.beginPath();
@@ -151,7 +157,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     const half = under ? Math.max(r + 4, long / 2 + 3) : r + 4;
     const tall = under ? r + 22 : Math.max(r + 4, 10);
     if (!reaches(p, { left: half, right: under ? half : r + 8 + long, up: tall, down: tall }, width, height, margin)) continue;
-    const dim = lit && !lit.has(node.id);
+    const dim = dimmed && !dimmed.has(node.id);
     g.globalAlpha = dim ? (dots || boxed ? 0.22 : 0.25) : 1;
     g.globalAlpha *= paint.alpha?.get(node.id) ?? 1;
     g.fillStyle = paint.colour(node.kind ?? '');
@@ -183,10 +189,12 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     g.globalAlpha = 1;
     // Beside a mark of many, larger than the rest, the title stands off its edge.
     const beside = many !== undefined && !under ? { x: p.x + r - 3, y: p.y } : p;
-    if (!lit || lit.has(node.id) || dots || boxed) order.push({ id: node.id, label: node.label, at: beside, r: node.id === chosen && (dots || many !== undefined) ? r + 3 : r });
+    if (!dimmed || dimmed.has(node.id) || dots || boxed) order.push({ id: node.id, label: node.label, at: beside, r: node.id === chosen && (dots || many !== undefined) ? r + 3 : r });
   }
   // The labels: the chosen and lit first, then the rest while they fit, none covering another.
-  if (focus) order.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
+  // With the rest lit all are named, so the neighbours are put before them too.
+  const rank = (id: string) => (id === focus ? 2 : lit !== dimmed && lit?.has(id) ? 1 : 0);
+  if (focus) order.sort((a, b) => rank(b.id) - rank(a.id));
   // No title covers a mark of many, so that its number is read.
   const clear = rounds.length ? gridOf(rounds) : null;
   const free = clear ? (x: number, y: number, w: number, h: number) => !clear.covers(x + w / 2, y + h / 2, w, h) : undefined;
@@ -195,18 +203,18 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     // With no box there is no grid: one of no boxes has cells a pixel wide, and each title would look through hundreds.
     const grid = boxes.length ? gridOf(boxes.map((one) => one.box)) : null;
     const seen = order.filter((one) => one.at.x > -BOX.most && one.at.x < width + BOX.most && one.at.y > -20 && one.at.y < height + 20);
-    paintTitles(g, seen, paint, lit, focus, onStage(width, height), (x, y, w, h) => !grid?.covers(x + w / 2, y + h / 2, w, h) && (free?.(x, y, w, h) ?? true));
-    for (const one of boxes) paintBox(g, one.node, one.box, paint, lit);
+    paintTitles(g, seen, paint, lit, dimmed, focus, onStage(width, height), (x, y, w, h) => !grid?.covers(x + w / 2, y + h / 2, w, h) && (free?.(x, y, w, h) ?? true));
+    for (const one of boxes) paintBox(g, one.node, one.box, paint, dimmed);
     g.globalAlpha = 1;
     return;
   }
   if (dots) {
-    paintTitles(g, order, paint, lit, focus, onStage(width, height), free);
+    paintTitles(g, order, paint, lit, dimmed, focus, onStage(width, height), free);
     return;
   }
   g.font = `${Math.max(leastWords(g.canvas), 11)}px system-ui, sans-serif`;
   g.textBaseline = 'middle';
-  const zoomedOut = view.scale < 0.45 && !lit;
+  const zoomedOut = view.scale < 0.45 && !dimmed;
   const counts = onStage(width, height);
   for (const box of labelsPlaced(zoomedOut ? firstSeen(order, counts) : order, (text) => g.measureText(text).width, 14, 400, 'beside', free, counts)) {
     const text = order.find((one) => one.id === box.id)!.label;
@@ -249,10 +257,10 @@ function paintMany(g: CanvasRenderingContext2D, p: Point, r: number, many: numbe
 }
 
 /** A box: its ground always whole, so that a quiet one still covers the lines under it; its edge and words quiet. */
-function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSize, paint: GraphPaint, lit: Set<string> | null): void {
+function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSize, paint: GraphPaint, dimmed: Set<string> | null): void {
   const style = paint.box!;
   const whole = paint.alpha?.get(node.id) ?? 1;
-  const quiet = whole * (lit && !lit.has(node.id) ? 0.35 : 1);
+  const quiet = whole * (dimmed && !dimmed.has(node.id) ? 0.35 : 1);
   const chosen = node.id === paint.chosen;
   const left = Math.round(box.x - box.width / 2);
   const top = Math.round(box.y - box.height / 2);
@@ -270,7 +278,7 @@ function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSi
     g.save();
     g.clip();
     g.resetTransform();
-    g.drawImage(picture, Math.round((left + (box.width - BOX.picture.width) / 2) * ratio), Math.round(top * ratio));
+    g.drawImage(picture, Math.round((left + (box.width - box.picture!.width) / 2) * ratio), Math.round(top * ratio));
     g.restore();
   }
   g.lineWidth = edge;
@@ -278,7 +286,7 @@ function paintBox(g: CanvasRenderingContext2D, node: GraphNode, box: Box & BoxSi
   g.stroke();
   g.lineWidth = 1;
   // Where the words begin: under the picture, where the box holds one.
-  const under = box.picture ? top + BOX.picture.height : top;
+  const under = top + (box.picture?.height ?? 0);
   const first = under + (box.second ? 15 : (box.height - (under - top)) / 2);
   g.fillStyle = paint.colour(node.kind ?? '');
   g.beginPath();
@@ -308,7 +316,7 @@ function firstSeen<T extends { at: Point }>(order: T[], counts: (one: T) => bool
 }
 
 /** Titles under their dots, in the quieter ink edged in the ground, the one pointed at or chosen in the look's ink. */
-function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: string; at: Point; r: number }[], paint: GraphPaint, lit: Set<string> | null, focus: string | null, counts: (one: { at: Point }) => boolean, free?:(x: number, y: number, width: number, height: number) => boolean): void {
+function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: string; at: Point; r: number }[], paint: GraphPaint, lit: Set<string> | null, dimmed: Set<string> | null, focus: string | null, counts: (one: { at: Point }) => boolean, free?:(x: number, y: number, width: number, height: number) => boolean): void {
   const font = getFont(g);
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
@@ -321,7 +329,7 @@ function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: st
     const one = first.find((each) => each.id === box.id)!;
     const strong = box.id === focus;
     g.font = strong ? `600 ${font}` : font;
-    g.globalAlpha = lit && !lit.has(box.id) ? 0.28 : 1;
+    g.globalAlpha = dimmed && !dimmed.has(box.id) ? 0.28 : 1;
     g.globalAlpha *= paint.alpha?.get(box.id) ?? 1;
     g.fillStyle = strong ? paint.ink : paint.dim;
     g.strokeText(one.label, box.x, box.y + 8);

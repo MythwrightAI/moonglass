@@ -101,7 +101,7 @@ export const graphIn3d: GraphDeep = (into: HTMLElement, view: GraphDeepView): Gr
       e[15] = 1;
       mesh!.setMatrixAt(i, matrix);
       colour.set(view.colour(node.kind ?? ''));
-      if (chosen && node.id !== chosen && !beside.has(node.id)) colour.lerp(ground, 1 - UNLIT);
+      if (chosen && node.id !== chosen && !beside.has(node.id) && view.rest?.() !== 'lit') colour.lerp(ground, 1 - UNLIT);
       mesh!.setColorAt(i, colour);
     });
     mesh!.instanceMatrix.needsUpdate = true;

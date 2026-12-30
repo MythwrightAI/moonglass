@@ -14,7 +14,8 @@
 //
 // An app may give each thing its place (`places="given"`, `node.at`), so that nothing is laid out, and draw things as
 // boxes (`marks="boxes"`, decision 0222; their rules are `src/core/graphboxes.ts`). A box may hold a small picture
-// (`node.picture`, decision 0223), still in every box and played once in the chosen one (`graphpictures.ts`).
+// (`node.picture`, decision 0223), still in every box and played once in the chosen one (`graphpictures.ts`). The app
+// may say the pictures' size (`pictureSize`) and keep the rest lit while one thing is chosen (`rest`, decision 0227).
 //
 // A very large graph hands over only what is in sight (decision 0224): the app is told the view (`onView`) and the
 // size of the whole (`source.extent`), only what reaches the stage is drawn, and a thing may stand for many
@@ -25,8 +26,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { GraphDeep, GraphDeepHandle, GraphLink, GraphNode, GraphSource, GraphView, LayoutForces, Point } from '../core/graph.ts';
 import { asSeen, dotRadius, fitView, givenPlaces, hitAt, inkOf, inSight, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
-import type { Box, BoxSize } from '../core/graphboxes.ts';
-import { boxAt, boxesChosen, boxSize, nearLine, pictured } from '../core/graphboxes.ts';
+import type { Box, BoxSize, PictureSize } from '../core/graphboxes.ts';
+import { boxAt, boxesChosen, boxSize, nearLine, pictured, pictureSizeOf } from '../core/graphboxes.ts';
 import type { GraphBox, GraphSeen } from '../core/graphsight.ts';
 import { between, boxSeen, cornersOf, manyIn, manyOf, manyRadius, PlaceGlide, shownOf, viewShowing, viewTeller } from '../core/graphsight.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
@@ -94,6 +95,10 @@ export interface GraphCanvasProps {
    * line, of one size on the screen at every zoom; a thing whose box would cover another's is a dot until zoomed in.
    */
   marks?: 'squares' | 'dots' | 'boxes';
+  /** The size of every box's picture in pixels, 40 to 320 across and 24 to 240 down; 160 by 96 where not given. */
+  pictureSize?: PictureSize;
+  /** While one thing is chosen or pointed at, what is not linked to it goes `quiet` (the usual) or stays `lit`. */
+  rest?: 'quiet' | 'lit';
   /** Where things stand: laid out by forces (the usual), or each at its `at`, never moved, one with none not drawn. */
   places?: 'forces' | 'given';
   /** How far the view zooms, out and in; 0.02 to 8 where not given, and as far out as a fit of given places needs. */
@@ -128,7 +133,8 @@ export interface GraphCanvasProps {
  * @not things and their links; not a chart of figures (`Plot`), and not a surface to draw on.
  */
 export function GraphCanvas(props: GraphCanvasProps) {
-  const { app, source, label, onOpen, onChoose, onPressLink, colourOf, worker = true, onSettled, tools = true, look = 'plain', status, marks = 'squares', titles = 'beside', forces, dims = 2, deep, mark, children, limits, zoom = 'both' } = props;
+  const { app, source, label, onOpen, onChoose, onPressLink, colourOf, worker = true, onSettled, tools = true, look = 'plain', status, marks = 'squares', titles = 'beside', forces, dims = 2, deep, mark, children, limits, zoom = 'both', rest = 'quiet' } = props;
+  const pictureSize = pictureSizeOf(props.pictureSize);
   const given = props.places === 'given';
   // The app hands over what is in sight: what comes and goes moves, fades and changes nothing further in.
   const partial = given && dims !== 3 && (props.onView !== undefined || source.extent !== undefined);
@@ -147,7 +153,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   // small for the marks, while no fit is kept (null where none was).
   const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, unkept: null as string | null, hover: null as string | null, over: null as GraphLink | null, chosen: null as string | null, shown: new Set<string>(), deep: null as GraphDeepHandle | null, moves: 0, seek: props.chosen ?? null, travel: null as { from: GraphView; to: GraphView; done: number } | null });
   // The boxes' sizes by their words, and which things are boxes, kept until what they go by changes.
-  const sized = useRef({ font: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null, zoom: '', forced: null as string | null });
+  const sized = useRef({ by: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null, zoom: '', forced: null as string | null });
   const many = useRef(new Map<string, number>());
   // Where things come and go, the kinds in the order first met, so that none changes its colour as one pans; and
   // whether any thing met holds a picture, which the fit of the whole leaves room for.
@@ -187,7 +193,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   state.current.shown = shown;
   state.current.chosen = chosen;
   // What a frame is drawn with, read in the frame: the options as they are now.
-  const now = { colour, marks, titles, glide: props.glide, given, partial, onView: props.onView, limits, zoom, words, off };
+  const now = { colour, marks, titles, glide: props.glide, given, partial, onView: props.onView, limits, zoom, words, off, pictureSize, rest };
   const drawing = useRef(now);
   drawing.current = now;
   // Chosen and told: the app hears each choice, by a press or by the keys, as the node it is.
@@ -240,14 +246,17 @@ export function GraphCanvas(props: GraphCanvasProps) {
     return () => document.fonts?.removeEventListener('loadingdone', again);
   }, []);
 
-  // The boxes' letters, the page's own; where they change, sizes are measured again.
+  // The boxes' letters, the page's own; where they or the pictures' size change, sizes are measured again.
   const fontsOf = (surface: Element) => {
     const family = getComputedStyle(surface).fontFamily || 'system-ui, sans-serif';
     const least = leastWords(surface);
     const fonts = { title: `600 ${Math.max(least, 13)}px ${family}`, second: `${Math.max(least, 12)}px ${family}` };
     const kept = sized.current;
-    if (kept.font !== fonts.title + fonts.second) {
-      kept.font = fonts.title + fonts.second;
+    // By the two numbers: the app may hand a new object at each draw.
+    const { width, height } = drawing.current.pictureSize;
+    const by = `${fonts.title}${fonts.second} ${width}×${height}`;
+    if (kept.by !== by) {
+      kept.by = by;
       kept.sizes.clear();
       kept.key = '';
     }
@@ -266,7 +275,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const across = now.view.scale;
     const down = now.view.down ?? across;
     // Where things come and go, the boxes there were at this zoom stay (but the one that was a box only as chosen).
-    const zoomed = JSON.stringify([kept.font, across, down, words, [...off]]);
+    const zoomed = JSON.stringify([kept.by, across, down, words, [...off]]);
     const held = partial && zoomed === kept.zoom ? new Set(kept.chosen.keys()) : undefined;
     if (held && kept.forced !== null && kept.forced !== now.chosen) held.delete(kept.forced);
     kept.zoom = zoomed;
@@ -291,7 +300,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       size = boxSize(node.label, node.second, (text, line) => {
         g.font = fonts[line];
         return g.measureText(text).width;
-      }, holds);
+      }, holds && drawing.current.pictureSize);
       kept.sizes.set(words, size);
     }
     return size;
@@ -395,13 +404,13 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const all = said && [said.x, said.y, said.width, said.height].every(Number.isFinite) ? said : null;
       if ((!all && !state.current.places.size) || room.width <= 0 || room.height <= 0) return null;
       const fonts = marks === 'boxes' ? fontsOf(surface) : undefined;
-      const key = JSON.stringify([all ?? [state.current.moves, state.current.places.size], room.width, room.height, marks, titles, given, limits, zoom, sized.current.font, met.current.pictures]);
+      const key = JSON.stringify([all ?? [state.current.moves, state.current.places.size], room.width, room.height, marks, titles, given, limits, zoom, sized.current.by, met.current.pictures]);
       if (key === fittedWhole.key) return fittedWhole.view;
       // Titles under dots take room below and either side of the things at the edges; a box takes its own size, and a
       // little round it.
       const about = titles === 'under' ? 96 : 60;
       const things = all
-        ? cornersOf(all, fonts ? 'boxes' : 'others', met.current.pictures, about)
+        ? cornersOf(all, fonts ? 'boxes' : 'others', met.current.pictures && drawing.current.pictureSize, about)
         : fonts
           ? [...allBoxes(fonts).map((one) => ({ x: one.x, y: one.y, width: one.width + 16, height: one.height + 24 })), ...[...many.current].flatMap(([id, count]) => (state.current.places.has(id) ? [{ ...state.current.places.get(id)!, width: manyRadius(count) * 2 + 16, height: manyRadius(count) * 2 + 24 }] : []))]
           : [...state.current.places.values()].map((one) => ({ x: one.x, y: one.y, width: about, height: about }));
@@ -559,6 +568,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
           width,
           height,
           ratio,
+          size: drawing.current.pictureSize,
           read: (name) => css.getPropertyValue(name),
           least: leastWords(surface),
           chosen,
@@ -585,6 +595,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
         hover: now.hover,
         overLink: now.over,
         chosen: now.chosen,
+        rest: drawing.current.rest,
         colour: colourNow,
         marks: marksNow,
         titles: titlesNow,
@@ -701,6 +712,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
             places: () => state.current.places,
             shown: () => state.current.shown,
             chosen: () => state.current.chosen,
+            rest: () => drawing.current.rest,
             colour: (kind) => drawing.current.colour(kind),
             radius: (id) => dotRadius(neighbours.current.get(id)?.size ?? 0),
             named,
@@ -777,7 +789,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   useEffect(() => {
     app.frames.invalidate();
     state.current.deep?.moved();
-  }, [chosen, words, off, marks, titles]);
+  }, [chosen, words, off, marks, titles, rest, pictureSize.width, pictureSize.height]);
 
   // A pointer's place on the canvas, and the canvas's size.
   const onCanvas = (event: PointerEvent | MouseEvent) => {

@@ -1,6 +1,10 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/graph#GraphDeepView.rest": "as before",
+    "src/preact/graph#GraphCanvasProps.pictureSize": "as before",
+    "src/preact/graph#GraphCanvasProps.rest": "as before",
+    "src/preact/graphpaint#GraphPaint.rest": "as before",
     "src/core/graph#GraphNode.second": "as before",
     "src/core/graph#GraphNode.at": "as before",
     "src/core/graph#GraphNode.picture": "as before",

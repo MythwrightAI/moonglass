@@ -4,7 +4,7 @@
 
 import type { GraphNode, GraphView, Point } from './graph.ts';
 import { givenPlaces, kept } from './graph.ts';
-import { BOX } from './graphboxes.ts';
+import { BOX, type PictureSize } from './graphboxes.ts';
 
 /** A box by its top left corner, in the app's units or in pixels. */
 export interface GraphBox {
@@ -84,10 +84,12 @@ export function between(from: GraphView, to: GraphView, t: number): GraphView {
 
 /**
  * What a fit by the app's box round everything goes by: its two corners, each with room for the largest mark that may
- * stand there. Among boxes that is one with two lines, and a picture over them where any thing has one; else `about`.
+ * stand there. Among boxes that is one with two lines, and a picture over them where any thing has one (`picture`: its
+ * size, `true` for the usual one); else `about`.
  */
-export function cornersOf(all: GraphBox, marks: 'boxes' | 'others', pictures: boolean, about: number): (Point & { width: number; height: number })[] {
-  const size = marks === 'boxes' ? { width: BOX.most + 16, height: BOX.two + (pictures ? BOX.picture.height : 0) + 24 } : { width: about, height: about };
+export function cornersOf(all: GraphBox, marks: 'boxes' | 'others', picture: PictureSize | boolean, about: number): (Point & { width: number; height: number })[] {
+  const held = picture === true ? BOX.picture : picture || undefined;
+  const size = marks === 'boxes' ? { width: Math.max(BOX.most, held?.width ?? 0) + 16, height: BOX.two + (held?.height ?? 0) + 24 } : { width: about, height: about };
   return [{ x: all.x, y: all.y, ...size }, { x: all.x + all.width, y: all.y + all.height, ...size }];
 }
 

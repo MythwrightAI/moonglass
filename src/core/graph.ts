@@ -389,6 +389,8 @@ export interface GraphDeepView {
   places(): ReadonlyMap<string, Point>;
   shown(): ReadonlySet<string>;
   chosen(): string | null;
+  /** Whether what is not lit goes quiet while one thing is chosen (the usual), or keeps its colour (decision 0227). */
+  rest?(): 'quiet' | 'lit';
   colour(kind: string): string;
   /** A thing's mark's radius at a scale of one, in the layout's units. */
   radius(id: string): number;

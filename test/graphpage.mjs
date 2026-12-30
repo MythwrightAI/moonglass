@@ -100,6 +100,32 @@ window.draw = (more = {}) => {
 };
 window.things = () => nodes.map((one) => ({ ...one }));
 window.fresh = () => window.draw({ source: { ...source } });
+// The same things, the app saying the box round everything: the graph then takes it that only a part is handed over.
+window.withExtent = (extent) => window.draw({ source: { ...source, extent: () => extent } });
+// The painter of three dimensions, its handle kept so that a check can ask where a thing is seen.
+window.deepPainter = () => import('./src/three/graph.ts').then(({ graphIn3d }) => (into, view) => (window.deepHandle = graphIn3d(into, view)));
+
+// One frame of the painter alone, for what a stage at rest does not show: the dots that move along a line, and which
+// titles are written zoomed out. p90 is chosen and linked to p91, both far down the order.
+window.paintedRest = ({ rest, chosen }) => {
+  const things = Array.from({ length: 100 }, (_, i) => ({ id: 'p' + i, label: 'Part ' + i, kind: 'part', at: { x: (i % 10) * 220, y: Math.floor(i / 10) * 110 } }));
+  const between = [{ from: 'p0', to: 'p1', flow: true }, { from: 'p90', to: 'p91' }];
+  const canvas = document.body.appendChild(document.createElement('canvas'));
+  [canvas.width, canvas.height] = [900, 600];
+  const g = canvas.getContext('2d');
+  const titles = [];
+  const write = g.fillText.bind(g);
+  g.fillText = (text, x, y) => (titles.push(text), write(text, x, y));
+  const places = new Map(things.map((one) => [one.id, one.at]));
+  paintGraph(g, 900, 600, 1, {
+    rest, chosen, phase: 0.25, nodes: things, links: between, places, view: { x: 990, y: 495, scale: 0.4 }, shown: new Set(places.keys()),
+    neighbours: neighboursOf(between), hover: null, colour: () => '#4a8', marks: 'squares', titles: 'beside', ink: '#eee', dim: '#999', ground: '#111',
+  });
+  // Round the dot a quarter along the line from p0 to p1.
+  const dot = g.getImageData(450 - 396 + 22 - 3, 300 - 198 - 3, 6, 6).data.join();
+  canvas.remove();
+  return { dot, titles: titles.sort() };
+};
 window.change = (work) => { [nodes, links] = work(nodes, links); heard(); };
 window.size = (node) => {
   const g = document.createElement('canvas').getContext('2d');
@@ -240,8 +266,8 @@ export const stageOf = (width, height) => `<!doctype html><html data-tier="full"
 
 /** Opens a graph on a page of its own, as an app would open it, with what a check does to it. */
 export function graphOpener(browser, file, errors) {
-  return async ({ initial = {}, things: ownThings, world, width = 1440, height = 860, css = '' } = {}) => {
-    const own = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  return async ({ initial = {}, things: ownThings, world, width = 1440, height = 860, css = '', ratio = 1 } = {}) => {
+    const own = await browser.newPage({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: ratio });
     own.on('pageerror', (error) => errors.push(error.message));
     await own.setContent(stageOf(width, height));
     await own.addStyleTag({ content: file('.css') + css });

@@ -4,8 +4,8 @@
 // `played` in `src/core/scene.ts`.
 
 import type { GraphNode } from '../core/graph.ts';
-import type { Box } from '../core/graphboxes.ts';
-import { BOX, pictured } from '../core/graphboxes.ts';
+import type { Box, PictureSize } from '../core/graphboxes.ts';
+import { pictured, stillsKept } from '../core/graphboxes.ts';
 import { changes, picture, played, type Pose, type Step } from '../core/scene.ts';
 import { lookOf, type SimLook } from '../core/simstage.ts';
 import { paintScene } from './scenepaint.ts';
@@ -14,8 +14,6 @@ import { paintScene } from './scenepaint.ts';
 const STANDS_MS = 150;
 /** How many still pictures are painted anew in one frame, besides the chosen thing's. */
 const AT_ONCE = 6;
-/** How many still pictures are kept; more only where more are in sight at once. */
-const MOST = 200;
 
 /** What a frame's pictures go by. */
 export interface PictureFrame {
@@ -25,6 +23,8 @@ export interface PictureFrame {
   width: number;
   height: number;
   ratio: number;
+  /** The size of every picture, in CSS pixels. */
+  size: PictureSize;
   /** The look's tokens and the least size of words, read where the graph stands. */
   read: (name: string) => string;
   least: number;
@@ -108,9 +108,9 @@ export class GraphPictures {
   of(node: GraphNode, box: Box): HTMLCanvasElement | null {
     const now = this.frame!;
     const steps = node.picture?.steps;
-    const left = box.x - BOX.picture.width / 2;
+    const left = box.x - now.size.width / 2;
     const top = box.y - box.height / 2;
-    const inSight = left < now.width && left + BOX.picture.width > 0 && top < now.height && top + BOX.picture.height > 0;
+    const inSight = left < now.width && left + now.size.width > 0 && top < now.height && top + now.size.height > 0;
     if (!steps) return null;
     if (this.play?.id === node.id) {
       this.seen = true;
@@ -128,8 +128,10 @@ export class GraphPictures {
   end(): void {
     // Filtered away, or a dot: it stops.
     if (this.play && !this.seen) this.play = null;
+    // More than fit the count only where more are in sight at once.
+    const most = stillsKept(this.frame!.size);
     for (const [key, one] of this.stills) {
-      if (this.stills.size <= MOST || one.frame === this.frames) break;
+      if (this.stills.size <= most || one.frame === this.frames) break;
       one.canvas.width = one.canvas.height = 0;
       this.stills.delete(key);
     }
@@ -139,7 +141,7 @@ export class GraphPictures {
     if (this.look) return this.look;
     const now = this.frame!;
     this.look = lookOf(now.read);
-    const looks = JSON.stringify([this.look, now.least, now.ratio]);
+    const looks = JSON.stringify([this.look, now.least, now.ratio, now.size.width, now.size.height]);
     if (looks !== this.looks) {
       for (const one of this.stills.values()) one.canvas.width = one.canvas.height = 0;
       this.stills.clear();
@@ -150,9 +152,9 @@ export class GraphPictures {
 
   private paint(canvas: HTMLCanvasElement, poses: readonly Pose[]): HTMLCanvasElement {
     const look = this.looked();
-    const { ratio, least } = this.frame!;
-    const width = Math.round(BOX.picture.width * ratio);
-    const height = Math.round(BOX.picture.height * ratio);
+    const { ratio, least, size } = this.frame!;
+    const width = Math.round(size.width * ratio);
+    const height = Math.round(size.height * ratio);
     if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
     paintScene(canvas.getContext('2d')!, poses, look, least, ratio);
     return canvas;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Box } from '../src/core/graphboxes.ts';
-import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine, pictured } from '../src/core/graphboxes.ts';
+import { boxAt, boxesChosen, boxSize, cutToFit, lineBetween, nearLine, pictured, pictureSizeOf, stillsKept } from '../src/core/graphboxes.ts';
 
 /** Six pixels a letter, whichever line. */
 const measure = (text: string) => text.length * 6;
@@ -77,10 +77,37 @@ test('a line ends at the edge of each mark, on every side and corner of a box', 
 test('a box with a picture holds it over its words: at least as wide as it, and as much taller', () => {
   const one = boxSize('Pump', undefined, measure, true);
   const two = boxSize('Pump', 'Keeps the pressure up', measure, true);
-  assert.deepEqual([one.width, one.height, one.picture], [160, 126, true]);
+  assert.deepEqual([one.width, one.height, one.picture], [160, 126, { width: 160, height: 96 }]);
   assert.deepEqual([two.width, two.height], [160, 142]);
   assert.ok(boxSize('A very long name that could never fit in two hundred pixels of a box', undefined, measure, true).width > 190);
   assert.equal(boxSize('Pump', undefined, measure).picture, undefined);
+});
+
+test('the app’s picture size is whole pixels within 40 to 320 across and 24 to 240 down, else the usual one', () => {
+  assert.deepEqual(pictureSizeOf(undefined), { width: 160, height: 96 });
+  assert.deepEqual(pictureSizeOf({ width: 320, height: 240 }), { width: 320, height: 240 });
+  assert.deepEqual(pictureSizeOf({ width: 200.4, height: 99.6 }), { width: 200, height: 100 });
+  assert.deepEqual(pictureSizeOf({ width: 5000, height: 5000 }), { width: 320, height: 240 });
+  assert.deepEqual(pictureSizeOf({ width: 0, height: -3 }), { width: 40, height: 24 });
+  assert.deepEqual(pictureSizeOf({ width: NaN, height: Infinity }), { width: 160, height: 96 });
+  assert.deepEqual(pictureSizeOf({ width: 300 } as never), { width: 300, height: 96 });
+});
+
+test('a box is as large as its picture and words, and its words use the width of a picture wider than 200', () => {
+  const long = 'A very long name that could never fit in two hundred pixels of a box';
+  const wide = boxSize(long, undefined, measure, { width: 320, height: 240 });
+  assert.deepEqual([wide.width, wide.height, wide.picture], [320, 270, { width: 320, height: 240 }]);
+  assert.ok(measure(wide.title) > 250 && measure(wide.title) <= 320 - 34, `${measure(wide.title)} px of words`);
+  const narrow = boxSize('Pump', 'Keeps the pressure up', measure, { width: 80, height: 48 });
+  assert.deepEqual([narrow.width, narrow.height], [boxSize('Pump', 'Keeps the pressure up', measure).width, 48 + 46]);
+  assert.equal(boxSize(long, undefined, measure, { width: 80, height: 48 }).title, boxSize(long, undefined, measure).title);
+  assert.deepEqual(boxSize(long, 'Under', measure, { width: 160, height: 96 }), boxSize(long, 'Under', measure, true));
+});
+
+test('about as many still pictures are kept as 200 usual ones hold pixels', () => {
+  assert.equal(stillsKept({ width: 160, height: 96 }), 200);
+  assert.equal(stillsKept({ width: 320, height: 240 }), 40);
+  assert.equal(stillsKept({ width: 80, height: 48 }), 800);
 });
 
 test('a picture is one only where some step holds a shape', () => {
