@@ -14,6 +14,7 @@
     "src/preact/graph#GraphCanvasProps.onPressLink": "as before",
     "src/preact/graphpaint#GraphPaint.boxes": "as before",
     "src/preact/graphpaint#GraphPaint.box": "as before",
+    "src/preact/graphpaint#GraphPaint.overLink": "as before",
     "src/core/app#View.putAway": "panel-hidden-is-kept",
     "src/preact/viewdrawer#ViewDrawerProps.keptShut": "as before",
     "src/preact/inspector#InspectorProps.thing": "details-say-which-thing",

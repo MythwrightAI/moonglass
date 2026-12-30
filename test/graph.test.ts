@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { GraphLink, GraphNode } from '../src/core/graph.ts';
-import { arranged, dotRadius, fitView, givenPlaces, inkOf, INK_UNSAID, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
+import { arranged, asSeen, dotRadius, fitView, givenPlaces, inSight, inkOf, INK_UNSAID, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
 import type { LayoutKit, LayoutTold } from '../src/core/graphkit.ts';
 import { graphLayoutKit, graphWorkerMain } from '../src/core/graphkit.ts';
 
@@ -257,6 +257,45 @@ test('a view may be stretched across alone: places down the stage keep their own
   const view = fitView([room(0, 0), room(7400, 100)], 800, 600, { min: 0, max: 4, across: true })!;
   assert.equal(view.scale, 0.1);
   assert.equal(view.down, 1, 'down is never stretched past one pixel to a unit');
+});
+
+// Three boxes, each taking 216 × 70 in a fit, spread 540 across and 128 down.
+const three = () => [room(0, 0, 216, 70), room(270, 64, 216, 70), room(540, -64, 216, 70)];
+const whole = { min: 0, max: 3, middles: true };
+
+test('where the boxes do not fit however far out, the middles of the things are fitted with a small margin', () => {
+  for (const [width, height, scale] of [[216, 200, 200 / 540], [100, 400, 84 / 540], [900, 60, 44 / 128]] as const) {
+    const view = fitView(three(), width, height, whole)!;
+    assert.ok(Math.abs(view.scale - scale) < 1e-9, `${width} × ${height}: ${view.scale}`);
+    assert.equal(view.cramped, true);
+    assert.deepEqual([view.x, view.y], [270, 0]);
+  }
+  assert.equal(fitView(three(), 900, 600, whole)!.cramped, undefined);
+  assert.equal(fitView(three(), 10, 10, whole)!.scale, 1, 'a stage smaller than the margin');
+  assert.equal(fitView([room(30, 40, 216, 70)], 200, 60, whole)!.scale, 1, 'one thing alone');
+  assert.equal(fitView(three(), 100, 400, { ...whole, min: 0.5 })!.scale, 0.5, 'limits hold');
+});
+
+test('across alone, a stage too small for the boxes keeps the graph in it both ways', () => {
+  const narrow = fitView(three(), 100, 400, { ...whole, across: true })!;
+  assert.ok(Math.abs(narrow.scale - 84 / 540) < 1e-9 && narrow.down === 1, `${narrow.scale} ${narrow.down}`);
+  const low = fitView(three(), 900, 60, { ...whole, across: true })!;
+  assert.ok(low.scale > 1 && Math.abs(low.down! - 44 / 128) < 1e-9, `${low.scale} ${low.down}`);
+});
+
+test('the arrows go by where things are seen, which a zoom across alone changes', () => {
+  const places = new Map([['a', { x: 0, y: 0 }], ['b', { x: 100, y: 200 }]]);
+  const neighbours = neighboursOf([{ from: 'a', to: 'b' }]);
+  assert.equal(linkedToward('a', 'ArrowRight', asSeen(places, { x: 0, y: 0, scale: 10, down: 1 }), neighbours), 'b');
+  assert.equal(asSeen(places, { x: 0, y: 0, scale: 10 }), places, 'zoomed both ways, nothing changes');
+});
+
+test('a mark is in sight where the whole of it is in the room', () => {
+  const stage = { x: 0, y: 0, width: 800, height: 600 };
+  const box = { width: 100, height: 40 };
+  assert.equal(inSight({ x: 50, y: 20 }, box, stage), true);
+  assert.equal(inSight({ x: 49, y: 300 }, box, stage), false);
+  assert.equal(inSight({ x: 400, y: 581 }, box, stage), false);
 });
 
 test('words are searched for in the second line too', () => {

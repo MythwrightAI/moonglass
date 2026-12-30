@@ -47,7 +47,13 @@ All are options of `GraphCanvas`; a graph that asks for none is drawn as before.
 - Which things are boxes changes as one zooms.
 - Lines are straight and may pass behind boxes. Everything is drawn, in sight or not.
 - Three dimensions take a given place's `z` and draw neither boxes, dashes nor arrowheads.
-- With given places and no `limits`, a fit and a zoom go out as far as the graph needs.
+- With given places and no `limits`, a fit and a zoom go out as far as the graph needs; a zoom out reaches what the
+  whole is fitted at, however near the view is.
+- A stage too small for the marks cuts them at its edges rather than shrink the graph to a point: the middles of the
+  things are fitted. Such a fit is not kept; the graph is fitted again as the stage grows, until a fit with room has
+  stood for 300 ms or a person has moved the view. A stage that pauses longer than that part way keeps that fit.
+- A thing the app chooses moves the view only where its mark is not whole in the room no panel covers. Among boxes that
+  room ends above the line at the stage's foot, which is there, unseen, with nothing chosen.
 
 ## Where it lives
 

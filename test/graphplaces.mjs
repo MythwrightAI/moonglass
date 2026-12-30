@@ -48,7 +48,9 @@ let links = [
 let heard;
 const source = { nodes: () => nodes, links: () => links, listen: (f) => ((heard = f), () => {}) };
 const app = new MoonGlass({});
-app.motion = 'off';
+// Said on the page, as the app's choice says it there.
+window.motion = (value) => (document.documentElement.dataset.motion = value === 'off' ? 'calm' : 'eased');
+window.motion('off');
 hearKeys(app);
 window.settled = [];
 window.pressedLinks = [];
@@ -60,19 +62,24 @@ window.draw = (more = {}) => {
     app, source, label: 'Mill', places: 'given', marks: 'boxes',
     onSettled: (places) => window.settled.push([...places]),
     onPressLink: (one) => window.pressedLinks.push(one.from + '>' + one.to),
-    onChoose: (node) => window.choices.push(node?.id ?? null),
+    onChoose: (node) => {
+      window.choices.push(node?.id ?? null);
+      // As an app that keeps the choice and hands it back late.
+      if (window.handBack) setTimeout(() => window.draw({ chosen: node?.id ?? null }), window.handBack);
+    },
     ...props,
   }), document.getElementById('stage'));
 };
 window.things = () => nodes.map((one) => ({ ...one }));
 window.change = (work) => { [nodes, links] = work(nodes, links); heard(); };
-window.motion = (value) => (app.motion = value);
 window.size = (node) => {
   const g = document.createElement('canvas').getContext('2d');
   const family = getComputedStyle(document.querySelector('.mg-graph-canvas')).fontFamily;
   return boxSize(node.label, node.second, (text, line) => { g.font = (line === 'title' ? '600 13px ' : '12px ') + family; return g.measureText(text).width; });
 };
-window.draw();
+if (window.initialThings) [nodes, links] = window.initialThings;
+window.handBack = window.initial?.handBack;
+window.draw(window.initial);
 `,
   },
   bundle: true,
@@ -197,12 +204,13 @@ try {
   const headed = await beside('elm-paddle', 'paddle-set');
   const bare = await beside('peg', 'pit-wheel');
   said(headed.every((one) => one > 60) && bare.every((one) => one < 30), `an arrowhead stands at the edge of the box a line points at, where it says so (${headed} against ${bare})`);
-  const strip = await page.evaluate((one) => window.size(one), await thing('pitch'));
   const from = await on((await thing('pitch')).at);
   const to = await on((await thing('paddle-set')).at);
+  // Sixty pixels along the line from a fifth of its way, where no box lies over it.
+  const long = Math.hypot(to.x - from.x, to.y - from.y);
   const sample = Array.from({ length: 60 }, (_, i) => {
-    const x = from.x + strip.width / 2 + 2 + i;
-    return { x, y: from.y + ((to.y - from.y) * (x - from.x)) / (to.x - from.x) };
+    const t = 0.2 + i / long;
+    return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
   });
   const dashes = (await alphaAt(sample)).map((one) => one > 40);
   said(dashes.includes(true) && dashes.includes(false) && dashes.filter((one, i) => i && one !== dashes[i - 1]).length >= 6, `a dashed line has its gaps (${dashes.map((one) => (one ? '-' : ' ')).join('')})`);
@@ -273,13 +281,27 @@ try {
   await page.evaluate(() => window.draw({ chosen: 'axle' }));
   await page.waitForTimeout(500);
   const handed = await surface.getAttribute('data-view');
+  // One in sight is chosen where it stands.
+  await page.evaluate(() => window.draw({ chosen: 'mill-pond' }));
+  await page.waitForTimeout(600);
+  const seen = await surface.getAttribute('data-view');
+  said(told === 'axle' && handed === home && seen === home && (await chosen())?.startsWith('Mill pond'), `a thing the app chooses that is in sight does not move the view, nor one it hands back (${home} → ${seen})`);
+  // Zoomed in until it is not: the view glides to it, to the middle of the room over the line at the foot.
+  await surface.focus();
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('=');
+  await page.evaluate(() => window.draw({ chosen: 'oak-beam' }));
+  await page.waitForTimeout(600);
+  const near = await view();
   await page.evaluate(() => window.draw({ chosen: 'mill-pond' }));
   await page.waitForTimeout(60);
   const half = await view();
   await page.waitForTimeout(600);
   const there = await view();
-  const pond = await thing('mill-pond');
-  said(told === 'axle' && handed === home && Math.abs(there.x - pond.at.x) < 0.1 && Math.abs(there.y - pond.at.y) < 0.1 && half.x !== there.x && (await chosen())?.startsWith('Mill pond'), `a thing the app chooses is glided to (${home} → ${there.x} ${there.y}); one it hands back is left where it is`);
+  const pond = await on((await thing('mill-pond')).at);
+  const stage = await surface.boundingBox();
+  const foot = await page.locator('.mg-graph-said').boundingBox();
+  const middling = { x: stage.x + stage.width / 2, y: (stage.y + foot.y) / 2 };
+  said(there.scale === near.scale && half.x !== there.x && Math.abs(pond.x - middling.x) < 1 && Math.abs(pond.y - middling.y) < 1, `one out of sight is glided to, to the middle of the room, the zoom as it is (${pond.x.toFixed(1)} ${pond.y.toFixed(1)}, the middle ${middling.x.toFixed(1)} ${middling.y.toFixed(1)})`);
   await page.evaluate(() => (window.motion('off'), window.draw({ chosen: undefined })));
   await esc();
 
@@ -355,6 +377,207 @@ try {
   const close = await timed();
   const line = (one) => `${one.middle?.toFixed(1)} ms a frame (worst ${one.worst?.toFixed(1)}), ${one.boxes} of them boxes`;
   said(whole.panned > 5 && whole.frames > 5 && close.frames > 5 && whole.middle < 250 && close.middle < 250, `5,000 things panned: all in sight ${line(whole)}; zoomed in ${line(close)}`);
+
+  // What follows has a page of its own each, opened as an app would open it.
+  const opening = async ({ initial = {}, things: ownThings, width = 1440, height = 860, css = '' } = {}) => {
+    const own = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+    own.on('pageerror', (error) => errors.push(error.message));
+    await own.setContent(`<!doctype html><html data-tier="full"><body style="margin:0"><div id="stage" style="width:${width}px;height:${height}px"></div></body></html>`);
+    await own.addStyleTag({ content: file('.css') + css });
+    await own.evaluate(([initial, ownThings]) => Object.assign(window, { initial, initialThings: ownThings }), [initial, ownThings]);
+    await own.addScriptTag({ content: file('.js') });
+    const surface = own.locator('.mg-graph-surface');
+    const frames = () => own.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+    await frames();
+    const raw = () => surface.getAttribute('data-view');
+    const view = async () => {
+      const [x, y, scale, down = scale] = (await raw()).split(' ').map(Number);
+      return { x, y, scale, down };
+    };
+    const on = async (at) => {
+      const box = await surface.boundingBox();
+      const seen = await view();
+      return { x: box.x + box.width / 2 + (at.x - seen.x) * seen.scale, y: box.y + box.height / 2 + (at.y - seen.y) * seen.down };
+    };
+    const things = () => own.evaluate(() => window.things());
+    const at = async (id) => on((await things()).find((one) => one.id === id).at);
+    const size = async (id) => own.evaluate((one) => window.size(one), (await things()).find((one) => one.id === id));
+    const press = async (point) => {
+      await own.mouse.click(point.x, point.y);
+      await frames();
+    };
+    const key = async (name, times = 1) => {
+      await surface.focus();
+      for (let i = 0; i < times; i += 1) await own.keyboard.press(name);
+      await frames();
+    };
+    const chosen = async () => /^Mill: (.+), \d+ linked$/.exec((await surface.getAttribute('aria-label')) ?? '')?.[1] ?? null;
+    const resize = async (width, height) => {
+      await own.evaluate(([w, h]) => Object.assign(document.getElementById('stage').style, { width: `${w}px`, height: `${h}px` }), [width, height]);
+      await frames();
+    };
+    return { page: own, surface, frames, raw, view, on, at, size, press, key, chosen, resize };
+  };
+  const node = (id, x, y) => ({ id, label: id, at: { x, y } });
+  const sizes = [[80, 220], [140, 240], [220, 250], [300, 260], [500, 400], [800, 560], [1100, 700], [1440, 860]];
+  const close_ = (a, b, by) => Math.abs(a - b) <= by;
+
+  // A stage smaller than a box, growing.
+  {
+    // With no row of tools, so that the stage is the size said.
+    const initial = { tools: false };
+    const full = await opening({ initial });
+    const opened = await full.raw();
+    await full.page.close();
+    const small = await opening({ initial, width: 40, height: 200 });
+    const tiny = await small.view();
+    for (const [width, height] of sizes) await small.resize(width, height);
+    await small.page.waitForTimeout(600);
+    const grown = await small.raw();
+    said(tiny.scale > 0.01 && grown === opened, `a graph opened in a stage 40 px wide is not lost (${tiny.scale}), and grown to 1440 px it is seen as one opened there (${grown} against ${opened})`);
+    await small.page.close();
+    const zoomed = await opening({ initial, width: 200, height: 200 });
+    await zoomed.key('=');
+    const at200 = await zoomed.view();
+    for (const [width, height] of sizes.slice(3)) await zoomed.resize(width, height);
+    await zoomed.page.waitForTimeout(600);
+    const after = await zoomed.view();
+    said(at200.scale > 0.01 && after.scale === at200.scale, `a person's zoom in a stage of 200 px stays as the stage grows (${at200.scale} then ${after.scale})`);
+    await zoomed.page.close();
+  }
+
+  // A very wide graph, seen whole again after zooming in.
+  {
+    const wide = await opening({ things: [[node('here', 0, 0), node('far', 100000, 0)], []] });
+    const whole = (await wide.view()).scale;
+    await wide.key('=', 6);
+    await wide.key('-', 20);
+    const out = (await wide.view()).scale;
+    said(out === whole, `zoomed in six steps and out twenty, a graph 100,000 wide ends as it was fitted (${whole}, then ${out})`);
+    await wide.page.close();
+  }
+
+  // Across alone, the arrows go by what is seen.
+  {
+    const across = await opening({ initial: { zoom: 'across', limits: { min: 0, max: 10 } }, things: [[node('a', 0, 0), node('b', 100, 200)], [{ from: 'a', to: 'b' }]] });
+    await across.press(await across.at('a'));
+    await across.key('Shift+ArrowRight');
+    const line = await across.page.evaluate(() => window.pressedLinks.at(-1) ?? null);
+    await across.key('ArrowRight');
+    const went = await across.chosen();
+    said(line === 'a>b' && went?.startsWith('b'), `across alone, → and Shift+→ go by where things are seen (${(await across.view()).scale} across: line ${line}, chosen ${went})`);
+    await across.page.close();
+  }
+
+  // Chosen from the start, and before its thing is there.
+  {
+    const limits = { min: 1, max: 8 };
+    const start = await opening({ initial: { chosen: 'far', limits }, things: [[node('here', 0, 0), node('far', 100000, 0)], []] });
+    const at = (await start.view()).x;
+    said(close_(at, 100000, 1), `a thing chosen from the start is gone to (${at})`);
+    await start.page.close();
+    const late = await opening({ initial: { chosen: 'late', limits }, things: [[node('here', 0, 0)], []] });
+    await late.page.evaluate(() => window.change((nodes, links) => [[...nodes, { id: 'late', label: 'late', at: { x: 5000, y: 0 } }], links]));
+    await late.frames();
+    const then = (await late.view()).x;
+    said(close_(then, 5000, 1),`one chosen before its thing is in the source is gone to as it comes (${then})`);
+    await late.page.close();
+  }
+
+  // A person's presses, handed back late.
+  {
+    const pair = [[node('a', 0, 0), node('b', 600, 0)], []];
+    const back = await opening({ initial: { chosen: null, handBack: 100 }, things: pair });
+    await back.page.evaluate(() => window.motion('on'));
+    // Wheeled so that the first box is cut at the left edge: a choice taken for the app's would move the view to it.
+    const box = await back.surface.boundingBox();
+    const first = await back.at('a');
+    await back.surface.dispatchEvent('wheel', { deltaX: first.x - box.x - 20, deltaY: 0 });
+    await back.frames();
+    const before = await back.raw();
+    const a = await back.at('a');
+    const b = await back.at('b');
+    await back.page.mouse.click(a.x, a.y);
+    await back.page.waitForTimeout(20);
+    await back.page.mouse.click(b.x, b.y);
+    await back.page.waitForTimeout(900);
+    said((await back.raw()) === before && (await back.chosen())?.startsWith('b'), `two presses 20 ms apart, each handed back 100 ms later, leave the view where it is (${before} → ${await back.raw()}) and the second chosen`);
+    await back.page.close();
+    const pending = await opening({ initial: { chosen: null }, things: pair });
+    await pending.page.evaluate(() => window.draw({ chosen: 'late' }));
+    await pending.frames();
+    await pending.press(await pending.at('b'));
+    const stood = await pending.raw();
+    await pending.page.evaluate(() => window.draw({ chosen: 'b' }));
+    await pending.page.evaluate(() => window.change((nodes, links) => [[...nodes, { id: 'late', label: 'late', at: { x: 5000, y: 0 } }], links]));
+    await pending.frames();
+    said((await pending.raw()) === stood, `a thing the app chose before it was there does not pull the view away once the person has pressed another (${stood} → ${await pending.raw()})`);
+    await pending.page.close();
+  }
+
+  // The line pointed at is lit.
+  {
+    const lit = await opening();
+    const rim = await lit.at('wheel-rim');
+    const wheel = await lit.at('water-wheel');
+    const middle = { x: (rim.x + wheel.x) / 2, y: (rim.y + wheel.y) / 2 };
+    const ink = () =>
+      lit.page.evaluate((at) => {
+        const canvas = document.querySelector('.mg-graph-canvas');
+        const box = canvas.getBoundingClientRect();
+        const ratio = canvas.width / box.width;
+        const data = canvas.getContext('2d').getImageData(Math.round((at.x - box.x) * ratio), Math.round((at.y - box.y - 3) * ratio), 1, Math.round(6 * ratio)).data;
+        return Math.max(...data.filter((_, i) => i % 4 === 3));
+      }, middle);
+    const plain = await ink();
+    await lit.page.mouse.move(middle.x, middle.y);
+    await lit.frames();
+    const pointed = await ink();
+    const still = await framesAsked(lit.page, 1000);
+    await lit.page.mouse.move(2, 2);
+    await lit.frames();
+    said(pointed > plain + 40 && (await ink()) === plain && still.asked === 0, `a line pointed at is lit, and not once left (${plain}, ${pointed}), with ${still.asked} frames asked for at rest`);
+    await lit.page.close();
+  }
+
+  // The line at the foot covers no box.
+  for (const look of ['plain', 'boxed']) {
+    const foot = await opening({ initial: { look } });
+    const covered = async () => {
+      const line = await foot.page.locator(look === 'boxed' ? '.mg-graph-status' : '.mg-graph-said').boundingBox();
+      const under = [];
+      for (const one of await foot.page.evaluate(() => window.things())) {
+        const at = await foot.on(one.at);
+        const size = await foot.size(one.id);
+        if (at.x + size.width / 2 > line.x && at.x - size.width / 2 < line.x + line.width && at.y + size.height / 2 > line.y) under.push(one.label);
+      }
+      return under;
+    };
+    const was = await foot.raw();
+    await foot.press(await foot.at('wedge'));
+    const under = await covered();
+    said(!under.length && (await foot.raw()) === was, `${look}: no box is under the line at the foot (${under.join(', ') || 'none'}), and choosing moves nothing`);
+    await foot.page.close();
+  }
+
+  // A page whose own letters come later has its boxes measured again.
+  {
+    const late = await opening({ css: '.mg-graph-canvas { font-family: Late, sans-serif !important }' });
+    const was = await late.size('peg');
+    await late.page.evaluate(async () => {
+      // Wider by a good deal than the letters it takes the place of.
+      const face = new FontFace('Late', 'local("DejaVu Sans Mono"), local("DejaVuSansMono")', { sizeAdjust: '140%' });
+      document.fonts.add(face);
+      await face.load();
+    });
+    await late.page.waitForTimeout(100);
+    await late.frames();
+    const now = await late.size('peg');
+    const at = await late.at('peg');
+    await late.press({ x: at.x + now.width / 2 - 1.5, y: at.y });
+    said(now.width > was.width + 3 && (await late.chosen())?.startsWith('Peg'), `boxes are measured again once the page's letters have loaded (${was.width} then ${now.width} wide: ${await late.chosen()})`);
+    await late.page.close();
+  }
 
   assert.deepEqual(errors, []);
   said(true, 'no page errors');

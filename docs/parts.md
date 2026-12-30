@@ -302,7 +302,11 @@ const source: GraphSource = {
   the rest dots until zoomed in; the chosen one is always a box. A search looks in `second` too. It is not
   `look="boxed"`, which is the stage's look and has nothing to do with the things' marks.
 - A link's `dashed` and `arrow` (at `to`), with every mark. Lines are straight.
-- `chosen` keeps the choice with the app: set it and the view glides there; `onChoose` tells each choice a person makes.
+- `chosen` keeps the choice with the app: where the thing it sets is not whole in sight, the view glides there, the zoom
+  as it is; `onChoose` tells each choice a person makes, to hand back. Given from the start, or before its thing is in
+  the source, it is gone to as the thing comes.
+- A stage too small for the marks fits their middles, and the graph is fitted again as the stage grows. Among boxes the
+  fit leaves the line at the foot free. With `zoom="across"` the arrows go by where things are seen.
 - `onPressLink`: a press on a line, or Shift and an arrow toward the thing at its other end from the chosen one.
 - `zoom="across"` stretches the places sideways only. `limits={{ min, max }}` bounds the zoom and the fit; with given
   places and none said, both go out as far as the graph needs.

@@ -19,7 +19,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { GraphDeep, GraphDeepHandle, GraphLink, GraphNode, GraphSource, GraphView, LayoutForces, Point } from '../core/graph.ts';
-import { dotRadius, fitView, givenPlaces, hitAt, inkOf, kept, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
+import { asSeen, dotRadius, fitView, givenPlaces, hitAt, inkOf, inSight, kept, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
 import type { Box, BoxSize } from '../core/graphboxes.ts';
 import { boxAt, boxesChosen, boxSize, nearLine } from '../core/graphboxes.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
@@ -39,6 +39,10 @@ const SLICE_MS = 8;
 /** Up to how many things every title is written in three dimensions; past it, the most linked (`NAMED`) and the chosen. */
 const ALL_NAMED = 12;
 const NAMED = 10;
+/** How long a stage that was too small for a graph's marks must keep its size, once they fit, before the fit is kept. */
+const GROWN_MS = 300;
+/** How long a choice told to the app is waited for: handed back within it, it is not taken for one of the app's own. */
+const HANDED_MS = 10_000;
 
 export interface GraphCanvasProps {
   /** Fade changed nodes and settle the others in the two-dimensional view. */
@@ -124,11 +128,15 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const [deepSaid, setDeepSaid] = useState<string | null>(null);
   const words = props.words ?? ownWords;
   const off = props.hidden ?? ownOff;
-  const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, hover: null as string | null, chosen: null as string | null, shown: new Set<string>(), deep: null as GraphDeepHandle | null, moves: 0, seek: null as string | null, travel: null as { from: GraphView; to: GraphView; done: number } | null });
+  // `seek`: the thing the app chose and the view has yet to go to. `unkept`: the stage's size at the last fit of one too
+  // small for the marks, while no fit is kept (null where none was).
+  const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, unkept: null as string | null, hover: null as string | null, over: null as GraphLink | null, chosen: null as string | null, shown: new Set<string>(), deep: null as GraphDeepHandle | null, moves: 0, seek: props.chosen ?? null, travel: null as { from: GraphView; to: GraphView; done: number } | null });
   // The boxes' sizes by their words, and which things are boxes, kept until what they go by changes.
   const sized = useRef({ font: '', sizes: new Map<string, BoxSize>(), key: '', chosen: new Map<string, BoxSize>(), measure: null as CanvasRenderingContext2D | null });
-  // The last choice this graph told of or heard: one from the app that differs is glided to.
-  const picked = useRef(props.chosen);
+  // The choices told to the app that it has not handed back: any other it sets is one of its own, and is gone to.
+  const handed = useRef<{ id: string | null; at: number }[]>([]);
+  const appChosen = useRef(props.chosen);
+  appChosen.current = props.chosen;
   const displayed = useRef<ReadonlyMap<string, Point> | null>(null);
   const settledTold = useRef(onSettled);
   settledTold.current = onSettled;
@@ -157,19 +165,43 @@ export function GraphCanvas(props: GraphCanvasProps) {
   // Chosen and told: the app hears each choice, by a press or by the keys, as the node it is.
   const told = useRef({ onChoose, onOpen, nodes });
   told.current = { onChoose, onOpen, nodes };
+  // A person's press or arrow: no glide the app asked for goes on, nor waits for its thing.
+  const theirs = () => (state.current.seek = state.current.travel = null);
   const choose = (id: string | null) => {
-    picked.current = id;
+    theirs();
+    const sent = handed.current;
+    const last = sent.at(-1);
+    if (appChosen.current !== undefined && (last ? last.id !== id : appChosen.current !== id)) sent.push({ id, at: performance.now() });
     setChosen(id);
     told.current.onChoose?.(id === null ? null : (told.current.nodes.find((one) => one.id === id) ?? null));
   };
   const forcesKey = JSON.stringify(forces ?? {});
 
+  const first = useRef(true);
   useEffect(() => {
-    if (props.chosen === undefined || props.chosen === picked.current) return;
-    picked.current = props.chosen;
+    // One given from the start is sought already.
+    if (first.current) return void (first.current = false);
+    if (props.chosen === undefined) return;
+    handed.current = handed.current.filter((one) => performance.now() - one.at < HANDED_MS);
+    const back = handed.current.findIndex((one) => one.id === props.chosen);
+    if (back >= 0) return void handed.current.splice(0, back + 1);
+    handed.current = [];
     state.current.seek = props.chosen;
     app.frames.invalidate();
   }, [props.chosen]);
+
+  // A page's own letters may come after the boxes were measured: they are measured again.
+  useEffect(() => {
+    const again = () => {
+      sized.current.sizes.clear();
+      sized.current.key = '';
+      state.current.moves += 1;
+      app.frames.invalidate();
+    };
+    document.fonts?.addEventListener('loadingdone', again);
+    void document.fonts?.ready.then(again);
+    return () => document.fonts?.removeEventListener('loadingdone', again);
+  }, []);
 
   // The boxes' letters, the page's own; where they change, sizes are measured again.
   const fontsOf = (surface: Element) => {
@@ -198,22 +230,27 @@ export function GraphCanvas(props: GraphCanvasProps) {
     kept.chosen = new Map(all.filter((one) => taken.has(one.id)).map((one) => [one.id, one]));
     return kept.chosen;
   };
+  // A thing's box's size, measured once for its words.
+  const sizeOf = (node: GraphNode, fonts: { title: string; second: string }): BoxSize => {
+    const kept = sized.current;
+    const words = `${node.label}\n${node.second ?? ''}`;
+    let size = kept.sizes.get(words);
+    if (!size) {
+      const g = (kept.measure ??= document.createElement('canvas').getContext('2d')!);
+      size = boxSize(node.label, node.second, (text, line) => {
+        g.font = fonts[line];
+        return g.measureText(text).width;
+      });
+      kept.sizes.set(words, size);
+    }
+    return size;
+  };
   // Every placed thing's box, in the source's order, about its place in the graph.
   const allBoxes = (fonts: { title: string; second: string }): (Box & BoxSize)[] => {
-    const kept = sized.current;
-    const g = (kept.measure ??= document.createElement('canvas').getContext('2d')!);
-    const measure = (text: string, line: 'title' | 'second') => {
-      g.font = fonts[line];
-      return g.measureText(text).width;
-    };
     const out: (Box & BoxSize)[] = [];
     for (const node of source.nodes()) {
       const at = state.current.places.get(node.id);
-      if (!at) continue;
-      const words = `${node.label}\n${node.second ?? ''}`;
-      const size = kept.sizes.get(words) ?? boxSize(node.label, node.second, measure);
-      kept.sizes.set(words, size);
-      out.push({ ...size, id: node.id, x: at.x, y: at.y });
+      if (at) out.push({ ...sizeOf(node, fonts), id: node.id, x: at.x, y: at.y });
     }
     return out;
   };
@@ -277,26 +314,93 @@ export function GraphCanvas(props: GraphCanvasProps) {
     };
     // The room no panel covers, where the dock's panels lie over the graph (decision 0164): its size, and how far its
     // middle stands from the stage's, in the stage's pixels.
+    // Among boxes the line at the foot that lies over the stage is left out of the room too.
     const roomNow = () => {
       const { width, height } = size();
-      if (!underBody(element)) return { width, height, dx: 0, dy: 0 };
-      const room = roomOf(element);
-      return { width: room.width, height: room.height, dx: room.x - element.clientLeft + room.width / 2 - width / 2, dy: room.y - element.clientTop + room.height / 2 - height / 2 };
+      let room = { x: 0, y: 0, width, height };
+      if (underBody(element)) {
+        const open = roomOf(element);
+        room = { x: open.x - element.clientLeft, y: open.y - element.clientTop, width: open.width, height: open.height };
+      }
+      if (drawing.current.marks === 'boxes') {
+        const line = element.querySelector<HTMLElement>(':scope > .mg-graph-said, :scope > .mg-graph-status');
+        const over = line?.offsetHeight ? line.offsetTop - room.y : 0;
+        // A stage hardly taller than the line keeps its whole height.
+        if (over >= 40) room.height = Math.min(room.height, over);
+      }
+      return { width: room.width, height: room.height, dx: room.x + room.width / 2 - width / 2, dy: room.y + room.height / 2 - height / 2 };
     };
-    const fit = (): boolean => {
-      const { width, height, dx, dy } = roomNow();
+    // The whole graph as it fits the room, worked out again only as the places or the room change.
+    let fittedWhole: { key: string; view: ReturnType<typeof fitView> } = { key: '', view: null };
+    const whole = (room: { width: number; height: number }) => {
       const { marks, titles, given, limits, zoom } = drawing.current;
-      if (!state.current.places.size || width <= 0 || height <= 0) return false;
+      if (!state.current.places.size || room.width <= 0 || room.height <= 0) return null;
+      const fonts = marks === 'boxes' ? fontsOf(surface) : undefined;
+      const key = JSON.stringify([state.current.moves, state.current.places.size, room.width, room.height, marks, titles, given, limits, zoom, sized.current.font]);
+      if (key === fittedWhole.key) return fittedWhole.view;
       // Titles under dots take room below and either side of the things at the edges; a box takes its own size, and a
       // little round it.
-      const room = titles === 'under' ? 96 : 60;
-      const things =
-        marks === 'boxes'
-          ? allBoxes(fontsOf(surface)).map((one) => ({ x: one.x, y: one.y, width: one.width + 16, height: one.height + 24 }))
-          : [...state.current.places.values()].map((one) => ({ x: one.x, y: one.y, width: room, height: room }));
-      const view = fitView(things, width, height, { min: limits?.min ?? (given ? 0 : 0.05), max: limits?.max ?? (marks === 'squares' ? 4 : 3), across: zoom === 'across' })!;
-      state.current.view = { ...view, x: view.x - dx / view.scale, y: view.y - dy / (view.down ?? view.scale) };
-      return true;
+      const about = titles === 'under' ? 96 : 60;
+      const things = fonts
+        ? allBoxes(fonts).map((one) => ({ x: one.x, y: one.y, width: one.width + 16, height: one.height + 24 }))
+        : [...state.current.places.values()].map((one) => ({ x: one.x, y: one.y, width: about, height: about }));
+      const view = fitView(things, room.width, room.height, { min: limits?.min ?? (given ? 0 : 0.05), max: limits?.max ?? (marks === 'squares' ? 4 : 3), across: zoom === 'across', middles: given || marks === 'boxes' });
+      fittedWhole = { key, view };
+      return view;
+    };
+    const fit = () => {
+      const room = roomNow();
+      const view = whole(room);
+      if (!view) return null;
+      const { x, y, scale, down } = view;
+      state.current.view = { x: x - room.dx / scale, y: y - room.dy / (down ?? scale), scale, ...(down === undefined ? {} : { down }) };
+      return view;
+    };
+    // A fit of a stage too small for the marks is not kept: it is made again as the stage grows, until one with room has
+    // stood for a moment.
+    let growing = 0;
+    const keep = () => {
+      clearTimeout(growing);
+      state.current.fitted = true;
+      state.current.unkept = null;
+    };
+    const fitFirst = (done: boolean) => {
+      const now = state.current;
+      const made = !now.fitted || !done ? fit() : undefined;
+      if (!done || now.fitted) return;
+      if (made?.cramped) {
+        clearTimeout(growing);
+        now.unkept = '';
+      } else if (made && now.unkept !== null) {
+        const { width, height } = size();
+        if (now.unkept !== `${width} ${height}`) {
+          now.unkept = `${width} ${height}`;
+          clearTimeout(growing);
+          growing = window.setTimeout(() => (keep(), app.frames.invalidate()), GROWN_MS);
+        }
+      } else if (made || !drawing.current.given) keep();
+    };
+    // The thing the app chose is gone to where its mark is not whole in the room no panel covers: to the middle of it,
+    // the zoom as it is. While no fit is kept, it is gone to again after each.
+    const seekChosen = () => {
+      const now = state.current;
+      if (now.seek === null || !(now.fitted || now.unkept !== null)) return;
+      const id = now.seek;
+      const sought = now.places.get(id);
+      const node = sought && now.shown.has(id) ? source.nodes().find((one) => one.id === id) : undefined;
+      if (!sought || !node) return;
+      const room = roomNow();
+      const { width, height } = size();
+      const { marks } = drawing.current;
+      const aim = now.travel?.to ?? now.view;
+      const r = markRadius({ marks, neighbours: neighbours.current, chosen: id, view: aim }, id);
+      const mark = marks === 'boxes' ? sizeOf(node, fontsOf(surface)) : { width: r * 2, height: r * 2 };
+      if (!inSight(onScreen(sought, aim, width, height), mark, { x: width / 2 + room.dx - room.width / 2, y: height / 2 + room.dy - room.height / 2, width: room.width, height: room.height })) {
+        const to = { ...aim, x: sought.x - room.dx / aim.scale, y: sought.y - room.dy / (aim.down ?? aim.scale) };
+        if (now.fitted && moving(app)) now.travel = { from: now.view, to, done: 0 };
+        else [now.view, now.travel] = [to, null];
+      }
+      if (now.fitted) now.seek = null;
     };
     let motion: GraphMotion | undefined;
     let animating = false;
@@ -305,17 +409,12 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const now = state.current;
       const done = settle();
       // Given places are fitted the first time there are things and a stage with a size.
-      const fitted = !now.fitted || !done ? fit() : true;
-      if (done && (fitted || !drawing.current.given)) now.fitted = true;
-      // A thing the app chose is glided to, once there is a view to glide from.
-      const sought = now.seek && now.fitted ? now.places.get(now.seek) : undefined;
-      if (sought && now.shown.has(now.seek!)) {
-        const { dx, dy } = roomNow();
-        const to = { ...now.view, x: sought.x - dx / now.view.scale, y: sought.y - dy / (now.view.down ?? now.view.scale) };
-        if (moving(app)) now.travel = { from: now.view, to, done: 0 };
-        else now.view = to;
-        now.seek = null;
-      } else if (now.travel) {
+      fitFirst(done);
+      // With no limits of the app's, how far out the whole is fitted is kept at hand for a zoom out.
+      if (drawing.current.given && !drawing.current.limits) whole(roomNow());
+      const going = now.travel;
+      seekChosen();
+      if (now.travel && now.travel === going) {
         const travel = now.travel;
         travel.done = Math.min(1, travel.done + dt / 0.32);
         const t = 1 - (1 - travel.done) ** 2;
@@ -367,6 +466,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
         phase: flow ? (time % 1200) / 1200 : undefined,
         neighbours: neighbours.current,
         hover: now.hover,
+        overLink: now.over,
         chosen: now.chosen,
         colour: colourNow,
         marks: marksNow,
@@ -382,12 +482,14 @@ export function GraphCanvas(props: GraphCanvasProps) {
         const view = state.current.view;
         const middle = roomNow();
         const p = about ?? { x: width / 2 + middle.dx, y: height / 2 + middle.dy };
-        const { limits, zoom } = drawing.current;
+        const { limits, zoom, given } = drawing.current;
         const was = view.down ?? view.scale;
         const wx = view.x + (p.x - width / 2) / view.scale;
         const wy = view.y + (p.y - height / 2) / was;
-        // With no limits given, a view fitted further out than the usual is not snapped back in.
-        const scale = Math.min(limits?.max ?? 8, Math.max(limits?.min ?? Math.min(0.02, view.scale), view.scale * factor));
+        // With no limits given: out as far as the whole of given places is fitted, and a view already further out is not
+        // snapped back in.
+        const least = Math.min(0.02, view.scale, (given ? fittedWhole.view?.scale : undefined) ?? 0.02);
+        const scale = Math.min(limits?.max ?? 8, Math.max(limits?.min ?? least, view.scale * factor));
         const down = zoom === 'across' ? was : scale;
         state.current.view = { x: wx - (p.x - width / 2) / scale, y: wy - (p.y - height / 2) / down, scale, ...(zoom === 'across' ? { down } : {}) };
         moved();
@@ -397,7 +499,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
         state.current.view = { ...view, x: view.x - dx / view.scale, y: view.y - dy / (view.down ?? view.scale) };
         moved();
       },
-      fit: () => ((state.current.travel = null), fit(), app.frames.invalidate()),
+      fit: () => (fit(), moved()),
       nudge: (dx, dy) => nudged(dx, dy, state.current.places, state.current.view),
       frameSelection: () => {
         const now = state.current;
@@ -412,8 +514,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
     });
     // The person has moved the view: it is theirs, and no glide goes on. An empty graph is still to be fitted.
     function moved() {
-      state.current.travel = state.current.seek = null;
-      if (state.current.places.size || !drawing.current.given) state.current.fitted = true;
+      theirs();
+      if (state.current.places.size || !drawing.current.given) keep();
       app.frames.invalidate();
     }
     const watch = new ResizeObserver(() => app.frames.invalidate());
@@ -427,6 +529,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       unframe();
       rest();
       stopNav();
+      clearTimeout(growing);
       watch.disconnect();
       looks.disconnect();
     };
@@ -517,8 +620,12 @@ export function GraphCanvas(props: GraphCanvasProps) {
 
   // The arrows go along the chosen thing's links to the nearest that lies their way; with nothing chosen, the thing
   // nearest the middle is chosen first.
-  const nudged = (dx: number, dy: number, places: ReadonlyMap<string, Point>, middle: Point): boolean => {
+  const nudged = (dx: number, dy: number, at: ReadonlyMap<string, Point>, about: Point): boolean => {
     const now = state.current;
+    theirs();
+    // By where things are seen, which a zoom across alone changes.
+    const places = asSeen(at, now.view);
+    const middle = places === at ? about : { x: about.x * now.view.scale, y: about.y * now.view.down! };
     if (!now.chosen || !places.has(now.chosen)) {
       let best: string | null = null;
       let far = Infinity;
@@ -552,15 +659,16 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const { at, width, height } = onCanvas(event);
     const now = state.current;
     const places = displayed.current ?? now.places;
-    let dots: ReadonlySet<string> = now.shown;
-    // A box is drawn over the rest, so it is found first.
+    let dots: { has(id: string): boolean } = now.shown;
+    // A box is drawn over the rest, so it is found first. Nothing over all the things is built: the pointer moves often.
     if (marks === 'boxes') {
       const boxes = sized.current.chosen;
-      const drawn: Box[] = [];
-      for (const [id, size] of boxes) if (now.shown.has(id) && places.has(id)) drawn.push({ ...size, id, ...onScreen(places.get(id)!, now.view, width, height) });
+      const drawn = (function* (): Generator<Box> {
+        for (const [id, size] of boxes) if (now.shown.has(id) && places.has(id)) yield { ...size, id, ...onScreen(places.get(id)!, now.view, width, height) };
+      })();
       const hit = boxAt(at, drawn);
       if (hit !== null) return hit;
-      dots = new Set([...now.shown].filter((id) => !boxes.has(id)));
+      dots = { has: (id) => now.shown.has(id) && !boxes.has(id) };
     }
     const reach = marks === 'squares' ? 9 : (id: string) => Math.max(9, markRadius({ marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view }, id) + 3);
     return hitAt(at, places, now.view, width, height, reach, dots);
@@ -589,7 +697,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
     if (event.shiftKey && onPressLink && chosen && event.key.startsWith('Arrow') && flat) {
       event.preventDefault();
       event.stopPropagation();
-      const to = linkedToward(chosen, event.key, state.current.places, neighbours.current);
+      theirs();
+      const to = linkedToward(chosen, event.key, asSeen(state.current.places, state.current.view), neighbours.current);
       const between = to && shown.has(to) ? source.links().find((one) => (one.from === chosen && one.to === to) || (one.to === chosen && one.from === to)) : undefined;
       if (between) onPressLink(between);
       return;
@@ -645,17 +754,23 @@ export function GraphCanvas(props: GraphCanvasProps) {
         onPointerMove={(event) => {
           if (!flat) return;
           const hover = pointAt(event);
-          if (onPressLink) event.currentTarget.style.cursor = hover === null && linkAt(event) ? 'pointer' : '';
-          if (hover !== state.current.hover) {
+          // A thing is found before a line.
+          const over = onPressLink && hover === null ? linkAt(event) : null;
+          if (onPressLink) event.currentTarget.style.cursor = over ? 'pointer' : '';
+          if (hover !== state.current.hover || over?.from !== state.current.over?.from || over?.to !== state.current.over?.to) {
             state.current.hover = hover;
+            state.current.over = over;
             app.frames.invalidate();
           }
         }}
         onPointerLeave={() => {
-          state.current.hover = null;
+          state.current.hover = state.current.over = null;
           app.frames.invalidate();
         }}
-        onPointerDown={(event) => (pressed.current = { x: event.clientX, y: event.clientY })}
+        onPointerDown={(event) => {
+          theirs();
+          pressed.current = { x: event.clientX, y: event.clientY };
+        }}
         onClick={(event) => {
           if (!flat || !wasClick(event)) return;
           const hit = pointAt(event);
@@ -686,10 +801,17 @@ export function GraphCanvas(props: GraphCanvasProps) {
             {status ? status(chosenNode ?? null) : said}
           </p>
         ) : (
-          chosenNode && (
-            <p class="mg-graph-said" role="status">
-              {chosenNode.label} · {chosenNode.second && `${chosenNode.second} · `}
-              {chosenNode.kind} · {neighbours.current.get(chosenNode.id)?.size ?? 0} linked
+          // Among boxes it is there with nothing chosen too, unseen, so that the fit can leave its height free.
+          (chosenNode || marks === 'boxes') && (
+            <p class={`mg-graph-said${marks === 'boxes' ? ` is-held${chosenNode ? '' : ' is-bare'}` : ''}`} role="status">
+              {chosenNode ? (
+                <>
+                  {chosenNode.label} · {chosenNode.second && `${chosenNode.second} · `}
+                  {chosenNode.kind} · {neighbours.current.get(chosenNode.id)?.size ?? 0} linked
+                </>
+              ) : (
+                '\u00a0'
+              )}
             </p>
           )
         )}

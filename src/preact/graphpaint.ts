@@ -21,6 +21,8 @@ export interface GraphPaint {
   neighbours: ReadonlyMap<string, ReadonlySet<string>>;
   hover: string | null;
   chosen: string | null;
+  /** The line pointed at, where lines may be pressed: lit as the lines of a chosen thing are. */
+  overLink?: GraphLink | null;
   colour: (kind: string) => string;
   marks: 'squares' | 'dots' | 'boxes';
   titles: 'beside' | 'under';
@@ -74,7 +76,8 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
   g.lineWidth = 1;
   for (const link of paint.links) {
     if (!shown.has(link.from) || !shown.has(link.to) || !places.has(link.from) || !places.has(link.to)) continue;
-    const on = lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus);
+    const over = paint.overLink?.from === link.from && paint.overLink.to === link.to;
+    const on = over || (lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus));
     g.strokeStyle = ink;
     const strength = boxed ? (on ? 0.8 : lit ? 0.12 : 0.4) : dots ? (on ? 0.55 : lit ? 0.12 : 0.3) : on ? 0.75 : lit ? 0.06 : 0.18;
     const opacity = Math.min(paint.alpha?.get(link.from) ?? 1, paint.alpha?.get(link.to) ?? 1);

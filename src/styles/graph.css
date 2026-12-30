@@ -97,6 +97,18 @@
   pointer-events: none;
 }
 
+/* Among boxes: one line whatever it says, its height left free by the fit; unseen with nothing to say. */
+.mg-graph-said.is-held {
+  max-width: calc(100% - 42px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-graph-said.is-bare {
+  opacity: 0;
+}
+
 /*
  * The boxed stage (gap 65), as Mythwright's graph draws it: a box on the page's ground with room round it, a status
  * line at its foot saying how it is moved or what is chosen, and three dimensions drawn into it.

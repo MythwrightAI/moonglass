@@ -189,12 +189,35 @@ export interface Room extends Point {
   height: number;
 }
 
+/** How far apart, in pixels, middles fitted into a room too small for the marks stay from its edges, both together. */
+const MARGIN = 16;
+
+/**
+ * The places as they are seen, for what goes by where things stand on the screen (the arrows): the same places, unless
+ * the view is stretched across alone.
+ */
+export function asSeen(places: ReadonlyMap<string, Point>, view: GraphView): ReadonlyMap<string, Point> {
+  const { scale, down = scale } = view;
+  if (down === scale) return places;
+  return new Map([...places].map(([id, at]) => [id, { x: at.x * scale, y: at.y * down }]));
+}
+
+/** Whether a mark of `size`, its middle `at` on the canvas, is whole inside `room`. */
+export function inSight(at: Point, size: { width: number; height: number }, room: Room): boolean {
+  return at.x - size.width / 2 >= room.x && at.x + size.width / 2 <= room.x + room.width && at.y - size.height / 2 >= room.y && at.y + size.height / 2 <= room.y + room.height;
+}
+
 /**
  * The largest scale in `min`…`max`, and the middle, at which everything stands whole in `width` × `height`; null with
  * nothing to fit. Where even `min` is too large, `min`. `across` scales each axis alone, down at most 1.
+ *
+ * With `middles`, a room too small for the marks however far out does not shrink the graph to a point: along such an
+ * axis the middles are fitted with a small margin (a scale of 1 where the room is smaller than that, or all stand at one
+ * place), and the view says it is `cramped`.
  */
-export function fitView(things: readonly Room[], width: number, height: number, options: { min: number; max: number; across?: boolean }): GraphView | null {
+export function fitView(things: readonly Room[], width: number, height: number, options: { min: number; max: number; across?: boolean; middles?: boolean }): (GraphView & { cramped?: true }) | null {
   if (!things.length) return null;
+  const floor = options.middles ? 0 : options.min;
   // Along one axis: from too large a scale down to where the two that stand furthest out just fit.
   const along = (key: 'x' | 'y', size: 'width' | 'height', room: number, most: number) => {
     let scale = most;
@@ -208,9 +231,33 @@ export function fitView(things: readonly Room[], width: number, height: number, 
       const over = (high[key] - low[key]) * scale + (high[size] + low[size]) / 2 - room;
       const next = (room - (high[size] + low[size]) / 2) / (high[key] - low[key]);
       if (over <= 1e-6 || !(next < scale) || turn > 60) return scale;
-      scale = Math.max(options.min, next, 1e-9);
-      if (scale <= options.min) return scale;
+      scale = Math.max(floor, next, 1e-9);
+      if (scale <= Math.max(floor, 1e-9)) return scale;
     }
+  };
+  // With `middles`: the scale the marks fit at along one axis (none where all stand at one place), or, where they fit
+  // at none, the scale the middles fit at.
+  const held = (key: 'x' | 'y', size: 'width' | 'height', room: number, most: number): { scale: number | null; cramped: boolean } => {
+    let low = Infinity;
+    let high = -Infinity;
+    let widest = 0;
+    for (const one of things) {
+      low = Math.min(low, one[key]);
+      high = Math.max(high, one[key]);
+      widest = Math.max(widest, one[size]);
+    }
+    const range = high - low;
+    if (!range) return { scale: null, cramped: widest > room };
+    const scale = along(key, size, room, most);
+    let from = Infinity;
+    let to = -Infinity;
+    for (const one of things) {
+      from = Math.min(from, one[key] * scale - one[size] / 2);
+      to = Math.max(to, one[key] * scale + one[size] / 2);
+    }
+    // Marks that fit with their middles a few pixels apart are no graph to look at.
+    if (to - from <= room + 1e-6 && scale * range >= Math.min(2 * MARGIN, room - MARGIN)) return { scale, cramped: false };
+    return { scale: room > MARGIN ? Math.min(most, (room - MARGIN) / range) : 1, cramped: true };
   };
   const middle = (key: 'x' | 'y', size: 'width' | 'height', scale: number) => {
     let low = Infinity;
@@ -221,18 +268,41 @@ export function fitView(things: readonly Room[], width: number, height: number, 
     }
     return (low + high) / 2 / scale;
   };
-  const sideways = along('x', 'width', width, options.max);
-  const upright = along('y', 'height', height, options.across ? Math.min(1, options.max) : options.max);
-  const scale = options.across ? sideways : Math.min(sideways, upright);
-  const down = options.across ? upright : scale;
-  return { x: middle('x', 'width', scale), y: middle('y', 'height', down), scale, ...(options.across ? { down } : {}) };
+  const most = options.across ? Math.min(1, options.max) : options.max;
+  if (!options.middles) {
+    const sideways = along('x', 'width', width, options.max);
+    const upright = along('y', 'height', height, most);
+    const scale = options.across ? sideways : Math.min(sideways, upright);
+    const down = options.across ? upright : scale;
+    return { x: middle('x', 'width', scale), y: middle('y', 'height', down), scale, ...(options.across ? { down } : {}) };
+  }
+  const sideways = held('x', 'width', width, options.max);
+  const upright = held('y', 'height', height, most);
+  const cramped = sideways.cramped || upright.cramped;
+  const clamp = (scale: number) => Math.max(options.min, scale);
+  const alone = (one: { scale: number | null }, top: number) => clamp(one.scale ?? (cramped ? Math.min(1, top) : top));
+  const said = [sideways.scale, upright.scale].filter((one) => one !== null);
+  const scale = options.across ? alone(sideways, options.max) : clamp(said.length ? Math.min(...said) : cramped ? Math.min(1, options.max) : options.max);
+  const down = options.across ? alone(upright, most) : scale;
+  // Along a cramped axis the marks are not fitted, so the middles are centred and not the marks' edges.
+  const centre = (key: 'x' | 'y', size: 'width' | 'height', at: number, tight: boolean) => {
+    if (!tight) return middle(key, size, at);
+    let low = Infinity;
+    let high = -Infinity;
+    for (const one of things) {
+      low = Math.min(low, one[key]);
+      high = Math.max(high, one[key]);
+    }
+    return (low + high) / 2;
+  };
+  return { x: centre('x', 'width', scale, sideways.cramped), y: centre('y', 'height', down, upright.cramped), scale, ...(options.across ? { down } : {}), ...(cramped ? { cramped: true as const } : {}) };
 }
 
 /**
  * The thing under a point on the canvas (within `reach` pixels of its middle, or each thing's own reach where it is a
  * function of the thing's id), nearest first; null where none.
  */
-export function hitAt(point: Point, places: ReadonlyMap<string, Point>, view: GraphView, width: number, height: number, reach: number | ((id: string) => number) = 8, shown?: ReadonlySet<string>): string | null {
+export function hitAt(point: Point, places: ReadonlyMap<string, Point>, view: GraphView, width: number, height: number, reach: number | ((id: string) => number) = 8, shown?: { has(id: string): boolean }): string | null {
   let best: string | null = null;
   let near = typeof reach === 'number' ? reach * reach : Infinity;
   for (const [id, at] of places) {
