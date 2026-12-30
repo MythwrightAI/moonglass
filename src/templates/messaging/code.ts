@@ -1,10 +1,11 @@
 // What an app hands the messaging template by code (`mountTemplate`'s `code`, decision 0232), checked as it comes: what does
-// not fit is said in a sentence and left out.
+// not fit is said in a sentence and left out, and a source that cannot be used leaves the page empty with that sentence.
 
 import type { ComponentChildren } from 'preact';
 import type { DialogSection } from '../../core/dialog.ts';
 import type { MessagingOpened } from '../../core/messaging.ts';
 import { messagingSourceProblem } from '../../core/messaging.ts';
+import type { MessageSource } from '../../core/messages.ts';
 import type { MessagingSource, MessagingThing } from '../../core/messagingsource.ts';
 import type { Answer } from '../../core/windowed.ts';
 
@@ -45,6 +46,30 @@ export interface MessagingCode {
   things?: Readonly<Record<string, MessagingDrawn>>;
 }
 
+/** In place of a source that cannot be used: a page that holds nothing and says why, never the sample's words for the app's. */
+function unusable(says: string): MessagingSource {
+  const none: readonly never[] = [];
+  const nothing: MessageSource = { messages: () => none };
+  const closed = { says, nobody: true };
+  return {
+    space: () => ({ id: '', name: '' }),
+    closed: () => closed,
+    me: () => '',
+    main: () => ({ id: '', name: '' }),
+    home: () => nothing,
+    people: () => none,
+    rooms: () => none,
+    waiting: () => none,
+    work: () => none,
+    messages: () => nothing,
+    thread: () => nothing,
+    send: () => says,
+    made: () => none,
+    thing: () => null,
+    listen: () => () => {},
+  };
+}
+
 export function messagingCodeOf(given: unknown): MessagingCode & { problems: string[] } {
   if (given === undefined || given === null) return { problems: [] };
   if (typeof given !== 'object') return { problems: ['What the app hands the messaging template is an object with `source`, `sections` or `things`.'] };
@@ -54,7 +79,7 @@ export function messagingCodeOf(given: unknown): MessagingCode & { problems: str
   if (source !== undefined) {
     const problem = messagingSourceProblem(source);
     if (problem) problems.push(problem);
-    else read.source = source;
+    read.source = problem ? unusable(problem) : source;
   }
   if (sections !== undefined) {
     const list = Array.isArray(sections) ? (sections as readonly DialogSection[]) : [];

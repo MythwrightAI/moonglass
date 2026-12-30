@@ -276,6 +276,9 @@ export function sampleMessaging(options: MessagingOptions, after?: After): Sampl
       if (one.kind === 'document' && holds(`${one.title} ${one.text}`, asked)) found.push({ id: one.id, kind: 'document', title: one.title, said: one.says, to: addressOfMessaging({ ...HOME, opened: { kind: 'thing', id: one.id } }) });
       if (one.kind === 'tasks') for (const task of one.tasks) if (holds(task.title, asked)) found.push({ id: `${one.id}/${task.id}`, kind: 'card', title: task.title, where: one.title, to: addressOfMessaging({ at: 'board', board: one.id, mark: task.id }) });
     }
+    for (const one of rooms) if (one.kind === 'channel' && holds(`${one.name} ${one.about ?? ''}`, asked)) found.push({ id: `room/${one.id}`, kind: 'channel', title: `#${one.name}`, said: one.about, to: addressOfMessaging({ at: 'room', room: one.id }) });
+    for (const one of boards) if (holds(one.name, asked)) found.push({ id: `board/${one.id}`, kind: 'board', title: one.name, to: addressOfMessaging({ at: 'board', board: one.id }) });
+    for (const one of people) if (one.id !== ME && begun && holds(one.name, asked)) found.push({ id: `person/${one.id}`, kind: 'person', title: one.name, said: one.says, to: addressOfMessaging({ ...HOME, opened: { kind: 'person', id: one.id } }) });
     return found;
   };
 

@@ -224,7 +224,7 @@ export interface MessagingSource extends SaysStands {
   closed?(): MessagingClosed | null;
   /** The reader, by id. */
   me(): string;
-  /** The agent a person talks with, and what it is called. */
+  /** The agent a person talks with, and what it is called; both empty will do while nobody is signed in. */
   main(): MessagingMain;
   /** Where there is more than one to choose from on the first screen: their ids among the people. */
   mains?(): readonly string[];

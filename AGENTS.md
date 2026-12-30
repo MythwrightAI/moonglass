@@ -774,7 +774,10 @@ the keyboard, caret, marked words, scroll, a frame's page and a view's state as 
 `moveBefore`; a panel folded, or put away in a narrow window by each way there is, shown again as it was left and out of
 every key's reach while hidden; at 390 px the browser's undo going on in it, its drawer on the page shut, in
 `test/dockkeptundo.mjs`; the dock's elements in each other in the demo, the starter and the templates).
-All two hundred and fifty-eight use `src/check/browser.mjs`.
+`node test/newline.mjs` (a new line of code under the one before, on a page of its own: a Python function written by the keys
+with no space typed, each new line and step back one Ctrl+Z, with room below and without; a new line with no key, a word
+being put together, an app's offers, Tab, and a box with no step as before; it needs no server).
+All two hundred and fifty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

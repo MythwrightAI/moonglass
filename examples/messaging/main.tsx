@@ -15,7 +15,8 @@ import { messaging } from '../../src/templates/messaging/index.tsx';
 import { mountTemplate } from '../../src/templates/kit.tsx';
 
 /** The time it is played at (`?now=2026-12-30 10:00`), so that its pictures stay the same; the clock's where not said. */
-const at = new URLSearchParams(location.search).get('now') ?? '';
+const asked = new URLSearchParams(location.search);
+const at = asked.get('now') ?? '';
 const NOW = Date.parse(at.replace(' ', 'T')) || Date.now();
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -130,7 +131,7 @@ const source: MessagingSource = {
   space: () => ({ id: 'allotments', name: 'Allotments' }),
   closed: () => closed,
   me: () => 'sol',
-  main: () => ({ id: 'almanac', name: 'Almanac', says: 'Knows what to do when' }),
+  main: () => (closed ? { id: '', name: '' } : { id: 'almanac', name: 'Almanac', says: 'Knows what to do when' }),
   quiet: () => (closed ? null : { says: 'Almanac answers.', then: 'It knows the weather until Sunday.' }),
   home: () => sourceOf({ at: 'home' }),
   people: () => [
@@ -205,9 +206,12 @@ const code: MessagingCode = {
   },
 };
 
-const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at }, keep: false });
 const signed = (out: boolean) => {
   closed = out ? { says: 'Nobody is signed in here.', press: { label: 'Sign in', run: () => signed(false) }, nobody: true } : null;
   tell();
 };
+// `?out` begins with nobody signed in, as an app mostly does.
+if (asked.has('out')) signed(true);
+
+const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at }, keep: false });
 (window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true) };

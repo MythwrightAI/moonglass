@@ -16,6 +16,8 @@ export function messagingSourceProblem(given: unknown): string | null {
   if (typeof given !== 'object' || given === null) return 'A messaging source is an object with the functions of `MessagingSource`.';
   const lacks = ASKED.filter((name) => typeof (given as Record<string, unknown>)[name] !== 'function');
   if (lacks.length) return `The messaging source has no ${lacks.join(', ')}: each is a function (src/core/messagingsource.ts says what it answers).`;
+  // With nobody signed in yet there may be no agent to name.
+  if ((given as MessagingSource).closed?.()?.nobody) return null;
   const main = (given as MessagingSource).main() as MessagingMain | null | undefined;
   return main?.id && main.name ? null : 'The messaging source names no main agent: `main()` answers its `id` and its `name`, whose conversation is home.';
 }

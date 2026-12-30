@@ -257,11 +257,11 @@ mountTemplate(messaging, root, { options: { label: '' }, code: { source, section
 
 - `source` is a `MessagingSource` (`src/core/messagingsource.ts`), read as the app draws and again each time `listen` tells.
   It must have `space`, `me`, `main` (the agent whose conversation is home), `home`, `people`, `rooms`, `waiting`, `work`,
-  `messages`, `thread`, `send`, `made`, `thing` and `listen`; the template says in a sentence what one lacks.
+  `messages`, `thread`, `send`, `made`, `thing` and `listen`; where one lacks something the page stays empty and says what, and the sample is never shown in its place.
 - The first screen shows while `home()` is known to hold nothing. `stands()`, and `home().stands()`, say how the lists stand:
   until they are known, the app is not shown as empty. `quiet()` is the line under the first screen's box.
 - `closed()` puts a sentence in the box's place, with one press. With `nobody: true` nobody is signed in: the page is emptied
-  at once, of the words not sent too.
+  at once, of the words not sent too. It may begin so: `main` then answers an empty `id` and `name`.
 - `send` and `answer` answer yes, or no with a sentence; the words of a message refused go back to the box. One that may have
   arrived is a yes, and its message says so with `unsure`.
 - What the app does not know it says so: `unread: null` is a `?` in the list, and somebody with no `here` is "not known

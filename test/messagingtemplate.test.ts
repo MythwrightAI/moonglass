@@ -105,6 +105,9 @@ test('a search finds a message, a card and a document, each with the address it 
   const find = async (word: string) => (await source.find!({ words: [word], phrases: [], filters: [], problems: [] })).map((one) => [one.kind, one.to]);
   assert.deepEqual((await find('drawing')).at(0), ['message', '/in/pages#m2']);
   assert.ok((await find('lists')).some(([kind, to]) => kind === 'card' && to === '/board/work#w2'));
+  assert.deepEqual((await find('pieces')).filter(([kind]) => kind === 'channel'), [['channel', '/in/pieces']]);
+  assert.ok((await find('work')).some(([kind, to]) => kind === 'board' && to === '/board/work'));
+  assert.ok((await find('clerk')).some(([kind, to]) => kind === 'person' && to === '/person/clerk'));
   assert.ok((await find('accounts')).some(([kind, to]) => kind === 'document' && to === '/thing/plan'));
 });
 
@@ -123,14 +126,17 @@ test('a person of the options is written to directly, and one named twice or not
   assert.deepEqual(source.rooms().map((one) => [one.id, one.kind]), [['with-zoë', 'direct']]);
 });
 
-test('what an app hands in is checked: a source that lacks something is named and left out', () => {
+test('what an app hands in is checked: a source that lacks something leaves the page empty and says why, never the sample', () => {
   assert.deepEqual(messagingCodeOf(undefined).problems, []);
   const half = messagingCodeOf({ source: { space: () => ({ id: 'a', name: 'A' }) }, sections: [{ id: 'keys', title: 'Keys', body: () => null }, { id: 'bad' }] });
-  assert.equal(half.source, undefined);
+  assert.deepEqual(half.source!.closed!(), { says: half.problems[0], nobody: true });
+  assert.deepEqual([half.source!.home().messages(), half.source!.rooms(), half.source!.space().name], [[], [], '']);
   assert.equal(half.problems.length, 2);
   assert.match(half.problems[0]!, /has no me, main, home, people, rooms/);
   assert.deepEqual(half.sections?.map((one) => one.id), ['keys']);
   const whole = sampleMessaging(options());
   assert.equal(messagingCodeOf({ source: whole }).source, whole);
   assert.match(messagingCodeOf({ source: { ...whole, main: () => null } }).problems[0]!, /names no main agent/);
+  const out = { ...whole, main: () => ({ id: '', name: '' }), closed: () => ({ says: 'Nobody is signed in here.', nobody: true }) };
+  assert.deepEqual([messagingCodeOf({ source: out }).source, messagingCodeOf({ source: out }).problems], [out, []], 'with nobody signed in yet it may name no agent');
 });

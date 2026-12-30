@@ -32,6 +32,7 @@ export interface ScreensProps {
 export const MESSAGING_FOUND = [
   { value: 'message', name: 'Messages' },
   { value: 'channel', name: 'Channels' },
+  { value: 'board', name: 'Boards' },
   { value: 'card', name: 'Cards' },
   { value: 'document', name: 'Documents' },
   { value: 'person', name: 'People' },

@@ -175,6 +175,14 @@ try {
   await page.click(line('plots'));
   await titled('#plots');
   said((await page.inputValue(FIELD)) === '', 'and signed in again, the words not sent are gone');
+
+  // ---- Opened with nobody signed in ----
+  await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&out`);
+  await page.waitForSelector('button:text("Sign in")');
+  const outside = await page.evaluate(() => ({ words: document.querySelector('[data-messaging]').textContent, stage: document.querySelector('[data-messaging]').dataset.messaging, parts: document.querySelectorAll('.msg-list, .mg-message, textarea').length }));
+  said(outside.stage === 'first' && outside.parts === 0 && outside.words.includes('Nobody is signed in here.') && !/Builder|Designer|ceramics|My space|Almanac|plots/.test(outside.words), `opened with nobody signed in it says so, with none of the app’s words or the sample’s: ${outside.words.trim().slice(0, 80)}`);
+  await page.click('button:text("Sign in")');
+  said((await there('[data-messaging="app"]')) && (await titled('Almanac')), 'and once signed in, home is there');
   said(wrong.length === 0, `nothing goes wrong meanwhile${wrong.length ? `: ${[...new Set(wrong)].join('; ')}` : ''}`);
 } finally {
   await browser.close();
