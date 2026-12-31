@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.463.0 (2026-12-31)
+
+- A board in the messaging template's list can be of the app's own kind. A kind registered in `things` draws it in the
+  middle with `board` (else with `opened`), its `foot` or the thing's acts under it, and its cards open beside it; a kind
+  nobody draws is the thing's `says`, else its title, where the middle stood empty before. An app gives its cards
+  `data-thing` so that the keyboard comes back to them.
+- A board's body can be given the keyboard, a plain board's too: one more stop for Tab before its cards. A list of tasks
+  with `acts` has them at its foot in the middle, as it has at the right, and an app that draws `tasks` its own way has its
+  drawing in the middle too. Nothing to do otherwise.
+
 ## 0.462.0 (2026-12-31)
 
 - With comments under their words (`CommentedProse layout="under"`), the text being read stands still as another comment

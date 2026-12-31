@@ -17,7 +17,7 @@ const QUIET = 0.8;
 const ROOM = '.msg-room:not([hidden])';
 /** What is read, one box each. What is opened stands on a ground of its own, and needs none. */
 const READ = [
-  `${ROOM} :is(.msg-head, .msg-question, .msg-foot > .mg-composer, .msg-closed, .msg-who, .mg-agent-line, .msg-over > *, .mg-messages-line, .msg-none > *, .msg-board .mg-board-column)`,
+  `${ROOM} :is(.msg-head, .msg-question, .msg-foot > .mg-composer, .msg-closed, .msg-who, .mg-agent-line, .msg-over > *, .mg-messages-line, .msg-none > *, .msg-board[data-made="tasks"] .mg-board-column, .msg-board:not([data-made="tasks"]), .msg-opened-foot)`,
   '.msg-list',
   '.msg-settings > .msg-head',
   '.msg-settings .mg-settings-split',

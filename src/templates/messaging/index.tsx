@@ -138,7 +138,7 @@ function parts(app: MoonGlass, options: MessagingOptions, kit: Kit): Parts {
     if (!all.length) return false;
     const at = all.findIndex((one) => one.contains(document.activeElement));
     const part = all[(at < 0 && by < 0 ? 0 : at) + by] ?? all[by > 0 ? 0 : all.length - 1]!;
-    return give(part.querySelector<HTMLElement>(`${FIELD}, .mg-outline-tree [tabindex="0"], .mg-board [tabindex="0"], .msg-opened-body, [role="tab"][aria-selected="true"]`) ?? part.querySelector<HTMLElement>('button'));
+    return give(part.querySelector<HTMLElement>(`${FIELD}, .mg-outline-tree [tabindex="0"], .mg-board [tabindex="0"], .msg-opened-body, [role="tab"][aria-selected="true"]`) ?? part.querySelector<HTMLElement>('.msg-board') ?? part.querySelector<HTMLElement>('button'));
   };
   const others = () => source.work().some((one) => one.agent !== source.main().id && one.steps.length > 0);
   const dated = () => Boolean(source.day) && underWay() && desk.where.at !== 'board';

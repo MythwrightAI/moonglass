@@ -10,11 +10,11 @@ import { atWorkSaid, hereSaid, hintOf, pressesOf, sameWhere, waitsSaid } from '.
 import type { MessagingLine, MessagingWhere } from '../../core/messagingsource.ts';
 import { listShows } from '../../core/stands.ts';
 import type { MessageAction } from '../../preact/index.ts';
-import { AgentLine, Composer, DateField, Doing, Field, IconButton, ListStanding, MessageList, Popover } from '../../preact/index.ts';
+import { AgentLine, Composer, DateField, Doing, Field, IconButton, ListStanding, markOwnWords, MessageList, Popover, useHeard } from '../../preact/index.ts';
 import { About } from './about.tsx';
 import { COPY_LINK, draftKey, type MessagingDesk } from './desk.ts';
 import type { MessagingOptions } from './info.ts';
-import { type Kinds, personOf, Tasks, ThingCard } from './kinds.tsx';
+import { handsOf, type Kinds, personOf, ThingCard, ThingFoot } from './kinds.tsx';
 
 export const WHERE_MENU = 'messaging.where';
 const NO_LINES: readonly MessagingLine[] = [];
@@ -291,20 +291,26 @@ export function Conversation({ desk, options, kinds, where, shown, first, now, b
   );
 }
 
-/** A board of the list, whole in the middle. */
-export function BoardWhole({ desk, where, shown }: { desk: MessagingDesk; where: MessagingWhere & { at: 'board' }; shown: boolean }) {
+/** A board of the list, whole in the middle: drawn as its kind says, as at the right, with its foot under it. */
+export function BoardWhole({ desk, where, kinds, shown }: { desk: MessagingDesk; where: MessagingWhere & { at: 'board' }; kinds: Kinds; shown: boolean }) {
   const { source } = desk;
   const board = desk.board(where);
   const title = desk.nameOf(where);
   const mark = useRef<string | null>(null);
   if (shown) mark.current = desk.mark;
+  useHeard((heard) => source.listen(heard), () => source.thing(where.board));
+  const thing = board ? source.thing(where.board) : null;
+  const drawn = thing ? kinds[thing.kind] : undefined;
   return (
     <main class="msg-room" hidden={!shown} aria-label={title} data-messaging-part="room" data-where="board">
       <Head desk={desk} where={where} title={title} shown={shown} about={board?.about} />
-      {board && source.thing(where.board) ? (
-        <div class="msg-board">
-          <Tasks desk={desk} id={where.board} label={title} reveal={mark.current} />
-        </div>
+      {thing ? (
+        <>
+          <div class="msg-board" data-made={thing.kind} tabIndex={0} role="region" aria-label={title} onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
+            {(drawn?.board ? drawn.board(thing, handsOf(desk), { mark: mark.current }) : drawn?.opened?.(thing, handsOf(desk))) ?? <p class="msg-quiet">{thing.says ?? thing.title}</p>}
+          </div>
+          <ThingFoot desk={desk} thing={thing} kinds={kinds} />
+        </>
       ) : (
         <div class="msg-none">
           {source.stands?.() === 'here' || source.stands === undefined ? <p class="msg-quiet">That board is not here any more. Choose another in the list.</p> : <ListStanding label="Boards" shows={listShows(0, source.stands())} again={source.again && (() => source.again!())} />}

@@ -397,6 +397,13 @@
   flex: 1 1 0;
   min-height: 0;
   padding: 4px 12px 12px;
+  overflow: auto;
+  outline-offset: -2px;
+}
+
+/* A board that is not the tasks' stands in the room what is opened has. */
+.msg-board:not([data-made='tasks']) {
+  padding: 8px var(--msg-edge) 28px;
 }
 
 /* A line of the app's own among the messages, and what it made. */

@@ -10,7 +10,7 @@ import type { MessagingWhere } from '../../core/messagingsource.ts';
 import { DoingList, IconButton, markOwnWords, MessageList } from '../../preact/index.ts';
 import type { MessagingDesk } from './desk.ts';
 import { MESSAGES_VIEW } from './desk.ts';
-import { Acts, handsOf, type Kinds, Person, personOf } from './kinds.tsx';
+import { handsOf, type Kinds, Person, personOf, ThingFoot } from './kinds.tsx';
 import { Box, useSaid } from './middle.tsx';
 
 interface OpenedProps {
@@ -41,7 +41,7 @@ function Frame({ desk, title, kind, made, foot, children, bare = false, ...shown
           {children}
         </div>
       )}
-      {foot && <div class="msg-opened-foot">{foot}</div>}
+      {foot}
     </aside>
   );
 }
@@ -104,16 +104,15 @@ export function Opened({ desk, where, opened, kinds, now, ...shown }: Shown & Op
       </button>
     );
     return (
-      <Frame {...shown} desk={desk} title={person?.name ?? 'Not here any more'} kind="person" foot={write || undefined}>
+      <Frame {...shown} desk={desk} title={person?.name ?? 'Not here any more'} kind="person" foot={write && <div class="msg-opened-foot">{write}</div>}>
         {person ? <Person person={person} /> : <p class="msg-quiet">Nobody by that name is here any more.</p>}
       </Frame>
     );
   }
   const thing = source.thing(opened.id);
   const drawn = thing ? kinds[thing.kind] : undefined;
-  const foot = thing && (drawn?.foot ? drawn.foot(thing, handsOf(desk)) : thing.acts?.length ? <Acts desk={desk} thing={thing} /> : null);
   return (
-    <Frame {...shown} desk={desk} title={thing?.title ?? 'Not here any more'} kind="thing" made={thing?.kind} foot={foot || undefined}>
+    <Frame {...shown} desk={desk} title={thing?.title ?? 'Not here any more'} kind="thing" made={thing?.kind} foot={thing && <ThingFoot desk={desk} thing={thing} kinds={kinds} />}>
       {thing ? (drawn?.opened?.(thing, handsOf(desk)) ?? <p class="msg-quiet">{thing.says ?? thing.title}</p>) : <p class="msg-quiet">It was moved or taken away. Close this, and choose it again where it was made.</p>}
     </Frame>
   );

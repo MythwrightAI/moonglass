@@ -282,6 +282,23 @@ mountTemplate(messaging, root, { options: { label: '' }, code: { source, section
   of the app's own, `app:invoice`. Any may have `facts`, lines of a name and a value on its card, and `acts`, pressed at the
   foot of what is opened. `things['app:invoice']` says how a kind is drawn: its `glyph`, its `card` if the small one will not
   do, what is `opened` at the right and its `foot`. With nothing said it has the small card and opens nothing.
+- **A board of the app's own** is one of `boards()` whose `thing` of the same id is of the app's kind. `board` draws it in
+  the middle, and `opened` does where no `board` is given; with neither, or for a kind nobody registered, it is the thing's
+  `says`, else its title. Its `foot`, else its acts, stands under it and the board scrolls over that. `mark` is the card an
+  address asks for (`#/board/shed#spade`), to bring into sight. A card opens beside the board by `hands.open`, and carries
+  `data-thing` with the id of what it opens, on itself or round its press: by it the keyboard finds the card again once
+  that is closed, though the board has drawn it anew.
+
+  ```tsx
+  things['app:shed'] = {
+    board: (shed, hands, { mark }) =>
+      toolsOf(shed.id).map((tool) => (
+        <button key={tool.id} type="button" data-thing={tool.id} aria-current={mark === tool.id} onClick={() => hands.open({ kind: 'thing', id: tool.id })}>
+          {tool.name}
+        </button>
+      )),
+  };
+  ```
 - `lines(where)` are lines of the app's own at their place in time, which nobody said; `comments(thing)` a `CommentSource`
   beside a document's words, each thread drawn folded under the words it is about (`layout="under"`). A comment half
   written there is kept while the document is closed, as a conversation's box keeps its words, and let go of once nobody
@@ -392,5 +409,6 @@ panel's key, the layout's round trip and the flat tier; `--shots` writes `docs/s
 `node test/simulation.mjs` plays the simulation: its keys, a replay to the same measures, parameters refused, options
 and a host's messages. `node test/simwood.mjs` plays the wood an app hands in, on its 2D stage and in three dimensions.
 `node test/messaging.mjs` goes from the first words to a thread and back by the keys, through what is opened, the settings
-and a phone; `node test/messagingapp.mjs` an app's own source. `node test/gallery.mjs` holds the gallery's
+and a phone; `node test/messagingapp.mjs` an app's own source, and `node test/messagingboard.mjs` a board of an app's own
+kind in the list. `node test/gallery.mjs` holds the gallery's
 pictures to each template's own page, and the page inside the window at the gallery's three widths. `node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.

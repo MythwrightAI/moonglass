@@ -346,6 +346,10 @@ others, at 1280 and 400, dark and light; `--pictures` takes them alone),
 own, comments beside a document, a message refused and one that may have arrived, a day far up a channel, a message's link, the
 archive, nothing left once nobody is signed in, the line under the first screen's box with none, one and several things to press, and what a conversation is for read whole
 where its line is cut short, and what was opened closed at three widths with the keyboard back on what it was opened from; the shots `messaging-own`, `messaging-quiet-two` and `messaging-about`),
+`node test/messagingboard.mjs` (a board of the app's own kind in the messaging template's list, at 1280, 900 and 400 under a
+finger: in the middle with its foot, a card opened and closed with the keyboard back on it, drawn anew or not, as it was
+after another conversation, by an address, the search and F6, a kind nobody draws, signed out; the shots
+`messaging-board-own` and `messaging-board-own-400`),
 `node test/records.mjs` (the Records in grid iron: Open in a row's first cell as the row is pointed at, a row's
 properties as Mythwright's details list measured, a value a box only while written in, a count refused and put back by
 Esc then written, the stamps, a choice, a row opened by Enter; the shot `record-details`),
@@ -791,7 +795,7 @@ written again with an answer half written; the shot `commented-under`).
 clipboard: a menu's words, a code block, a table and printed words, a file and a dialog, a document, an app's own pane, the
 messaging template's line and what it opens; a box, a table of rows, a list that chooses, the image template and the page
 as before),
-All two hundred and sixty-three use `src/check/browser.mjs`.
+All two hundred and sixty-four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

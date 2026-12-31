@@ -13,6 +13,7 @@ import type { MessagingClosed, MessagingLine, MessagingPress, MessagingQuiet, Me
 import type { MessagingCode } from '../../src/templates/messaging/code.ts';
 import { messaging } from '../../src/templates/messaging/index.tsx';
 import { mountTemplate } from '../../src/templates/kit.tsx';
+import { shedOf } from './shed.tsx';
 
 /** The time it is played at (`?now=2026-12-30 10:00`), so that its pictures stay the same; the clock's where not said. */
 const asked = new URLSearchParams(location.search);
@@ -111,7 +112,9 @@ const rota = (): MessagingThing => ({
   by: taken && 'sol',
 });
 const beds: MessagingThing = { kind: 'document', id: 'beds', title: 'What grows where', text: '# Beds\n\nKale by the gate, beans along the fence.\n\nThe net stays on until April.' };
-const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() : id === 'beds' ? beds : told && id === 'digging' ? digging : far && id === 'seeds' ? seeds : null);
+// `?own` puts a board of the app's own kind in the list, the shed (shed.tsx).
+const shed = asked.has('own') ? shedOf(tell) : null;
+const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() : id === 'beds' ? beds : told && id === 'digging' ? digging : far && id === 'seeds' ? seeds : (shed?.thing(id) ?? null));
 
 let notes: Thread[] = [{ id: 'n1', anchor: { start: 0, end: 0, quote: 'The net stays on until April.', under: ['Beds'] }, resolved: false, said: [{ id: 'n1a', who: 'Mina', text: 'The pigeons say May.', at: '10:12' }] }];
 let noted = 0;
@@ -189,7 +192,10 @@ const source: MessagingSource = {
     { id: 'beans', name: 'beans', kind: 'channel', about: 'The beans of this year', members: ['sol', 'ivo'], archived: archived.has('beans') },
     { id: 'with-mina', name: asked.has('named') ? LONG_NAME : 'Mina', kind: 'direct', person: 'mina', unread: unread['with-mina'] ?? 0, lastRead: NOW - 60 * MINUTE },
   ],
-  boards: () => (told ? [{ id: 'digging', name: 'Digging', about: 'What is still to be dug before the frost comes back, and who has said yes to it' }] : []),
+  boards: () => [
+    ...(told ? [{ id: 'digging', name: 'Digging', about: 'What is still to be dug before the frost comes back, and who has said yes to it' }] : []),
+    ...(shed && !closed ? [{ id: 'shed', name: 'The shed', about: 'What hangs there' }] : []),
+  ],
   waiting: () => (taken ? [] : [{ id: 'rota', says: 'Who waters on Tuesday', message: 'h2' }]),
   work: () => (far ? atWork : NO_WORK),
   messages: (room) => sourceOf({ at: 'room', room }),
@@ -205,19 +211,22 @@ const source: MessagingSource = {
   },
   made: (message) => (message.id === 'h2' ? [rota()] : message.id === 'h3' ? [beds] : message.id === 'k6' ? [seeds] : []),
   thing: thingOf,
-  answer: (_, act) => {
+  answer: (thing, act) => {
+    if (thing === 'shed' && shed) return shed.answer(act);
     if (act === 'leave') return 'Somebody has to say yes first: ask Mina.';
     taken = act;
     tell();
     return true;
   },
   comments: (thing) => (thing === 'beds' ? comments : null),
-  find: (asked) =>
-    ([{ at: 'home' }, { at: 'room', room: 'plots' }, { at: 'room', room: 'beans' }] as MessagingWhere[]).flatMap((where) =>
+  find: (asked) => [
+    ...([{ at: 'home' }, { at: 'room', room: 'plots' }, { at: 'room', room: 'beans' }] as MessagingWhere[]).flatMap((where) =>
       listOf(where)
         .filter((one) => holds(one.text, asked))
         .map((one) => ({ id: one.id, title: one.name, said: one.text, kind: 'message' as const, where: where.at === 'room' ? `#${where.room}` : 'Almanac', to: addressOfMessaging({ ...where, mark: one.id }) })),
     ),
+    ...(shed?.cards() ?? []).filter((one) => holds(one.name, asked)).map((one) => ({ id: one.id, title: one.name, kind: 'card' as const, where: 'The shed', to: addressOfMessaging({ at: 'board', board: 'shed', mark: one.id }) })),
+  ],
   day: (where, day) => [...(where.at === 'room' && where.room === 'plots' ? older : []), ...listOf(where)].find((one) => dayKey(one.at) >= day)?.id ?? null,
   archive: (where, on) => {
     if (where.at !== 'room') return 'Only a channel is put away here.';
@@ -237,6 +246,7 @@ const code: MessagingCode = {
   source,
   sections: [{ id: 'shed', title: 'Keys to the shed', body: () => <p>Ivo has one. The other hangs by the gate.</p> }],
   things: {
+    ...shed?.things,
     'app:rota': {
       glyph: 'calendar',
       opened: (thing, hands) => (
@@ -260,4 +270,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew, comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew, comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, shed: shed?.check, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };

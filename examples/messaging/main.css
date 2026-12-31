@@ -1,3 +1,34 @@
 /* The allotments' page: the templates' styles and the messaging template's own. */
 @import '../../src/templates/templates.css';
 @import '../../src/templates/messaging/messaging.css';
+
+/* The shed, the app's own board (`?own`). */
+.shed ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.shed-card,
+.shed-card > button {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.shed-card > button {
+  min-height: 70px;
+  border: 0;
+}
+
+.shed-card[data-marked] {
+  border-color: var(--mg-accent);
+}

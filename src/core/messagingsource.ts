@@ -68,7 +68,10 @@ export interface MessagingRoom extends Counted {
   archived?: boolean;
 }
 
-/** A board of the list: its tasks are the thing of the same id (`thing`), as in a message's card. */
+/**
+ * A board of the list: what stands on it is the thing of the same id (`thing`), a list of tasks as in a message's card, or a
+ * thing of the app's own kind that the app draws (`MessagingDrawn.board`).
+ */
 export interface MessagingBoard extends Counted {
   id: string;
   name: string;

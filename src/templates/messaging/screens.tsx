@@ -144,7 +144,8 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
     if (stage !== 'app' || openKey === wasOpened.current) return;
     if (openKey === null) {
       const from = closed === null ? undefined : desk.openerOf(closed);
-      focusLater(() => (from && openerNow(from, inSight(''), byFinger())) ?? (byFinger() ? null : inSight(FIELD)), { still: true });
+      // A board has no box: there it is the board's body.
+      focusLater(() => (from && openerNow(from, inSight(''), byFinger())) ?? (byFinger() ? null : (inSight(FIELD) ?? inSight('.msg-board'))), { still: true });
     } else {
       const at = '[data-messaging-opened]:not([data-presence="leaving"])';
       focusLater(() => root.current?.querySelector<HTMLElement>(opened!.kind === 'thread' && !byFinger() ? `${at} ${FIELD}` : `${at} :is(.msg-opened-body, .mg-messages-list)`), { still: true, opened: true });
@@ -213,7 +214,7 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
         const key = keyOfWhere(one);
         const shown = sight.middle && stage !== 'reading' && key === keyOfWhere(where);
         return one.at === 'board' ? (
-          <BoardWhole key={key} desk={desk} where={one} shown={shown} />
+          <BoardWhole key={key} desk={desk} where={one} kinds={kinds} shown={shown} />
         ) : (
           <Conversation key={key} desk={desk} options={options} kinds={kinds} where={one} shown={shown} first={first && one.at === 'home'} now={now} box={one.at === 'home' ? homeBox : undefined} onPicker={onPicker} />
         );

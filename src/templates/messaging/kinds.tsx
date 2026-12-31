@@ -92,6 +92,13 @@ export function Facts({ facts }: { facts: readonly MessagingFact[] }) {
   );
 }
 
+/** What stands at the foot of a thing, opened or a board in the middle: its kind's `foot`, else its acts; none where neither. */
+export function ThingFoot({ desk, thing, kinds }: { desk: MessagingDesk; thing: MessagingThing; kinds: Kinds }) {
+  const drawn = kinds[thing.kind];
+  const foot = drawn?.foot ? drawn.foot(thing, handsOf(desk)) : thing.acts?.length ? <Acts desk={desk} thing={thing} /> : null;
+  return foot ? <div class="msg-opened-foot">{foot}</div> : null;
+}
+
 /** What opening a thing opens; null where its kind says nothing of it. */
 const opensOf = (drawn: MessagingDrawn | undefined, thing: MessagingThing) => drawn?.opens?.(thing) ?? (drawn?.opened ? { kind: 'thing' as const, id: thing.id } : null);
 
@@ -201,7 +208,12 @@ export function Person({ person }: { person: MessagingPerson }): ComponentChildr
 export function messagingKinds(desk: MessagingDesk, own: Kinds = {}): Kinds {
   const kinds = {
     document: { glyph: 'page', opened: (thing) => <Document desk={desk} thing={thing} /> } satisfies MessagingDrawn<MessagingDocument>,
-    tasks: { glyph: 'board', says: tasksSaid, opened: (thing) => <Tasks desk={desk} id={thing.id} label={thing.title} /> } satisfies MessagingDrawn<MessagingTasks>,
+    tasks: {
+      glyph: 'board',
+      says: tasksSaid,
+      opened: (thing) => <Tasks desk={desk} id={thing.id} label={thing.title} />,
+      board: (thing, _, { mark }) => <Tasks desk={desk} id={thing.id} label={desk.nameOf({ at: 'board', board: thing.id })} reveal={mark} />,
+    } satisfies MessagingDrawn<MessagingTasks>,
     joined: { glyph: 'person', says: (thing) => thing.says ?? personOf(desk, thing.person)?.says, opens: (thing) => ({ kind: 'person', id: thing.person }) } satisfies MessagingDrawn<MessagingJoined>,
     question: {
       card: (thing) => (
