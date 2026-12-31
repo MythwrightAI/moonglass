@@ -605,13 +605,9 @@ try {
     said(await reads(REPLY, 'Not before May'), `${width} px: a reply half written is there after the document was closed by ${finger ? '‹' : '×'}`);
     if (!finger) await page.screenshot({ path: 'test/out/comment-opened-again.png' });
     said(await page.evaluate(() => !(document.activeElement instanceof HTMLTextAreaElement && document.activeElement.closest('[data-messaging-opened]'))), `${width} px: and the keyboard is not put in it`);
-    const DBG = () => page.evaluate(() => JSON.stringify({ at: document.activeElement?.tagName + '.' + document.activeElement?.className, line: document.querySelector('.mg-commented-folded')?.getAttribute('aria-expanded'), opened: Boolean(document.querySelector('[data-messaging-opened]:not([data-presence="leaving"])')) }));
     await page.focus(REPLY);
-    console.log('DBG focused', await DBG());
     await page.keyboard.press('Escape');
-    console.log('DBG one', await DBG());
     await page.keyboard.press('Escape');
-    console.log('DBG two', await DBG());
     const escaped = await gone();
     await open();
     said(escaped && (await reads(REPLY, 'Not before May')), `${width} px: and after Esc twice`);
