@@ -8,8 +8,8 @@ checked with, and its own check says when the moon glass beside it is another.
 
 - A menu that only has words to read, such as why something was refused, can open: say `toRead: true` where it is
   registered, and give the words as a `heading` with `note`. Until now the button was pressed and nothing happened.
-- A screen reader reads the menu's title and its words as it opens, and the words can be marked and copied. Esc, Enter,
-  Space, Tab, a press on its button and a press elsewhere close it, and the keyboard is back on the button, unless the
+- The keyboard is on the first words as it opens, so a screen reader reads the menu's title and them, and they can be marked
+  and copied. Esc, Enter, Space, Tab, a press on its button and a press elsewhere close it, and the keyboard is back on the button, unless the
   press gave it to something else. The arrows scroll it where it is taller than the window.
 - If a line to choose comes while it is open, it is a menu like any other from then on.
 - Without `toRead` nothing changes: such a menu does not open, and neither does an empty one. An app has nothing to do.

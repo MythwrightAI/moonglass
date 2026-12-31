@@ -87,8 +87,8 @@ export interface MenuSpec extends Named {
   listen?: (heard: () => void) => () => void;
   /**
    * Its words are there to be read (moonglass-439): it opens too where it holds at least one heading with `note` and nothing that
-   * can be chosen, such as why something was refused. It is then read out as a dialog by its `title` and its words, nothing in it
-   * lit; Esc, Enter, Space, Tab and a press on its button or elsewhere close it, and the arrows scroll it. A plain heading, a line
+   * can be chosen, such as why something was refused. It is then a dialog by its `title`, the keyboard on its first words, which
+   * a screen reader so reads out, and nothing in it lit; Esc, Enter, Space, Tab and a press on its button or elsewhere close it, and the arrows scroll it. A plain heading, a line
    * between and a line that is `disabled` are no words to read. With a line to choose, now or as `listen` tells, it is a menu like
    * any other. With nothing said, a menu of words alone does not open.
    */
@@ -106,9 +106,12 @@ export function choosable(item: MenuItem | undefined): boolean {
   return Boolean(item && item.kind !== 'separator' && item.kind !== 'heading' && !item.disabled);
 }
 
+/** Which of items are the first words to read, a heading with `note` that says something; -1 with none. */
+export const firstWords = (items: readonly MenuItem[]): number => items.findIndex((one) => one.kind === 'heading' && Boolean(one.note) && one.label.trim() !== '');
+
 /** Whether items are only words to read (moonglass-439): at least one heading with `note`, and nothing that can be chosen. */
 export function onlyToRead(items: readonly MenuItem[]): boolean {
-  return !items.some(choosable) && items.some((one) => one.kind === 'heading' && Boolean(one.note) && one.label.trim() !== '');
+  return !items.some(choosable) && firstWords(items) >= 0;
 }
 
 /**

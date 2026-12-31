@@ -18,7 +18,7 @@ const browser = await launch();
 
 /**
  * A menu that only has words to read (moonglass-439), on a button of the check's own: opened by a press, Enter, Shift+F10 and a
- * right press, read out as a dialog by its title and its words, closed in each way with the keyboard back on the button,
+ * right press, a dialog by its title with the keyboard on its words, closed in each way with the keyboard back on the button,
  * its words marked and copied, a line to choose coming while it is open, and scrolled by the arrows where it is tall.
  */
 async function wordsAlone(page) {
@@ -34,7 +34,7 @@ async function wordsAlone(page) {
   const state = () =>
     page.evaluate((pane) => {
       const one = document.querySelector(pane);
-      return one && { role: one.getAttribute('role'), modal: one.getAttribute('aria-modal'), focused: one === document.activeElement, lit: one.querySelectorAll('[data-current]').length, expanded: document.querySelector('#check-words').getAttribute('aria-expanded') };
+      return one && { role: one.getAttribute('role'), modal: one.getAttribute('aria-modal'), focused: one === document.activeElement, words: document.activeElement === one.querySelector('.mg-menu-note'), hidden: one.querySelector('.mg-menu-note')?.getAttribute('role') ?? null, ring: Boolean(document.activeElement?.matches(':focus-visible')), lit: one.querySelectorAll('[data-current]').length, expanded: document.querySelector('#check-words').getAttribute('aria-expanded') };
     }, pane);
   // As the browser hands it to a screen reader, and not as the attributes say.
   const reader = await page.context().newCDPSession(page);
@@ -54,11 +54,11 @@ async function wordsAlone(page) {
   if (!pressed) return void (await page.evaluate(() => window.checkWords.gone()));
   const now = await state();
   const read = await heard();
-  said(now.focused && now.lit === 0 && now.expanded === 'true', `the keyboard is in it and nothing is lit (${now.lit} lit, its button expanded ${now.expanded})`);
-  said(read.role === 'dialog' && read.name === 'Why not' && read.words === SENTENCE && now.modal === null, `it is read out as a ${read.role}, "${read.name}": "${read.words}", holding nothing back`);
+  said(now.words && !now.ring && now.lit === 0 && now.expanded === 'true', `the keyboard is on its words, with no ring after a press, and nothing is lit (${now.lit} lit, its button expanded ${now.expanded})`);
+  said(read.role === 'dialog' && read.name === 'Why not' && now.hidden === null && !read.words && now.modal === null, `it is read out as a ${read.role}, "${read.name}", then its words as the keyboard is on them, once, and holds nothing back`);
   for (const key of ['o', 'ArrowDown', 'ArrowUp', 'Home', 'End']) await page.keyboard.press(key);
   const typed = await state();
-  said(typed?.focused && typed.lit === 0, 'letters and the arrows do nothing in it');
+  said(typed?.words && typed.lit === 0, 'letters and the arrows do nothing in it');
 
   // Its words marked by a drag and copied, the menu open meanwhile.
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -77,7 +77,7 @@ async function wordsAlone(page) {
   await page.keyboard.press('Control+c');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   const after = await state();
-  said(copied.trim() === SENTENCE && after?.focused, `its words are marked by a drag and copied by Ctrl+C ("${copied.trim()}"), the menu still open`);
+  said(copied.trim() === SENTENCE && after?.words, `its words are marked by a drag and copied by Ctrl+C ("${copied.trim()}"), the menu still open`);
 
   // Each way of closing it, and where the keyboard is after.
   for (const [name, key] of [['Esc', 'Escape'], ['Enter', 'Enter'], ['Space', ' '], ['Tab', 'Tab']]) {
@@ -108,7 +108,7 @@ async function wordsAlone(page) {
     const came = await opened();
     const by = came ? await state() : null;
     await page.keyboard.press('Escape');
-    said(came && by.focused && by.role === 'dialog' && by.lit === 0 && (await closed()) && (await keyboardOn('check-words')), `${key} opens it, nothing lit, and Esc gives the keyboard back`);
+    said(came && by.words && by.ring && by.role === 'dialog' && by.lit === 0 && (await closed()) && (await keyboardOn('check-words')), `${key} opens it, the keyboard seen on its words and nothing lit, and Esc gives it back`);
   }
   await button.click({ button: 'right' });
   said((await opened()) && (await state()).role === 'dialog', 'a right press opens it');

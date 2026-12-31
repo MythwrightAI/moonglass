@@ -232,7 +232,7 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
   the lit line (moonglass-436). On a line that cannot be pressed they are as faint as the line.
 - `toRead: true` opens a menu that only has words to read (a heading with `note`), such as why something was refused:
   `{ id: 'why', title: 'Why not', toRead: true, items: () => [{ kind: 'heading', note: true, label: why }] }` (moonglass-439).
-  A screen reader reads out the title and the words; they can be marked and copied. Esc, Enter, Space, Tab and a press on
+  The keyboard is on the first words, so a screen reader reads out the title and them; they can be marked and copied. Esc, Enter, Space, Tab and a press on
   the button or elsewhere close it, and the arrows scroll it. Plain headings and lines that are `disabled` are no words to
   read, and with a line to choose it is a menu like any other. Without `toRead` a menu of words alone does not open.
 

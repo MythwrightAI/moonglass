@@ -4,8 +4,8 @@
 // (skipping what cannot be chosen), letters jump to what starts with them, → opens a submenu and ← closes it, Enter
 // and Space choose, Esc and Tab close it and give the keyboard back. A submenu opens as the pointer rests on its item,
 // and stays open while the pointer crosses other items on its way there. A press on the button that opened one, or Enter
-// or Space again, closes it (decision 0174). One that only has words to read, where its app says `toRead`, is a dialog read
-// out by its title and its words, which the arrows scroll (moonglass-439). The rules are the core's (`src/core/menu.ts`).
+// or Space again, closes it (decision 0174). One that only has words to read, where its app says `toRead`, is a dialog
+// with the keyboard on its first words, so that they are read out, and the arrows scroll it (moonglass-439). The rules are the core's (`src/core/menu.ts`).
 //
 //   app.menus.add({ id: 'row', title: 'Row', items: (id) => [{ id: 'open', command: 'row.open' }, { id: 'remove', label: 'Remove', run: () => remove(id) }] });
 //   <li data-menu="row" data-menu-context={row.id}>…</li>                    // Workbench draws the menu
@@ -20,7 +20,7 @@ import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
 import type { ListShows } from '../core/stands.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { betweenItems, choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, onlyToRead, submenuPlace, typeahead } from '../core/menu.ts';
+import { betweenItems, choosable, chosenItem, firstWords, headingFor, labelOf, menuPlace, menuStep, onlyToRead, submenuPlace, typeahead } from '../core/menu.ts';
 import { hearHeldPresses } from './heldpress.ts';
 import { ListStanding } from './liststanding.tsx';
 import { hearOpeners, pressed, usePutAway } from './opener.ts';
@@ -173,6 +173,10 @@ function MenuList({ app, items: given, toRead = false, shows, again, label, at, 
   const marked = items.some((one) => (one.kind === undefined || one.kind === 'item') && one.mark);
   const fields = () => [...(list.current?.querySelectorAll<HTMLElement>('.mg-menu-head input, .mg-menu-head textarea') ?? [])];
 
+  // With words alone the keyboard is on the first of them, which a screen reader then reads (moonglass-439).
+  const wordsAt = toRead ? firstWords(items) : -1;
+  const stop = () => list.current?.querySelector<HTMLElement>('.mg-menu-note[tabindex]') ?? list.current;
+
   // Placed before it is painted, from its own size; the keyboard in it.
   useLayoutEffect(() => {
     const element = list.current;
@@ -182,10 +186,17 @@ function MenuList({ app, items: given, toRead = false, shows, again, label, at, 
     const place = level > 0 && !('x' in at) ? submenuPlace(at, size, view) : menuPlace(at, size, view);
     element.style.left = `${place.x}px`;
     element.style.top = `${place.y}px`;
-    if (!placed.current) element.focus();
+    if (!placed.current) stop()?.focus({ preventScroll: toRead });
     placed.current = true;
     // A line more or less may leave it no room where it stood.
   }, [items.length]);
+  // Words that come to be all it holds, or no longer are, while it is open: the keyboard goes along, unless it is elsewhere.
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    const to = stop();
+    if (!showing || !to || at === to || at?.matches('input, textarea')) return;
+    if (!at || at === document.body || list.current?.contains(at)) to.focus({ preventScroll: true });
+  }, [wordsAt]);
   // Drawn anew with a line come or gone above them, the one lit and the one whose list is open are those they were.
   const ids = items.map((one) => one.id ?? '');
   const had = useRef(ids);
@@ -322,10 +333,11 @@ function MenuList({ app, items: given, toRead = false, shows, again, label, at, 
         ref={list}
         class={`mg-menu${checks === 'end' ? ' is-checked-end' : ''}${marked ? ' is-marked' : ''}`}
         data-look={look}
-        // A menu with nothing to choose is silent, so words alone are a dialog described by them, holding nothing back.
+        // A menu with nothing to choose is silent, so words alone are a dialog, holding nothing back. The first are read as
+        // the keyboard comes to them, and what else it says is its description, so that nothing is read twice.
         role={toRead ? 'dialog' : 'menu'}
         aria-label={label}
-        aria-describedby={toRead ? items.flatMap((one, index) => (one.kind === 'heading' ? [`${id}-${index}`] : [])).join(' ') : undefined}
+        aria-describedby={(toRead && items.flatMap((one, index) => (one.kind === 'heading' && index !== wordsAt ? [`${id}-${index}`] : [])).join(' ')) || undefined}
         tabIndex={-1}
         data-level={level}
         style={
@@ -346,7 +358,7 @@ function MenuList({ app, items: given, toRead = false, shows, again, label, at, 
           item.kind === 'separator' ? (
             <div key={`sep-${index}`} class="mg-menu-line" role="separator" />
           ) : item.kind === 'heading' ? (
-            <div key={`heading-${index}`} id={toRead ? `${id}-${index}` : undefined} class={item.note ? 'mg-menu-note' : 'mg-menu-heading'} role="presentation">
+            <div key={`heading-${index}`} id={toRead ? `${id}-${index}` : undefined} class={item.note ? 'mg-menu-note' : 'mg-menu-heading'} role={index === wordsAt ? undefined : 'presentation'} tabIndex={index === wordsAt ? -1 : undefined}>
               {item.label}
             </div>
           ) : (
