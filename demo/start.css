@@ -176,3 +176,17 @@
   padding: 12px 20px;
   box-sizing: border-box;
 }
+
+/* The Spec, under (decision 0234): a phone's width, its threads under their words. */
+.demo-spec-under {
+  width: 400px;
+}
+
+.demo-under-column {
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-under-column > .mg-commented {
+  height: 100%;
+}

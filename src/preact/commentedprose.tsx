@@ -7,6 +7,7 @@
 //
 //   <CommentedProse source={comments} label="Guide" people={people} me="Ada"><Prose source={markdown} /></CommentedProse>
 //   <CommentedProse layout="list" …>   in a narrow place: the threads listed after the words, the one opened held at the foot
+//   <CommentedProse layout="under" …>  in a narrow place: a folded line per thread under its words, opened there (0234)
 //   <CommentedProse ownComment={false} onReady={(begin) => (beginComment = begin)} …>   the app's own Comment begins one
 //   <CommentedProse onOpens={(open) => (openThread = open)} …>   the app's own list opens a thread by its id
 
@@ -19,7 +20,9 @@ import type { QuoteFound, TextBlock } from '../core/quoted.ts';
 import { headingsAfter, quoteAnchorOf, quoteFound } from '../core/quoted.ts';
 import type { CommentedTextProps } from './comments.tsx';
 import { useWriting } from './commentdrafts.tsx';
-import { CommentMargin, outgoingSaid, standLoose, useOpened } from './comments.tsx';
+import { CommentMargin, Discussion, NewThread, outgoingSaid, standLoose, useOpened } from './comments.tsx';
+import { placeFor, Standing, Under, useCaret, useStill } from './commentedunder.tsx';
+import { PlacesContext } from './proseplaces.tsx';
 import { useHeard } from './workbench.tsx';
 
 export interface CommentedProseProps extends Omit<CommentedTextProps, 'text'> {
@@ -28,8 +31,11 @@ export interface CommentedProseProps extends Omit<CommentedTextProps, 'text'> {
   /**
    * `list` (gap 183): for a narrow place, the threads listed after the words, a line each of its quote and how many
    * comments it has (Mythwright's article in a drawer), and the one opened held at the foot with the words in sight.
+   *
+   * `under` (decision 0234): for a narrow place, a folded line per thread under the block or list item its words are in,
+   * the thread opened there. Words a `Prose` did not draw have their lines after the page.
    */
-  layout?: 'margin' | 'list';
+  layout?: 'margin' | 'list' | 'under';
   /** The list's heading in the list layout: "Comments on this page" by default. */
   listHeading?: string;
   /**
@@ -45,7 +51,9 @@ export interface CommentedProseProps extends Omit<CommentedTextProps, 'text'> {
 /** What holds a block of words: the nearest of these round a word. */
 const BLOCKS = 'p,h1,h2,h3,h4,h5,h6,li,pre,td,th,dt,dd,figcaption,summary,caption';
 /** What is drawn on a page but is none of its words: a block of code's head and Copy, a heading's anchor. */
-const NOT_WORDS = 'button,[aria-hidden="true"],.mg-prose-code-head,.mg-prose-anchor';
+const NOT_WORDS = 'button,[aria-hidden="true"],.mg-prose-code-head,.mg-prose-anchor,.mg-prose-place';
+/** The place among a page's words that `node` is in, where it is in one. */
+const placeRound = (node: Node | EventTarget | null) => (node instanceof Element ? node : (node as Node | null)?.parentElement)?.closest('.mg-prose-place') ?? null;
 
 /** A page read as blocks of words, with where each character of each is in what was drawn. */
 interface Read {
@@ -198,6 +206,14 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     setChosen(thread.id);
   };
   useOpened(threads, root, opened, (thread) => ranges.current.get(thread), onOpens);
+  const under = layout === 'under';
+  const places = useMemo(() => new Standing(), []);
+  // Threads with no place among the words, under the page's end; and whether a new comment is one of them.
+  const [loose, setLoose] = useState<string[]>([]);
+  const caret = useCaret(root, under);
+  const hold = useStill(root, page, under);
+  /** A new comment just begun is brought into sight as its box is drawn. */
+  const begun = useRef(false);
 
   // The page read again as it is drawn anew or changes, and laid out again as it is resized.
   useLayoutEffect(() => {
@@ -205,9 +221,16 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     if (!at) return;
     const again = () => setRead(readBlocks(at));
     again();
-    const changed = new MutationObserver(again);
+    // What changes in a place is no word of the page: a letter of an answer has nothing read again.
+    const changed = new MutationObserver((records) => records.every((one) => placeRound(one.target)) || again());
     changed.observe(at, { childList: true, subtree: true, characterData: true });
-    const resized = new ResizeObserver(() => setLaid((was) => was + 1));
+    // Under their words, threads change the page's height and nothing is to be laid again, but for boxes under words.
+    let width = -1;
+    const resized = new ResizeObserver(() => {
+      if (under && highlighting() && at.clientWidth === width) return;
+      width = at.clientWidth;
+      setLaid((was) => was + 1);
+    });
     resized.observe(at);
     return () => {
       changed.disconnect();
@@ -246,6 +269,25 @@ export function CommentedProse({ source, label, people, offers, me, children, la
       );
       if (JSON.stringify(next) !== JSON.stringify(boxes)) setBoxes(next);
     }
+    if (under) {
+      // Each thread in the place of its last words, those of one place in the order of their words.
+      const at = (one: QuoteFound) => [one.block, one.from] as const;
+      const wanted = [...shown.map((one) => ({ id: one.thread.id, found: one.found!, range: found.get(one.thread.id) }))];
+      const draft = drafting && quoteFound(drafting, now.blocks);
+      if (drafting && draft) wanted.push({ id: 'new', found: draft, range: draftRange ?? undefined });
+      wanted.sort((a, b) => at(a.found)[0] - at(b.found)[0] || at(a.found)[1] - at(b.found)[1]);
+      const next = new Map<Element, string[]>();
+      const without: string[] = [];
+      for (const { id: thread, range } of wanted) {
+        const place = range && placeFor(range.endContainer, page.current);
+        if (!place) without.push(thread);
+        else next.set(place, [...(next.get(place) ?? []), thread]);
+      }
+      if (drafting && !draft) without.push('new');
+      places.set(next);
+      if (without.join('\n') !== loose.join('\n')) setLoose(without);
+      return;
+    }
     // In the list layout the one thread shown is held at the foot, not laid beside its words.
     if (!side || layout === 'list') return;
     const top = side.getBoundingClientRect().top;
@@ -276,6 +318,9 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     if (!at || !box || !chosenNow || chosenNow.rangeCount === 0 || chosenNow.isCollapsed) return null;
     const range = chosenNow.getRangeAt(0);
     if (!at.contains(range.startContainer) || !at.contains(range.endContainer)) return null;
+    // Words chosen in a comment are no words of the page.
+    const within = placeRound(range.startContainer);
+    if (within && within === placeRound(range.endContainer)) return null;
     const now = readBlocks(at);
     const start = pointOf(range.startContainer, range.startOffset, at);
     const end = pointOf(range.endContainer, range.endOffset, at);
@@ -294,6 +339,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     if (!anchor) return false;
     setAsking(null);
     setChosen(null);
+    begun.current = true;
     writing.begin(anchor);
     return true;
   };
@@ -310,6 +356,8 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     if (!answer.ok) return answer.why!;
   };
   const onKey = (event: KeyboardEvent) => {
+    // The threads under their words hear their own keys.
+    if (placeRound(event.target)) return;
     if (event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       begin();
@@ -320,13 +368,14 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   };
   // A press on marked words, choosing nothing, opens their thread.
   const pressed = (event: MouseEvent) => {
-    if (!getSelection()?.isCollapsed) return;
+    if (!getSelection()?.isCollapsed || placeRound(event.target)) return;
     for (const [thread, range] of ranges.current) {
       if ([...range.getClientRects()].some((rect) => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom)) return setChosen(thread);
     }
   };
 
   const held = layout === 'list' ? [...shown, ...gone].find((one) => one.thread.id === chosen)?.thread ?? null : null;
+  const resolve = (thread: Thread) => ask(() => source.resolve(thread.id, !thread.resolved));
   const margins = (
     <CommentMargin
       spellcheck={spellcheck}
@@ -347,12 +396,42 @@ export function CommentedProse({ source, label, people, offers, me, children, la
       onResolvedToo={setResolvedToo}
       send={send}
       noFiles={filesRefused(source)}
-      resolve={(thread) => ask(() => source.resolve(thread.id, !thread.resolved))}
+      resolve={resolve}
     />
   );
   const listed = [...shown, ...gone];
+  const press = (thread: string) => (line: HTMLElement) => {
+    hold(line);
+    setChosen(chosen === thread ? null : thread);
+  };
+  const shownOnce = (one: HTMLElement) => {
+    if (!begun.current) return;
+    begun.current = false;
+    requestAnimationFrame(() => one.scrollIntoView({ block: 'nearest' }));
+  };
+  /** A thread, or the new comment being written, as it stands under its words or at the end. */
+  const stood = (thread: string) => {
+    if (thread === 'new') {
+      if (!drafting) return null;
+      return (
+        <Under key="new" id="new" thread={null} me={me} open caret={caret} onPress={() => {}} onShown={shownOnce}>
+          <NewThread drafting={drafting} drafts={writing.drafts} outgoing={outgoing.new} people={people} offers={offers} noFiles={filesRefused(source)} spellcheck={spellcheck} send={send} onCancel={writing.cancel} onStarted={writing.started} />
+        </Under>
+      );
+    }
+    const one = listed.find((each) => each.thread.id === thread);
+    if (!one) return null;
+    return (
+      <Under key={thread} id={thread} thread={one.thread} me={me} open={chosen === thread} caret={caret} onPress={press(thread)}>
+        <Discussion drafts={writing.drafts} thread={one.thread} people={people} offers={offers} open outgoing={outgoing[thread] ?? []} onOpen={() => {}} noFiles={filesRefused(source)} spellcheck={spellcheck} onReply={(said, files) => send(thread, said, files)} onResolve={() => resolve(one.thread)} still={!one.found} />
+      </Under>
+    );
+  };
+  places.draw = stood;
+  const lost = gone.map((one) => one.thread.id);
+  const resolved = threads.some((one) => one.resolved);
   return (
-    <div ref={root} class={`mg-commented mg-commented-prose${layout === 'list' ? ' is-list' : ''}`}>
+    <div ref={root} class={`mg-commented mg-commented-prose${layout === 'list' ? ' is-list' : ''}${under ? ' is-under' : ''}`}>
       <div ref={body} class="mg-commented-body">
         {boxes.map((one, at) => (
           <span key={`${one.id}-${at}`} class={`mg-commented-box${one.open ? ' mg-commented-lit' : ''}`} data-threads={one.id} style={{ left: `${one.left}px`, top: `${one.top}px`, width: `${one.width}px`, height: `${one.height}px` }} />
@@ -368,7 +447,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
           onKeyDown={(event) => event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey) && event.preventDefault()}
           onClick={pressed}
         >
-          {children}
+          {under ? <PlacesContext.Provider value={places}>{children}</PlacesContext.Provider> : children}
         </div>
         {asking && ownComment && (
           <button type="button" class="mg-commented-ask" onMouseDown={(event) => event.preventDefault()} onClick={begin} style={{ left: `${asking.left}px`, top: `${asking.top}px` }}>
@@ -376,7 +455,24 @@ export function CommentedProse({ source, label, people, offers, me, children, la
           </button>
         )}
       </div>
-      {layout === 'list' ? (
+      {under ? (
+        (loose.length > 0 || lost.length > 0 || resolved) && (
+          <div class="mg-commented-end">
+            {loose.filter((one) => !lost.includes(one)).map(stood)}
+            {lost.length > 0 && (
+              <section class="mg-commented-gone" aria-label="On words since changed">
+                <p>On words since changed</p>
+                {lost.map(stood)}
+              </section>
+            )}
+            {resolved && (
+              <label class="mg-commented-resolved">
+                <input type="checkbox" checked={resolvedToo} onChange={(event) => setResolvedToo(event.currentTarget.checked)} /> Show resolved
+              </label>
+            )}
+          </div>
+        )
+      ) : layout === 'list' ? (
         <>
           {listed.length > 0 && (
             <section class="mg-commented-list" aria-label={listHeading}>

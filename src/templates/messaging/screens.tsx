@@ -166,7 +166,7 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
     const field = event.target;
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     // A comment held open under a document's words goes first, and what is opened with the next.
-    const held = (field as HTMLElement).closest('[data-messaging-opened]')?.querySelector<HTMLElement>('.mg-commented-line[aria-pressed="true"]');
+    const held = (field as HTMLElement).closest('[data-messaging-opened]')?.querySelector<HTMLElement>('.mg-commented-line:is([aria-pressed="true"], [aria-expanded="true"])');
     if (held && !(field instanceof HTMLTextAreaElement && field.value !== '')) {
       event.preventDefault();
       event.stopPropagation();

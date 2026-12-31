@@ -74,9 +74,10 @@ try {
   // ---- Comments beside a document ----
   const listed = await reads(`${OPENED} .mg-commented-line`, 'The net stays on until April.');
   await page.click(`${OPENED} .mg-commented-line`);
-  said(listed && (await reads(`${OPENED} .mg-thread`, 'The pigeons say May.')), 'what is commented on is listed under the document’s words, and a press opens what was said');
+  const under = (await page.locator(`${OPENED} .mg-prose-place .mg-commented-line`).count()) > 0;
+  said(listed && under && (await reads(`${OPENED} .mg-prose-place .mg-thread`, 'The pigeons say May.')), 'what is commented on has a line under its words, and a press opens what was said there');
   await page.keyboard.press('Escape');
-  said((await until(() => !document.querySelector('.mg-commented-held'))) && (await page.locator(OPENED).count()) === 1, 'Esc puts that away first, and the document stays');
+  said((await until(() => !document.querySelector('.mg-commented-opened'))) && (await page.locator(OPENED).count()) === 1, 'Esc folds that first, and the document stays');
   await page.click(`${OPENED} .msg-back`);
   said(await there(`${OPENED}[data-made="app:rota"]`), 'and ‹ goes back to what it was opened from');
 

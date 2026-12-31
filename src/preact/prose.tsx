@@ -7,7 +7,7 @@
 import { Glyph } from './glyphs.tsx';
 import type { ComponentChildren, JSX } from 'preact';
 import { Component } from 'preact';
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fenceTokens, type CodeLanguage } from '../core/language.ts';
 import { loadableImage } from '../core/inline.ts';
 import type { CardRun } from '../core/linkcards.ts';
@@ -18,6 +18,7 @@ import { tooltip } from '../core/tooltip.ts';
 import type { LinkCardProps } from './linkcard.tsx';
 import { LinkCard, LinkFeed } from './linkcard.tsx';
 import { Presence } from './presence.tsx';
+import { PlacesContext, ProsePlace } from './proseplaces.tsx';
 import { SiteMark } from './sitemark.tsx';
 import type { ChartsKept } from './writtentable.tsx';
 import { WrittenTable } from './writtentable.tsx';
@@ -138,6 +139,8 @@ interface Drawing {
   /** How many times each footnote has been referred to so far, for each reference's own anchor. */
   refs: Map<string, number>;
   numbers: Map<string, number>;
+  /** Whether a part round the page stands things among its words (`ProsePlace`). */
+  places: boolean;
 }
 
 /** A link inside the page goes to its anchor without changing the address, the keyboard with it. */
@@ -524,13 +527,22 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
         const deep = drawing.depth >= STEPS;
         const inside = (children: readonly Block[]) => within(drawing, () => blocks(inItem(children), drawing, one.tight));
         const items = one.items.map((item, index) => {
-          if (item.task === null) return <li key={index}>{inside(item.children)}</li>;
+          if (item.task === null)
+            return (
+              <li key={index}>
+                {inside(item.children)}
+                {drawing.places && <ProsePlace key="place" />}
+              </li>
+            );
           const task = drawing.tasks++;
           const onTask = drawing.props.onTask;
           return (
             <li key={index} class="mg-prose-task" data-done={item.task ? 'true' : 'false'}>
               <input type="checkbox" checked={item.task} disabled={!onTask} aria-label={item.task ? 'Done' : 'To do'} onChange={(event) => onTask?.(task, (event.currentTarget as HTMLInputElement).checked)} />
-              <div class="mg-prose-task-body">{inside(item.children)}</div>
+              <div class="mg-prose-task-body">
+                {inside(item.children)}
+                {drawing.places && <ProsePlace key="place" />}
+              </div>
             </li>
           );
         });
@@ -558,7 +570,8 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
 export function Prose(props: ProseProps): JSX.Element {
   const doc = useMemo(() => props.doc ?? parseMarkdown(props.source ?? ''), [props.doc, props.source]);
   const prefix = props.id ?? 'prose';
-  const drawing: Drawing = { props, prefix, tasks: 0, depth: 0, fenced: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
+  const places = useContext(PlacesContext) !== null;
+  const drawing: Drawing = { props, prefix, tasks: 0, depth: 0, fenced: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])), places };
   const pieces = withCards(doc.blocks, props);
   const body = blocks(pieces, drawing);
   // "New page" under the last page block, where the app offers one.
@@ -572,6 +585,8 @@ export function Prose(props: ProseProps): JSX.Element {
         <NewPage key="new-page" look={button ? 'button' : 'line'} label={props.newPageLabel} onPress={props.onNewPage} />,
       );
   }
+  // A place after each block of the page, keyed by its block.
+  const laid = places ? body.flatMap((one, at) => (one === null ? [] : [one, <ProsePlace key={`place-${(one as JSX.Element).key ?? at}`} />])) : body;
   const page = props.look === 'page';
   const notes = doc.footnotes.length > 0 && (
     <section class="mg-prose-footnotes" aria-label="Notes">
@@ -582,6 +597,7 @@ export function Prose(props: ProseProps): JSX.Element {
             <a href={`#${prefix}-fnref-${note.number}`} class="mg-prose-back" onClick={(event) => inPage(event, `${prefix}-fnref-${note.number}`)} aria-label={`Back to where note ${note.number} is referred to`}>
               ↩
             </a>
+            {places && <ProsePlace key="place" />}
           </li>
         ))}
       </ol>
@@ -591,12 +607,12 @@ export function Prose(props: ProseProps): JSX.Element {
     <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`} data-look={page ? 'page' : props.look === 'article' ? 'article' : undefined} data-plain={props.plain ? '' : undefined}>
       {page ? (
         <div class="mg-prose-sheet">
-          {body}
+          {laid}
           {notes}
         </div>
       ) : (
         <>
-          {body}
+          {laid}
           {notes}
         </>
       )}

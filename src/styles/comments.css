@@ -330,3 +330,98 @@
 .mg-commented-held .mg-commented-threads > .mg-thread {
   position: static;
 }
+
+/* Under their words (decision 0234): a folded line per thread in a place of the page, its quote cut short, then how many
+   comments, never cut, and who spoke last where there is room; opened, the thread under it with no quote of its own. */
+.mg-commented.is-under {
+  display: block;
+  overflow-anchor: none;
+}
+
+.mg-prose-place:empty {
+  display: none;
+}
+
+/* An empty place after a compact page's last block leaves that block the last. */
+.mg-prose-compact > :nth-last-child(2):has(+ .mg-prose-place:empty:last-child) {
+  margin-bottom: 0;
+}
+
+.mg-prose .mg-prose-place {
+  color: var(--mg-text);
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1.4;
+}
+
+.mg-prose .mg-prose-place p {
+  margin: 0;
+}
+
+.mg-prose .mg-prose-place .mg-said-text {
+  margin-top: 2px;
+}
+
+.mg-prose-place::highlight(mg-commented),
+.mg-prose-place *::highlight(mg-commented),
+.mg-prose-place::highlight(mg-commented-open),
+.mg-prose-place *::highlight(mg-commented-open) {
+  background-color: transparent;
+  text-decoration: none;
+}
+
+.mg-commented-under {
+  margin: 2px 0 10px;
+}
+
+li .mg-commented-under {
+  margin-bottom: 4px;
+}
+
+.mg-commented-folded {
+  align-items: center;
+  min-height: 28px;
+  white-space: nowrap;
+  /* The small words' ink, as a menu's (moonglass-434): 4.5 to 1 or more on every look's page. */
+  color: color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim));
+  user-select: none;
+}
+
+.mg-commented-folded[aria-expanded='true'] {
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+}
+
+.mg-commented-folded .mg-commented-count {
+  color: inherit;
+}
+
+.mg-commented-folded[data-short] .mg-commented-who {
+  display: none;
+}
+
+.mg-commented-was {
+  flex: none;
+}
+
+.mg-commented-opened > .mg-thread {
+  margin-top: 4px;
+}
+
+/* Its line, which is its head, has the quote. */
+.mg-commented-opened .mg-thread-quote {
+  display: none;
+}
+
+.mg-commented-end {
+  margin-top: 16px;
+}
+
+.mg-commented-end > * + * {
+  margin-top: 8px;
+}
+
+@media (pointer: coarse) {
+  .mg-commented-folded {
+    min-height: 44px;
+  }
+}

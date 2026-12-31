@@ -1483,6 +1483,9 @@ const met = snapped(box, { x: 'both', y: 'both' }, others, snapWithin(zoom));
 - Words chosen are kept as `quoteAnchorOf` makes them: the quote (a line a block where it runs over several), `before`,
   `after` and `under`, with `start` and `end` its place in the page's words as read then, for the source's own use.
 - The margin is `CommentMargin`, as `CommentedText` draws it.
+- `layout="list"` (0146) lists the threads after the words for a narrow place; `layout="under"` (0234) stands each under
+  the block or list item its words are in, folded to a line, and opens it there (`test/commentedunder.mjs`, the demo's
+  Spec, under).
 
 `test/quoted.test.ts`, `test/commentedpage.mjs` with the shot `commented-page`. The demo's Spec page, from the palette.
 

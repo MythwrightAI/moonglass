@@ -66,15 +66,25 @@ export function useOpened(threads: readonly Thread[], root: RefObject<HTMLElemen
   useLayoutEffect(() => onOpens?.((thread, options) => latest.current(thread, options)), []);
   useEffect(() => {
     if (!asked) return;
-    const card = root.current?.querySelector<HTMLElement>(`.mg-thread-chosen[data-thread-id="${CSS.escape(asked.thread)}"]`);
-    if (!card) return;
-    const at = words(asked.thread);
-    const behavior: ScrollBehavior = still() ? 'instant' : 'smooth';
-    // The words first, the thread with them: each is moved only as far as it is out of view.
-    (at instanceof Range ? at.startContainer.parentElement : at)?.scrollIntoView({ block: 'nearest', behavior });
-    card.scrollIntoView({ block: 'nearest', behavior });
-    if (asked.focus) card.querySelector<HTMLElement>('textarea')?.focus({ preventScroll: true });
-    setAsked(null);
+    // A thread under its words is drawn a moment after it is chosen, so it is looked for over a few frames.
+    let frames = 10;
+    let frame = 0;
+    const bring = () => {
+      const card = root.current?.querySelector<HTMLElement>(`.mg-thread-chosen[data-thread-id="${CSS.escape(asked.thread)}"]`);
+      if (!card) {
+        if ((frames -= 1) > 0) frame = requestAnimationFrame(bring);
+        return;
+      }
+      const at = words(asked.thread);
+      const behavior: ScrollBehavior = still() ? 'instant' : 'smooth';
+      // The words first, the thread with them: each is moved only as far as it is out of view.
+      (at instanceof Range ? at.startContainer.parentElement : at)?.scrollIntoView({ block: 'nearest', behavior });
+      card.scrollIntoView({ block: 'nearest', behavior });
+      if (asked.focus) card.querySelector<HTMLElement>('textarea')?.focus({ preventScroll: true });
+      setAsked(null);
+    };
+    bring();
+    return () => cancelAnimationFrame(frame);
   }, [asked]);
 }
 
@@ -271,15 +281,6 @@ export interface CommentMarginProps {
  * @also thread, notes, discussion, feedback
  */
 export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, onStarted, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve, spellcheck, drafts }: CommentMarginProps) {
-  const draftBox = drafting && {
-    clearAtOnce: true,
-    spellcheck,
-    label: 'Your comment',
-    placeholder: 'Comment, @ to mention',
-    offers,
-    noFiles,
-    onTaken: (left: boolean) => !left && onStarted?.(drafting),
-  };
   return (
     <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
       <div class="mg-commented-margin-head">
@@ -291,24 +292,7 @@ export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, 
         </label>
       </div>
       <div ref={margin} class="mg-commented-threads">
-        {drafting && (
-          <div class="mg-thread mg-thread-chosen" data-thread="new" role="group" aria-label={`A new comment on “${drafting.quote}”`}>
-            <p class="mg-thread-quote">{drafting.quote}</p>
-            {(outgoing.new ?? []).map((one) => (
-              <Sending key={one.id} state="sending">
-                <SaidLine said={one} people={people} />
-              </Sending>
-            ))}
-            {drafts ? (
-              <DraftedComposer {...draftBox!} drafts={drafts} of={null} anchor={drafting} send={(said, files) => send(null, said, files)} />
-            ) : (
-              <Composer {...draftBox!} onSend={(sent) => send(null, sent.text, sent.files)} />
-            )}
-            <button type="button" class="mg-thread-quiet" onClick={onCancel}>
-              Cancel
-            </button>
-          </div>
-        )}
+        {drafting && <NewThread drafting={drafting} drafts={drafts} outgoing={outgoing.new} people={people} offers={offers} noFiles={noFiles} spellcheck={spellcheck} send={send} onCancel={onCancel} onStarted={onStarted} />}
         {shown.map((thread) => (
           <Discussion key={thread.id} drafts={drafts} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} spellcheck={spellcheck} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} />
         ))}
@@ -322,6 +306,28 @@ export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, 
         </div>
       )}
     </aside>
+  );
+}
+
+/**
+ * A new comment being written on `drafting`'s words: its quote, what is on its way, a box and Cancel.
+ * @helper
+ */
+export function NewThread({ drafting, drafts, outgoing = [], people, offers, noFiles, spellcheck, send, onCancel, onStarted }: Pick<CommentMarginProps, 'drafts' | 'people' | 'offers' | 'noFiles' | 'spellcheck' | 'send' | 'onCancel' | 'onStarted'> & { drafting: Anchor; outgoing?: readonly Said[] }) {
+  const box = { clearAtOnce: true, spellcheck, label: 'Your comment', placeholder: 'Comment, @ to mention', offers, noFiles, onTaken: (left: boolean) => !left && onStarted?.(drafting) };
+  return (
+    <div class="mg-thread mg-thread-chosen" data-thread="new" role="group" aria-label={`A new comment on “${drafting.quote}”`}>
+      <p class="mg-thread-quote">{drafting.quote}</p>
+      {outgoing.map((one) => (
+        <Sending key={one.id} state="sending">
+          <SaidLine said={one} people={people} />
+        </Sending>
+      ))}
+      {drafts ? <DraftedComposer {...box} drafts={drafts} of={null} anchor={drafting} send={(said, files) => send(null, said, files)} /> : <Composer {...box} onSend={(sent) => send(null, sent.text, sent.files)} />}
+      <button type="button" class="mg-thread-quiet" onClick={onCancel}>
+        Cancel
+      </button>
+    </div>
   );
 }
 

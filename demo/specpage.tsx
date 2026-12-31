@@ -51,8 +51,8 @@ function firstThreads(): Thread[] {
 }
 
 /** The page's comments, kept in memory, answering after 300 ms and refusing a mention of someone not on the project. */
-export function pageComments(): CommentSource & { reset(): void } {
-  let threads = firstThreads();
+export function pageComments(first: () => Thread[] = firstThreads): CommentSource & { reset(): void } {
+  let threads = first();
   let made = 0;
   const heard = new Set<() => void>();
   const tell = () => heard.forEach((one) => one());
@@ -92,7 +92,7 @@ export function pageComments(): CommentSource & { reset(): void } {
       return () => void heard.delete(one);
     },
     reset() {
-      threads = firstThreads();
+      threads = first();
       tell();
     },
   };
@@ -123,6 +123,74 @@ function SpecNarrow() {
       <CommentedProse layout="list" listHeading="Comments on this article" source={source} label="Spec, narrow" people={PEOPLE} offers={specOffers} me="Ada">
         <Prose source={PAGE} id="specnarrow" />
       </CommentedProse>
+    </div>
+  );
+}
+
+/** A page with everything a thread can stand under (decision 0234): lists, a table, code, a quote and a footnote. */
+export const UNDER_PAGE = `# The paint line
+
+The paint line takes a bare shell and hands the body line a painted one.
+
+## Ovens
+
+- The first oven runs at **180 degrees** for twenty minutes.
+  - A shell that leaves early goes back to the queue.
+- The second oven only dries.
+
+| Coat | Minutes |
+| --- | --- |
+| Primer | 12 |
+| Colour | 18 |
+
+\`\`\`
+oven.hold(minutes=20)
+\`\`\`
+
+> A car painted twice is a car lost.
+
+The booth is cleaned every night.[^night]
+
+[^night]: By whoever closes the line.`;
+
+const UNDER_EDITED = UNDER_PAGE.replace('## Ovens', 'Both ovens are gas.\n\n## Ovens');
+
+const said = (id: string, who: string, text: string) => ({ id, who, text, at: '09:00' });
+const thread = (id: string, quote: string, who: string[], resolved = false): Thread => ({ id, anchor: on(quote, '', '', []), resolved, said: who.map((one, at) => said(`${id}-${at}`, one, `Said by ${one}.`)) });
+
+/** The threads of that page: two on one paragraph, one on each other kind of block, one on words gone and one resolved. */
+function underThreads(): Thread[] {
+  return [
+    thread('u1', 'a bare shell', ['Ada', 'Lin']),
+    thread('u2', 'a painted one', ['Sam']),
+    thread('u3', '180 degrees', ['Ada']),
+    thread('u4', 'goes back to the queue', ['Konstantina Papadimitriou-Vasquez']),
+    thread('u5', 'back to the queue', ['Lin']),
+    thread('u6', 'Primer', ['Lin']),
+    thread('u7', 'minutes=20', ['Sam']),
+    thread('u8', 'a car lost', ['Sam']),
+    thread('u9', 'whoever closes the line', ['Lin']),
+    thread('g1', 'words nobody kept', ['Sam']),
+    thread('r1', 'only dries', ['Lin'], true),
+  ];
+}
+
+/** The page in a narrow place with its threads under their words. */
+function SpecUnder() {
+  const source = useMemo(() => pageComments(underThreads), []);
+  const [edited, setEdited] = useState(false);
+  return (
+    <div class="demo-specpage demo-spec-under">
+      <div class="demo-specpage-bar" onMouseDown={(event) => event.preventDefault()}>
+        <button type="button" class="mg-button demo-under-edit" onClick={() => setEdited(!edited)}>
+          {edited ? 'Put the page back' : 'Edit the page'}
+        </button>
+      </div>
+      <div class="demo-under-column">
+        <CommentedProse layout="under" source={source} label="Spec, under" people={PEOPLE} offers={specOffers} me="Ada">
+          <Prose source={edited ? UNDER_EDITED : UNDER_PAGE} id="specunder" />
+        </CommentedProse>
+      </div>
     </div>
   );
 }
@@ -160,6 +228,8 @@ export function addSpecPage(app: MoonGlass): void {
   app.views.add({ id: 'specbar', title: 'Spec with a bar', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecBar app={app} /> } });
   app.commands.add({ id: 'view.open.specnarrow', name: 'Open view: Spec, narrow', paletteOnly: true, run: () => app.openView('specnarrow') });
   app.views.add({ id: 'specnarrow', title: 'Spec, narrow', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecNarrow /> } });
+  app.commands.add({ id: 'view.open.specunder', name: 'Open view: Spec, under', paletteOnly: true, run: () => app.openView('specunder') });
+  app.views.add({ id: 'specunder', title: 'Spec, under', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecUnder /> } });
   app.commands.add({ id: 'view.open.specpage', name: 'Open view: Spec page', paletteOnly: true, run: () => app.openView('specpage') });
   app.views.add({ id: 'specpage', title: 'Spec page', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecPage /> } });
 }

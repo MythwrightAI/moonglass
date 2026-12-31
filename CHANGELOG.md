@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.459.0 (2026-12-31)
+
+- `CommentedProse layout="under"`: in a narrow place, each thread stands under the words it is about, folded to one line
+  (the words cut short, how many comments, who spoke last), and opens there with its reply box. In a list it is under the
+  item; for a table, a quote or code, under the whole of it. `margin` and `list` are as they were, and an app has nothing
+  to do.
+- The messaging template looks different here: a document's comments are no longer listed after its words but stand under
+  them.
+
 ## 0.457.0 (2026-12-31)
 
 - A menu that only has words to read, such as why something was refused, can open: say `toRead: true` where it is

@@ -283,7 +283,7 @@ mountTemplate(messaging, root, { options: { label: '' }, code: { source, section
   foot of what is opened. `things['app:invoice']` says how a kind is drawn: its `glyph`, its `card` if the small one will not
   do, what is `opened` at the right and its `foot`. With nothing said it has the small card and opens nothing.
 - `lines(where)` are lines of the app's own at their place in time, which nobody said; `comments(thing)` a `CommentSource`
-  beside a document's words. A comment half written there is kept while the document is closed, as a conversation's box
+  beside a document's words, each thread drawn folded under the words it is about (`layout="under"`). A comment half written there is kept while the document is closed, as a conversation's box
   keeps its words, and let go of once nobody is signed in.
 - `find`, `day` and `archive` bring the search, the day to go to and the archive; without one, its command is not there.
   `find` answers with each thing's address (`addressOfMessaging`), and `day` the id of a message, which may be an older one
