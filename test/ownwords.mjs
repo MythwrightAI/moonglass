@@ -98,8 +98,9 @@ try {
         menus: () => [opens('words', 'check.words'), opens('lines', 'check.lines'), opens('bare', 'check.bare')],
         prose: () => h(kit.Prose, { source: `Before it.\n\n\`\`\`js\n${CODE}\n\`\`\`\n\n| Name | Plot |\n| --- | --- |\n| Ivo | 4 |\n\nAfter it.` }),
         run: () => h(kit.CodeRun, { onRun: () => ({ refused: 'no' }), last: { outcome: { exit: 1, ms: 4, output: 'Frame 4\nPaint 7', errors: 'No lights are wired.', walled: true } } }),
-        page: () => h(kit.CommentedProse, { source: comments, label: 'Beds', me: 'Sol', people },h(kit.Prose, { source: 'The kale is by the gate.\n\nThe net stays on.' })),
-        text: () => h(kit.CommentedText, { source: comments, label: 'Note', me: 'Sol', people,text: 'The beans are along the fence.' }),
+        page: () => h(kit.CommentedProse, { source: comments, label: 'Beds', me: 'Sol', people }, h(kit.Prose, { source: 'The kale is by the gate.\n\nThe net stays on.' })),
+        under: () => h(kit.CommentedProse, { source: comments, label: 'Beds', me: 'Sol', people, layout: 'under' }, h(kit.Prose, { source: 'The kale is by the gate.\n\nThe net stays on.' })),
+        text: () => h(kit.CommentedText, { source: comments, label: 'Note', me: 'Sol', people, text: 'The beans are along the fence.' }),
         written: () => h(kit.MarkdownEditor, { label: 'Plan', value: 'Water on **Tuesday**.', onChange: () => {}, view: 'both' }),
         own: () => h('div', { id: 'own', tabIndex: 0, onKeyDown: (event) => kit.markOwnWords(event, event.currentTarget) }, h('p', null, 'An app’s own pane.'), h('button', { type: 'button' }, 'Press')),
         box: () => h('textarea', { id: 'box', 'aria-label': 'Box', defaultValue: 'Words in a box.' }),
@@ -168,6 +169,26 @@ try {
   await show('page', '.mg-commented-page');
   await tabTo(page, '.mg-commented-page');
   await marks(page, 'The kale is by the gate. The net stays on.', 'a document with comments: the document');
+  await show('under', '.mg-commented-folded');
+  await tabTo(page, '.mg-commented-page');
+  await marks(page, 'The kale is by the gate. The net stays on.', 'a document with a comment folded under its words: the document alone');
+  await tabTo(page, '.mg-commented-folded');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-commented-opened .mg-thread-reply');
+  await settled(page);
+  await page.locator('#start').focus();
+  await tabTo(page, '.mg-commented-page');
+  await marks(page, 'The kale is by the gate. The net stays on.', 'and with that comment open: the document alone');
+  await tabTo(page, '.mg-commented-opened .mg-thread-quiet');
+  const comment = await mark(page);
+  said(comment.copied.startsWith('Ivo A comment beside it.') && !/gate|net stays|Resolve/.test(comment.copied) && comment.kept, `the keyboard in the comment: that comment (${JSON.stringify(comment.copied)})`);
+  // By the pointer its words are chosen as ever, though the document was marked before.
+  await page.locator('#start').focus();
+  await tabTo(page, '.mg-commented-page');
+  await mark(page);
+  await page.locator('.mg-commented-opened .mg-said-text').click({ clickCount: 3 });
+  const byPointer = await page.evaluate(() => getSelection().toString());
+  said(flat(byPointer) === 'A comment beside it.', `and after the document was marked, the pointer still chooses the comment’s words (${JSON.stringify(flat(byPointer))})`);
   await show('text', '.mg-commented-text');
   await tabTo(page, '.mg-commented-text');
   await marks(page, 'The beans are along the fence.', 'a text with comments: the text');

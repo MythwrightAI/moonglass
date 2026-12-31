@@ -469,7 +469,9 @@ export function CommentedProse({ source, label, people, offers, me, children, la
           onMouseUp={() => requestAnimationFrame(lookAtChoice)}
           onKeyUp={onKey}
           onKeyDown={(event) => {
-            if (markOwnWords(event, event.currentTarget)) return;
+            // In a comment opened under its words, that comment; else the document, without the comments among its words.
+            const thread = (event.target as Element).closest('[data-under]')?.querySelector('.mg-commented-opened');
+            if (markOwnWords(event, thread ?? event.currentTarget)) return;
             if (event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey)) event.preventDefault();
           }}
           onClick={pressed}

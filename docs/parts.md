@@ -246,7 +246,8 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
 
 - Ctrl+A (Cmd+A on a Mac, with no Shift and no Alt: `marksWords`, pure) marks the words in the element given and not the
   whole page, the keyboard staying where it is (moonglass-443). No button's own words are copied, nor a code block's head;
-  a button drawn as a link, and a line that opens what it names, are words.
+  a button drawn as a link, and a line that opens what it names, are words. The comments under a document's words
+  (`layout="under"`) are not copied with it; with the keyboard in one of them, that one is marked.
 - It leaves a press already answered, so the innermost part wins; a box that is written in, a select, and a table or a
   list that chooses with it keep the press. With no element (`null`) nothing is marked, the page neither.
 - The kit's own: a menu (all its words where it has only words, else its notes), a code block and a table in `Prose`,

@@ -20,6 +20,18 @@ export function marksWords(press: Pressed, mac: boolean): boolean {
 /** Where the key is what is written in, or chooses among lines: a select, a grid, and a list or tree with several to choose. */
 const HAS_THE_KEY = 'select, [role="grid"], [role="treegrid"], [aria-multiselectable="true"]';
 
+/** What was marked last: only while it is, are its buttons' words, and the comments among a document's, left out of it. */
+let own: Element | null = null;
+const letGo = () => {
+  own?.ownerDocument.removeEventListener('pointerdown', pressed, true);
+  own?.removeAttribute('data-own-words');
+  own = null;
+};
+/** A press that chooses words anew. One that opens the browser's menu, where Copy is, leaves what is marked. */
+const pressed = (event: PointerEvent) => {
+  if (event.button === 0 && !event.ctrlKey) letGo();
+};
+
 /**
  * On Ctrl+A (Cmd+A on a Mac), marks the words in an element of your own and not the whole page, leaving the keyboard
  * where it is. Hand it the press from the element's own `onKeyDown`, or from what has the keyboard while it is read.
@@ -39,7 +51,10 @@ export function markOwnWords(event: KeyboardEvent, element: Element | null, last
   event.preventDefault();
   if (!element || !last) return true;
   // What is marked is drawn and copied without the words of its buttons (`styles/ownwords.css`).
+  letGo();
+  own = element;
   element.setAttribute('data-own-words', '');
+  element.ownerDocument.addEventListener('pointerdown', pressed, true);
   const words = element.ownerDocument.createRange();
   words.setStart(element, 0);
   words.setEnd(last, last.childNodes.length);

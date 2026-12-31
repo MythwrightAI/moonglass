@@ -9,7 +9,8 @@ checked with, and its own check says when the moon glass beside it is another.
 - Ctrl+A (Cmd+A on a Mac) marks the words one is reading, and not the whole page behind them: a menu's words, a code
   block or a table in a text, what a block of code printed, a text file opened large, a document with comments or one
   written beside how it reads, what a dialog says, and in the messaging template what is opened and the line at the top of
-  a conversation read whole. No button's own words are copied. A box to write in, a table of rows and a list whose lines
+  a conversation read whole. No button's own words are copied, nor the
+  comments that stand under a document's words; with the keyboard in one of them, that one is. A box to write in, a table of rows and a list whose lines
   are chosen work as before, and so does the page with the keyboard on nothing in particular.
 - `markOwnWords(event, element)` does the same in an app's own pane; `marksWords` says which press it is.
 - An app that binds `mod+a` itself: with the keyboard on one of those, the key is now theirs.
