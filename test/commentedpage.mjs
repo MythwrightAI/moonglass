@@ -111,6 +111,125 @@ try {
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 
+  // What is half written stays from thread to thread, though no app gives a store (moonglass-438).
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+    page.on('pageerror', (error) => errors.push(error.message));
+    await open(page);
+    const card = (id) => `${view} [data-thread="${id}"]`;
+    const box = (id) => `${card(id)} textarea`;
+    const go = async (id) => {
+      await page.click(`${card(id)} .mg-thread-quote`);
+      await page.waitForSelector(box(id));
+    };
+    const holds = (id, words) => page.waitForFunction(({ selector, words }) => document.querySelector(selector)?.value === words, { selector: box(id), words }, { timeout: 4000 }).then(() => true, () => false);
+    const none = (selector) => page.waitForFunction((selector) => !document.querySelector(selector), selector, { timeout: 4000 }).then(() => true, () => false);
+    const begin = async () => {
+      const five = await wordsAt(page, 'five stations');
+      await page.mouse.move(five.left + 1, (five.top + five.bottom) / 2);
+      await page.mouse.down();
+      await page.mouse.move(five.right - 1, (five.top + five.bottom) / 2, { steps: 4 });
+      await page.mouse.up();
+      await page.click(`${view} .mg-commented-ask`);
+      await page.waitForSelector(box('new'));
+    };
+    await go('p3');
+    await page.fill(box('p3'), 'Half a reply');
+    await go('p2');
+    const other = await page.inputValue(box('p2'));
+    await go('p3');
+    said((await holds('p3', 'Half a reply')) && other === '', 'a reply half written is there again after another thread was opened');
+
+    await begin();
+    await page.fill(box('new'), 'Half a comment');
+    await go('p2');
+    said(await holds('new', 'Half a comment'), 'a new comment half written stays as another thread is opened');
+    await page.click(`${card('new')} button:text-is("Cancel")`);
+    await none(card('new'));
+    await begin();
+    said(await holds('new', ''), 'Cancel lets go of its words');
+    await page.click(`${card('new')} button:text-is("Cancel")`);
+
+    await go('p3');
+    await page.fill(box('p3'), '');
+    await go('p2');
+    await go('p3');
+    said(await holds('p3', ''), 'a box emptied by hand stays empty');
+
+    await go('p2');
+    await page.fill(box('p2'), 'Said and taken');
+    await page.keyboard.press('Enter');
+    await go('p3');
+    await page.waitForFunction((selector) => document.querySelector(selector).textContent.includes('Said and taken') && !document.querySelector(`${selector} .mg-sending`), card('p2'), { timeout: 4000 });
+    await go('p2');
+    said(await holds('p2', ''), 'words taken do not come back, though their box had gone');
+
+    await page.fill(box('p2'), 'Ask @Nobody');
+    await page.keyboard.press('Enter');
+    await go('p3');
+    await page.waitForTimeout(700);
+    await go('p2');
+    said(await holds('p2', 'Ask @Nobody'), 'words refused after their box had gone are in it again');
+
+    await page.fill(box('p2'), 'Ask @Nobody twice');
+    await page.keyboard.press('Enter');
+    await go('p3');
+    await go('p2');
+    await page.fill(box('p2'), 'and more');
+    said((await holds('p2', 'Ask @Nobody twice\nand more')) && (await page.locator(`${card('p2')} [role="alert"]`).count()) === 1, 'refused with the box opened again, they come before what was typed since, with why');
+
+    await begin();
+    await page.fill(box('new'), 'Ask @Nobody anew');
+    await page.keyboard.press('Enter');
+    await page.click(`${card('new')} button:text-is("Cancel")`);
+    await page.waitForTimeout(700);
+    said((await page.locator(card('new')).count()) === 0, 'a comment cancelled while on its way does not come back');
+
+    // Its words gone from the page, the box still stands under the rest, over none of them, and may be sent.
+    const shell = await wordsAt(page, 'painted shell');
+    await page.mouse.move(shell.left + 1, (shell.top + shell.bottom) / 2);
+    await page.mouse.down();
+    await page.mouse.move(shell.right - 1, (shell.top + shell.bottom) / 2, { steps: 4 });
+    await page.mouse.up();
+    await page.click(`${view} .mg-commented-ask`);
+    await page.fill(box('new'), 'Which shell');
+    await page.click(`${view} .demo-specpage-bar button`);
+    await page.waitForSelector(`${view} .mg-commented-gone .mg-thread`);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const stands = await page.evaluate((view) => {
+      const all = [...document.querySelectorAll(`${view} .mg-commented-threads > [data-thread]`)].map((one) => ({ id: one.dataset.thread, box: one.getBoundingClientRect() }));
+      const mine = all.find((one) => one.id === 'new');
+      return Boolean(mine) && all.every((one) => one === mine || one.box.bottom <= mine.box.top) && document.querySelector(`${view} [data-thread="new"] .mg-thread-quote`).textContent;
+    }, view);
+    await page.focus(box('new'));
+    await page.keyboard.press('Enter');
+    const sentGone = await page.waitForFunction((view) => [...document.querySelectorAll(`${view} .mg-commented-gone .mg-thread`)].some((one) => one.textContent.includes('Which shell')), view, { timeout: 4000 }).then(() => true, () => false);
+    said(stands === 'painted shell' && sentGone, `a new comment whose words are gone stands under the rest on its quote (${stands}), and may be sent`);
+    await page.click(`${view} .demo-specpage-bar button`);
+
+    // Opened by the app's own list, the new comment stays.
+    await page.evaluate(() => window.moonglassDemo.app.openView('specbar'));
+    const bar = '.demo-spec-bar';
+    await page.waitForSelector(`${bar} [data-thread="p1"]`);
+    await page.click(`${bar} [data-thread="p2"] .mg-thread-quote`);
+    await page.fill(`${bar} [data-thread="p2"] textarea`, 'In the other view');
+    await page.click(`${bar} [data-opens="p3"]`);
+    await page.waitForSelector(`${bar} [data-thread="p3"] textarea`);
+    await page.click(`${bar} [data-thread="p2"] .mg-thread-quote`);
+    said((await page.inputValue(`${bar} [data-thread="p2"] textarea`)) === 'In the other view', 'and a thread opened by the app’s list takes nothing from another');
+
+    // The plain text keeps its words the same way.
+    await page.evaluate(() => window.moonglassDemo.app.openView('spec'));
+    const spec = '.mg-view:not([hidden]) .mg-commented';
+    await page.waitForSelector(`${spec} [data-thread="t1"]`);
+    await page.click(`${spec} [data-thread="t1"] .mg-thread-quote`);
+    await page.fill(`${spec} [data-thread="t1"] textarea`, 'Half of this');
+    await page.click(`${spec} [data-thread="t2"] .mg-thread-quote`);
+    await page.click(`${spec} [data-thread="t1"] .mg-thread-quote`);
+    said((await page.inputValue(`${spec} [data-thread="t1"] textarea`)) === 'Half of this', 'comments on a plain text keep a reply too');
+    await page.close();
+  }
+
   // Where a browser has no highlights: boxes under the words.
   const plain = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   await plain.addInitScript(() => {

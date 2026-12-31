@@ -13,12 +13,13 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
-import type { Anchor, Said, Thread } from '../core/comments.ts';
+import type { Anchor, Thread } from '../core/comments.ts';
 import { filesRefused, marginTops } from '../core/comments.ts';
 import type { QuoteFound, TextBlock } from '../core/quoted.ts';
 import { headingsAfter, quoteAnchorOf, quoteFound } from '../core/quoted.ts';
 import type { CommentedTextProps } from './comments.tsx';
-import { CommentMargin, outgoingSaid, useOpened } from './comments.tsx';
+import { useWriting } from './commentdrafts.tsx';
+import { CommentMargin, outgoingSaid, standLoose, useOpened } from './comments.tsx';
 import { useHeard } from './workbench.tsx';
 
 export interface CommentedProseProps extends Omit<CommentedTextProps, 'text'> {
@@ -172,17 +173,16 @@ const highlighting = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
  * @also review, annotate, feedback, notes in the margin, discussion on a page
  * @not comments on a page; it does not edit its words.
  */
-export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, onOpens, ownComment = true, spellcheck }: CommentedProseProps) {
+export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, onOpens, ownComment = true, spellcheck, drafts }: CommentedProseProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const id = useMemo(() => (parts += 1), []);
   const body = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const margin = useRef<HTMLDivElement>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const writing = useWriting(drafts);
+  const { chosen, drafting, outgoing, setChosen, setOutgoing } = writing;
   const [asking, setAsking] = useState<{ anchor: Anchor; left: number; top: number } | null>(null);
-  const [drafting, setDrafting] = useState<Anchor | null>(null);
   const [resolvedToo, setResolvedToo] = useState(false);
-  const [outgoing, setOutgoing] = useState<Record<string, Said[]>>({});
   const [read, setRead] = useState<Read>({ blocks: [], at: [] });
   const [laid, setLaid] = useState(0);
   const [boxes, setBoxes] = useState<{ id: string; left: number; top: number; width: number; height: number; open: boolean }[]>([]);
@@ -194,7 +194,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   const root = useRef<HTMLDivElement>(null);
   const opened = (thread: Thread) => {
     if (thread.resolved) setResolvedToo(true);
-    setDrafting(null);
+    writing.putAway();
     setChosen(thread.id);
   };
   useOpened(threads, root, opened, (thread) => ranges.current.get(thread), onOpens);
@@ -264,7 +264,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
       card.style.top = `${at}px`;
       lowest = Math.max(lowest, at + card.offsetHeight);
     }
-    side.style.minHeight = `${lowest}px`;
+    side.style.minHeight = `${standLoose(side, tops, lowest)}px`;
   });
   void laid;
 
@@ -294,7 +294,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     if (!anchor) return false;
     setAsking(null);
     setChosen(null);
-    setDrafting(anchor);
+    writing.begin(anchor);
     return true;
   };
   // The app's handle calls the begin of the latest drawing, whose words chosen and offer are now's.
@@ -335,8 +335,9 @@ export function CommentedProse({ source, label, people, offers, me, children, la
       shown={layout === 'list' ? (held ? [held] : []) : shown.map((one) => one.thread)}
       gone={layout === 'list' ? [] : gone.map((one) => one.thread)}
       drafting={drafting}
-      onCancel={() => setDrafting(null)}
-      onStarted={(started) => setDrafting((now) => (now === started ? null : now))}
+      drafts={writing.drafts}
+      onCancel={writing.cancel}
+      onStarted={writing.started}
       chosen={chosen}
       onChoose={setChosen}
       outgoing={outgoing}

@@ -195,6 +195,8 @@ export type { CommentMarginProps } from './comments.tsx';
 export type { CommentedTextProps, DiscussionProps } from './comments.tsx';
 export { anchorNow, anchorOf, folded, foldSaid, marginTops, mentionsIn, strangersIn, stretchesOf } from '../core/comments.ts';
 export type { Anchor, CommentSource, Said, Stretch, Thread } from '../core/comments.ts';
+export { commentDrafts } from '../core/comments.ts';
+export type { CommentDrafts, KeptComments } from '../core/comments.ts';
 export { headingsAfter, quoteAnchorOf, quoteFound, spaced } from '../core/quoted.ts';
 export type { QuoteFound, TextBlock } from '../core/quoted.ts';
 export { focusOutlineSearch, Outline } from './outline.tsx';

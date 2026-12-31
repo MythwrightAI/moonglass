@@ -115,10 +115,18 @@ const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() :
 
 let notes: Thread[] = [{ id: 'n1', anchor: { start: 0, end: 0, quote: 'The net stays on until April.', under: ['Beds'] }, resolved: false, said: [{ id: 'n1a', who: 'Mina', text: 'The pigeons say May.', at: '10:12' }] }];
 let noted = 0;
+// `moonglassDemo.comments.hold()` keeps what is said on a comment waiting until `answer` lets it go by hand: taken, or
+// refused in the sentence it is given.
+let holding = false;
+let held: ((why?: string) => void)[] = [];
+const answered = (take: () => void): true | Promise<true | string> => {
+  if (!holding) return (take(), true);
+  return new Promise((done) => held.push((why) => (why ? done(why) : (take(), done(true)))));
+};
 const comments: CommentSource = {
   threads: () => notes,
-  start: (anchor, text) => ((noted += 1), (notes = [...notes, { id: `m${noted}`, anchor, resolved: false, said: [{ id: `m${noted}a`, who: 'Sol', text, at: '12:00' }] }]), tell(), true),
-  reply: (thread, text) => ((noted += 1), (notes = notes.map((one) => (one.id === thread ? { ...one, said: [...one.said, { id: `m${noted}a`, who: 'Sol', text, at: '12:00' }] } : one))), tell(), true),
+  start: (anchor, text) => answered(() => ((noted += 1), (notes = [...notes, { id: `m${noted}`, anchor, resolved: false, said: [{ id: `m${noted}a`, who: 'Sol', text, at: '12:00' }] }]), tell())),
+  reply: (thread, text) => answered(() => ((noted += 1), (notes = notes.map((one) => (one.id === thread ? { ...one, said: [...one.said, { id: `m${noted}a`, who: 'Sol', text, at: '12:00' }] } : one))), tell())),
   resolve: (thread, resolved) => ((notes = notes.map((one) => (one.id === thread ? { ...one, resolved } : one))), tell(), true),
   listen,
 };
@@ -235,4 +243,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };

@@ -1004,9 +1004,25 @@ const comments: CommentSource = {
   where there is no such thread. It is for an app's own list of threads.
 - The margin: each thread level with its words or just under the one above, the chosen one at its words, none above
   the margin's top. `Discussion` alone is a thread for a record's comments.
-- Pure: `anchorOf`, `anchorNow`, `stretchesOf`, `folded`, `foldSaid`, `mentionsIn`, `strangersIn`, `marginTops`.
+- **What is half written** stays in its box from thread to thread. To have it there again after the comments were closed,
+  keep a store for each text and give it as `drafts`, to `CommentedText` or `CommentedProse`:
 
-`test/comments.test.ts`; `test/comments.mjs`. The demo's Spec (Alt+K).
+  ```tsx
+  const drafts = keptDrafts.get(page.id) ?? keptDrafts.set(page.id, commentDrafts()).get(page.id)!;
+  <CommentedProse source={comments} drafts={drafts} …>
+  ```
+
+  It keeps each thread's words, a new comment's words and where it is, and the thread that was open (open again where it
+  has words). A new comment whose words are gone from the text stands under the rest, on its quote, and may be sent.
+  Words leave the store once taken, by Cancel, and where a box is emptied; resolving a thread leaves them. Words refused
+  after their box was gone come back, before any typed since. To let go of everything, as when somebody signs out, give
+  new stores: emptying the old ones does not reach an answer on its way. Files added and not sent are not kept. A store
+  of the app's own is a `CommentDrafts`: `get()` and `set(kept)` of a `KeptComments`.
+- Pure: `anchorOf`, `anchorNow`, `stretchesOf`, `folded`, `foldSaid`, `mentionsIn`, `strangersIn`, `marginTops`,
+  `commentDrafts`.
+
+`test/comments.test.ts`, `test/commentdrafts.test.ts`; `test/comments.mjs`, `test/commentedpage.mjs`. The demo's Spec
+(Alt+K).
 
 ## A choice's options
 

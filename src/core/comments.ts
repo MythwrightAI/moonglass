@@ -4,6 +4,7 @@
 // words, none covering another, the one chosen at its words and the rest pushed off it; the words a thread is on found
 // again after the text changed, or said to be gone. Fed through a `CommentSource`, which answers yes or a sentence.
 
+import { wordsRefused } from './sentwhile.ts';
 import type { Answer } from './windowed.ts';
 
 /** What a comment's field says of files its source takes none of. */
@@ -69,6 +70,64 @@ export interface CommentSource {
   reply(thread: string, text: string, files: readonly File[]): Answer | Promise<Answer>;
   resolve(thread: string, resolved: boolean): Answer | Promise<Answer>;
   listen?(heard: () => void): () => void;
+}
+
+/**
+ * What is half written on a text's comments (moonglass-438): the words in each thread's box by its id, a new comment's
+ * words and where it is, and the thread that was open. Words only: files added and not sent are not kept.
+ */
+export interface KeptComments {
+  readonly replies: Readonly<Record<string, string>>;
+  readonly begun?: { readonly words: string; readonly anchor: Anchor };
+  readonly open?: string;
+}
+
+/**
+ * Where it is kept while the comments are not drawn. An app that keeps one for each text it can open gives it to
+ * `CommentedProse` or `CommentedText` (`drafts`); a new one in its place lets go of everything, as when somebody signs out.
+ */
+export interface CommentDrafts {
+  get(): KeptComments;
+  set(kept: KeptComments): void;
+}
+
+/** A store that lasts as long as it is held, in memory. */
+export function commentDrafts(): CommentDrafts {
+  let kept: KeptComments = { replies: {} };
+  return { get: () => kept, set: (next) => void (kept = next) };
+}
+
+/** With a thread's box holding `words`: an empty one is kept no more. */
+export function keptReply(kept: KeptComments, thread: string, words: string): KeptComments {
+  const { [thread]: _, ...others } = kept.replies;
+  return { ...kept, replies: words.trim() ? { ...others, [thread]: words } : others };
+}
+
+/** With a new comment's box holding `words` on `anchor`: an empty one is kept no more. */
+export function keptBegun(kept: KeptComments, anchor: Anchor, words: string): KeptComments {
+  const { begun: _, ...rest } = kept;
+  return words.trim() ? { ...rest, begun: { words, anchor } } : rest;
+}
+
+/** With `thread` the one open, or none. */
+export function keptOpen(kept: KeptComments, thread: string | null): KeptComments {
+  const { open: _, ...rest } = kept;
+  return thread === null ? rest : { ...rest, open: thread };
+}
+
+/** The thread to open again: the one that was open, where words were left in its box. */
+export function openAgain(kept: KeptComments): string | null {
+  return kept.open !== undefined && kept.replies[kept.open] !== undefined ? kept.open : null;
+}
+
+/**
+ * With `sent` refused after its box had gone: the words are kept again, before any typed since, for a thread (`of`) or
+ * for a new comment (null), which stays where one begun since stands.
+ */
+export function wordsBack(kept: KeptComments, of: string | null, anchor: Anchor, sent: string): KeptComments {
+  const since = (of === null ? kept.begun?.words : kept.replies[of]) ?? '';
+  const words = wordsRefused(sent, { text: since, start: 0, end: 0 })?.text ?? since;
+  return of === null ? keptBegun(kept, kept.begun?.anchor ?? anchor, words) : keptReply(kept, of, words);
 }
 
 /** The anchor of the words from `start` to `end` of `text` (either way round), trimmed of spaces at their ends. */
