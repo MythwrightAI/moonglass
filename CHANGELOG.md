@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.457.0 (2026-12-31)
+
+- A menu that only has words to read, such as why something was refused, can open: say `toRead: true` where it is
+  registered, and give the words as a `heading` with `note`. Until now the button was pressed and nothing happened.
+- A screen reader reads the menu's title and its words as it opens, and the words can be marked and copied. Esc, Enter,
+  Space, Tab, a press on its button and a press elsewhere close it, and the keyboard is back on the button, unless the
+  press gave it to something else. The arrows scroll it where it is taller than the window.
+- If a line to choose comes while it is open, it is a menu like any other from then on.
+- Without `toRead` nothing changes: such a menu does not open, and neither does an empty one. An app has nothing to do.
+
 ## 0.455.0 (2026-12-31)
 
 - In the `messaging` template, the line that says what a conversation or a board is for can be read whole where it is cut

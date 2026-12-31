@@ -1,6 +1,7 @@
 // Menus, toasts and native titles (decision 0027), on the demo: a tab's menu by a right-click and by Shift+F10, moved
 // through by the arrows and by letters, a submenu by → and by the pointer, Esc giving the keyboard back, a press outside
-// closing it, kept inside the window at its corner; a toast with Undo, held while the pointer is on it, leaving after;
+// closing it, kept inside the window at its corner; a menu that only has words to read (moonglass-439), opened, read out,
+// copied from and closed in each way, and at 400 px wide; a toast with Undo, held while the pointer is on it, leaving after;
 // the page dimmed while it waits for its server; and a native title drawn by the kit's tooltip, never the browser's.
 // Its shots are held to their baselines (decision 0026).
 //
@@ -14,6 +15,193 @@ const address = await ownPage();
 const { said, end } = reporter();
 const pictures = baselines('menus', said);
 const browser = await launch();
+
+/**
+ * A menu that only has words to read (moonglass-439), on a button of the check's own: opened by a press, Enter, Shift+F10 and a
+ * right press, read out as a dialog by its title and its words, closed in each way with the keyboard back on the button,
+ * its words marked and copied, a line to choose coming while it is open, and scrolled by the arrows where it is tall.
+ */
+async function wordsAlone(page) {
+  const SENTENCE = 'Only who made this order may remove it. Ask them, or make a copy and change that.';
+  const pane = '.mg-menu-layer[data-presence="shown"] .mg-menu';
+  await putWords(page, SENTENCE);
+  const button = page.locator('#check-words');
+  const opened = () => page.locator(pane).waitFor({ timeout: 3000 }).then(() => true, () => false);
+  const closed = () => page.locator('.mg-menu').first().waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false);
+  const keyboard = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName);
+  // The keyboard is given a frame later where a press elsewhere closed it.
+  const keyboardOn = (id) => page.waitForFunction((id) => document.activeElement?.id === id, id, { timeout: 2000 }).then(() => true, () => false);
+  const state = () =>
+    page.evaluate((pane) => {
+      const one = document.querySelector(pane);
+      return one && { role: one.getAttribute('role'), modal: one.getAttribute('aria-modal'), focused: one === document.activeElement, lit: one.querySelectorAll('[data-current]').length, expanded: document.querySelector('#check-words').getAttribute('aria-expanded') };
+    }, pane);
+  // As the browser hands it to a screen reader, and not as the attributes say.
+  const reader = await page.context().newCDPSession(page);
+  const heard = async () => {
+    const { result } = await reader.send('Runtime.evaluate', { expression: `document.querySelector('${pane}')` });
+    const { nodes } = await reader.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false });
+    return { role: nodes[0]?.role?.value, name: nodes[0]?.name?.value, words: nodes[0]?.description?.value };
+  };
+
+  await page.click('#check-silent');
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  said((await page.locator('.mg-menu').count()) === 0, 'a menu of words alone whose app says nothing does not open, as before');
+
+  await button.click();
+  const pressed = await opened();
+  said(pressed, 'a menu that only has words to read opens by a press on its button');
+  if (!pressed) return void (await page.evaluate(() => window.checkWords.gone()));
+  const now = await state();
+  const read = await heard();
+  said(now.focused && now.lit === 0 && now.expanded === 'true', `the keyboard is in it and nothing is lit (${now.lit} lit, its button expanded ${now.expanded})`);
+  said(read.role === 'dialog' && read.name === 'Why not' && read.words === SENTENCE && now.modal === null, `it is read out as a ${read.role}, "${read.name}": "${read.words}", holding nothing back`);
+  for (const key of ['o', 'ArrowDown', 'ArrowUp', 'Home', 'End']) await page.keyboard.press(key);
+  const typed = await state();
+  said(typed?.focused && typed.lit === 0, 'letters and the arrows do nothing in it');
+
+  // Its words marked by a drag and copied, the menu open meanwhile.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  const ends = await page.evaluate((pane) => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector(`${pane} .mg-menu-note`));
+    const all = [...range.getClientRects()];
+    const [from, to] = [all[0], all.at(-1)];
+    return { from: [from.left + 0.5, from.top + from.height / 2], to: [to.right - 0.5, to.top + to.height / 2] };
+  }, pane);
+  await page.mouse.move(...ends.from);
+  await page.mouse.down();
+  await page.mouse.move(...ends.to, { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.press('Control+c');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const after = await state();
+  said(copied.trim() === SENTENCE && after?.focused, `its words are marked by a drag and copied by Ctrl+C ("${copied.trim()}"), the menu still open`);
+
+  // Each way of closing it, and where the keyboard is after.
+  for (const [name, key] of [['Esc', 'Escape'], ['Enter', 'Enter'], ['Space', ' '], ['Tab', 'Tab']]) {
+    if (!(await page.locator(pane).count())) await button.click();
+    await opened();
+    await page.keyboard.press(key);
+    said((await closed()) && (await keyboardOn('check-words')), `${name} closes it, the keyboard back on its button (${await keyboard()})`);
+  }
+  await button.click();
+  await opened();
+  await button.click();
+  said((await closed()) && (await keyboardOn('check-words')), `a press on its button closes it, the keyboard on the button (${await keyboard()})`);
+  await button.click();
+  await opened();
+  await page.click('#check-beside');
+  said((await closed()) && (await keyboardOn('check-words')), `a press elsewhere closes it, the keyboard back on its button where the press gave it to nothing (${await keyboard()})`);
+  await button.click();
+  await opened();
+  await page.click('#check-box');
+  const away = await closed();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  said(away && (await keyboard()) === 'check-box', `a press into a box closes it, and the box keeps the keyboard (${await keyboard()})`);
+
+  // Opened by the keys and by a right press.
+  for (const key of ['Enter', 'Shift+F10']) {
+    await button.focus();
+    await page.keyboard.press(key);
+    const came = await opened();
+    const by = came ? await state() : null;
+    await page.keyboard.press('Escape');
+    said(came && by.focused && by.role === 'dialog' && by.lit === 0 && (await closed()) && (await keyboardOn('check-words')), `${key} opens it, nothing lit, and Esc gives the keyboard back`);
+  }
+  await button.click({ button: 'right' });
+  said((await opened()) && (await state()).role === 'dialog', 'a right press opens it');
+
+  // A line to choose comes while it is open: a menu again, in the same pane, and as any other from there.
+  await page.evaluate((pane) => {
+    document.querySelector(pane).dataset.checkKept = '';
+    window.checkWords.line();
+  }, pane);
+  await page.locator(`${pane} .mg-menu-item`).waitFor({ timeout: 2000 }).catch(() => {});
+  const line = await state();
+  const again = await heard();
+  const kept = await page.locator(`${pane}[data-check-kept]`).count();
+  said(kept === 1 && again.role === 'menu' && !again.words && line.focused && line.lit === 0, `a line coming while it is open makes it a ${again.role} again, the same pane with the keyboard in it and nothing lit`);
+  await page.keyboard.press('ArrowDown');
+  const lit = await page.evaluate((pane) => document.querySelector(`${pane} [data-current] .mg-menu-label`)?.textContent, pane);
+  await page.keyboard.press('Enter');
+  await closed();
+  const ran = await page.evaluate(() => window.checkWords.asked);
+  said(lit === 'Ask them' && ran === 1, `↓ and Enter choose the line that came (${lit})`);
+
+  // Taller than its room: the arrows scroll it, and the page under it stays.
+  await page.evaluate(() => window.checkWords.many());
+  await button.click();
+  await opened();
+  const scrolled = () => page.evaluate((pane) => [document.querySelector(pane).scrollTop, document.scrollingElement.scrollTop], pane);
+  const [top] = await scrolled();
+  await page.keyboard.press('ArrowDown');
+  const [down] = await scrolled();
+  await page.keyboard.press('End');
+  const [foot, under] = await scrolled();
+  await page.keyboard.press('Home');
+  const [home] = await scrolled();
+  said(top === 0 && down > 0 && foot > down && home === 0 && under === 0, `where it is taller than its room the arrows scroll it (${top}, ${down}, End ${foot}, Home ${home})`);
+  await page.keyboard.press('Escape');
+  await closed();
+  await page.evaluate(() => window.checkWords.gone());
+}
+
+/** The check's own button, a box and a place that takes no keyboard, and its menus of words. */
+function putWords(page, sentence) {
+  return page.evaluate((sentence) => {
+    const { menus } = window.moonglassDemo.app;
+    const heard = new Set();
+    const note = { kind: 'heading', note: true, label: sentence };
+    let items = [note];
+    const words = {
+      asked: 0,
+      line: () => ((items = [note, { id: 'ask', label: 'Ask them', run: () => void (words.asked += 1) }]), heard.forEach((one) => one())),
+      many: () => (items = Array.from({ length: 60 }, () => note)),
+    };
+    const spec = { title: 'Why not', items: () => items, listen: (one) => (heard.add(one), () => heard.delete(one)) };
+    const taken = [menus.add({ id: 'check.words', toRead: true, ...spec }), menus.add({ id: 'check.silent', ...spec })];
+    const box = document.body.appendChild(document.createElement('div'));
+    box.style.cssText = 'position: fixed; left: 20px; top: 200px; z-index: 100; display: flex; flex-wrap: wrap; gap: 8px; width: 240px; padding: 8px; background: var(--mg-panel-solid)';
+    box.innerHTML = `<button type="button" id="check-words" class="mg-button" data-menu="check.words" aria-haspopup="dialog">Why not</button>
+      <button type="button" id="check-silent" class="mg-button" data-menu="check.silent" aria-haspopup="menu">Silent</button>
+      <input id="check-box" aria-label="A box" style="order: 3; margin-top: 160px" /><div id="check-beside" style="order: 4">Beside</div>`;
+    // As the kit's own buttons open a menu (openMenuOf).
+    for (const one of box.querySelectorAll('button')) one.addEventListener('click', () => (one.focus(), one.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }))));
+    window.checkWords = Object.assign(words, { gone: () => (box.remove(), taken.forEach((one) => one())) });
+  }, sentence);
+}
+
+/** At 400 px wide under a finger: a long sentence wraps inside the window, opened by a press at its edge and by a long press. */
+async function wordsNarrow() {
+  const context = await browser.newContext({ viewport: { width: 400, height: 700 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(`${address}/?still&tier=full`);
+  await page.waitForFunction(() => window.moonglassDemo?.app && document.querySelector('.mg-tab'));
+  await putWords(page, 'This order cannot be removed while it is being packed, because what is in the boxes already is counted against it. Wait until it has left, or ask whoever packs it to take it off the line first, and then remove it from here.');
+  const pane = page.locator('.mg-menu-layer[data-presence="shown"] .mg-menu');
+  const inside = async () => {
+    if (!(await pane.waitFor({ timeout: 3000 }).then(() => true, () => false))) return null;
+    return pane.evaluate((one) => {
+      const { left, top, right, bottom } = one.getBoundingClientRect();
+      return { ok: left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight && one.scrollWidth <= one.clientWidth, at: [left, right].map(Math.round), tall: Math.round(bottom - top) };
+    });
+  };
+  await page.evaluate(() => (document.querySelector('#check-words').parentElement.style.left = '150px'));
+  await page.click('#check-words');
+  const pressed = await inside();
+  said(pressed?.ok && pressed.tall > 40, `at 400 px a long sentence wraps inside the window (from ${pressed?.at[0]} to ${pressed?.at[1]} px, ${pressed?.tall} px tall)`);
+  await page.keyboard.press('Escape');
+  await page.locator('.mg-menu').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  const box = await page.locator('#check-words').boundingBox();
+  const finger = await context.newCDPSession(page);
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+  const held = await inside();
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  said(held?.ok, `a long press opens it inside the window too (from ${held?.at[0]} to ${held?.at[1]} px)`);
+  await context.close();
+}
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
@@ -109,6 +297,8 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('.mg-menu').first().waitFor({ state: 'detached' });
 
+  await wordsAlone(page);
+
   // Shift+F10 on the tab: below it, its first item chosen; Enter runs it.
   await tab.focus();
   await page.keyboard.press('Shift+F10');
@@ -188,6 +378,7 @@ try {
   said(tip.tip === 'Said by a title attribute, drawn by moon glass' && tip.title === null && tip.data === tip.tip, `a native title is drawn by the kit's tooltip and moved off the element (${tip.tip}; title ${tip.title})`);
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
+  await wordsNarrow();
 } finally {
   await browser.close();
 }

@@ -85,6 +85,14 @@ export interface MenuSpec extends Named {
   stands?: (context: string | null) => Stands | undefined;
   again?: (context: string | null) => void;
   listen?: (heard: () => void) => () => void;
+  /**
+   * Its words are there to be read (moonglass-439): it opens too where it holds at least one heading with `note` and nothing that
+   * can be chosen, such as why something was refused. It is then read out as a dialog by its `title` and its words, nothing in it
+   * lit; Esc, Enter, Space, Tab and a press on its button or elsewhere close it, and the arrows scroll it. A plain heading, a line
+   * between and a line that is `disabled` are no words to read. With a line to choose, now or as `listen` tells, it is a menu like
+   * any other. With nothing said, a menu of words alone does not open.
+   */
+  toRead?: boolean;
 }
 
 /** Whether a menu that holds nothing yet opens all the same: one being read, or that could not be. */
@@ -96,6 +104,11 @@ const waits = (spec: MenuSpec, context: string | null): boolean => {
 /** Whether an item may be moved to and chosen. */
 export function choosable(item: MenuItem | undefined): boolean {
   return Boolean(item && item.kind !== 'separator' && item.kind !== 'heading' && !item.disabled);
+}
+
+/** Whether items are only words to read (moonglass-439): at least one heading with `note`, and nothing that can be chosen. */
+export function onlyToRead(items: readonly MenuItem[]): boolean {
+  return !items.some(choosable) && items.some((one) => one.kind === 'heading' && Boolean(one.note) && one.label.trim() !== '');
 }
 
 /**
@@ -255,13 +268,15 @@ export class Menus {
   }
 
   /**
-   * Opens a registered menu at a point or beside a box; false for one not registered, or with nothing in it. Asked again
-   * by another press on what opened it, it closes (decision 0174); from anything else it moves there. Asked again with no
-   * press since (what it holds has come), it is drawn anew where it is.
+   * Opens a registered menu at a point or beside a box; false for one not registered, or with nothing in it to choose (nor to
+   * read, where it says `toRead`). Asked again by another press on what opened it, it closes (decision 0174); from anything
+   * else it moves there. Asked again with no press since (what it holds has come), it is drawn anew where it is.
    */
   show(id: string, at: Opened['at'], context: string | null = null, byKeys = false, how: Pick<Opened, 'wide' | 'checks' | 'from'> = {}): boolean {
     const spec = this.registry.get(id);
-    if (!spec || !(spec.items(context).some(choosable) || waits(spec, context))) return false;
+    if (!spec) return false;
+    const items = spec.items(context);
+    if (!(items.some(choosable) || (spec.toRead && onlyToRead(items)) || waits(spec, context))) return false;
     const here = this.opened?.id === id && this.opened.context === context ? this.opened : null;
     const now = this.pressing?.() ?? null;
     const from = how.from ?? now?.element ?? here?.from ?? null;

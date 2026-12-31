@@ -167,6 +167,7 @@
     "src/core/menu#MenuSpec.again": "as before",
     "src/core/menu#MenuSpec.listen": "as before",
     "src/core/menu#MenuSpec.stands": "as before",
+    "src/core/menu#MenuSpec.toRead": "as before",
     "src/core/messages#Message.faceKind": "as before",
     "src/core/messages#entriesOf.today": "as before",
     "src/core/navigate#NavTarget.boardKey": "as before",

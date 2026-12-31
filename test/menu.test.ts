@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
 import { dock, group, split } from '../src/core/dock.ts';
 import type { MenuItem } from '../src/core/menu.ts';
-import { choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../src/core/menu.ts';
+import { choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, Menus, onlyToRead, submenuPlace, typeahead } from '../src/core/menu.ts';
 
 const items: MenuItem[] = [
   { id: 'cut', label: 'Cut' },
@@ -71,6 +71,42 @@ test('a menu with nothing to choose does not open; one at a time', () => {
   assert.equal(menus.open?.context, 'r1');
   assert.equal(menus.hide(), true);
   assert.equal(menus.open, null);
+});
+
+test('a menu that only has words to read opens where the app says they are to be read, and not where it says nothing', () => {
+  const menus = new Menus();
+  const note: MenuItem = { kind: 'heading', note: true, label: 'Only who made it may remove it.' };
+  const off: MenuItem = { id: 'remove', label: 'Remove', disabled: true };
+  const opens = (items: MenuItem[], toRead?: boolean) => {
+    const gone = menus.add({ id: 'why', title: 'Why', items: () => items, ...(toRead === undefined ? {} : { toRead }) });
+    const did = menus.show('why', { x: 0, y: 0 });
+    assert.equal(menus.open !== null, did);
+    menus.hide();
+    gone();
+    return did;
+  };
+  assert.equal(opens([note], true), true);
+  assert.equal(opens([{ kind: 'heading', label: 'Remove' }, note, { kind: 'separator' }, off], true), true, 'with a heading, a line between and a line that is off beside them');
+  assert.equal(opens([note]), false, 'the app says nothing');
+  assert.equal(opens([note], false), false);
+  assert.equal(opens([], true), false, 'nothing in it');
+  assert.equal(opens([]), false);
+  // What is no words to read does not open it, though the app says so.
+  assert.equal(opens([{ kind: 'heading', label: 'Remove' }], true), false, 'a heading alone');
+  assert.equal(opens([{ kind: 'separator' }], true), false, 'a line between');
+  assert.equal(opens([off], true), false, 'a line that cannot be pressed');
+  assert.equal(opens([{ kind: 'heading', note: true, label: ' ' }], true), false, 'words that say nothing');
+  // Every other menu, whether it says so or not.
+  for (const toRead of [undefined, true]) assert.equal(opens([{ id: 'open', label: 'Open' }, note], toRead), true);
+});
+
+test('a menu is only to be read while it has words and nothing that can be chosen', () => {
+  const note: MenuItem = { kind: 'heading', note: true, label: 'Only who made it may remove it.' };
+  assert.equal(onlyToRead([note]), true);
+  assert.equal(onlyToRead([note, { id: 'remove', label: 'Remove', disabled: true }]), true);
+  assert.equal(onlyToRead([note, { id: 'ask', label: 'Ask them' }]), false);
+  assert.equal(onlyToRead([{ kind: 'heading', label: 'Remove' }]), false);
+  assert.equal(onlyToRead([]), false);
 });
 
 test('a choice of one rests on the one checked as the keys open it; a menu of things to do, or of switches, on none', () => {

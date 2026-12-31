@@ -4,21 +4,23 @@
 // (skipping what cannot be chosen), letters jump to what starts with them, → opens a submenu and ← closes it, Enter
 // and Space choose, Esc and Tab close it and give the keyboard back. A submenu opens as the pointer rests on its item,
 // and stays open while the pointer crosses other items on its way there. A press on the button that opened one, or Enter
-// or Space again, closes it (decision 0174). The rules are the core's (`src/core/menu.ts`).
+// or Space again, closes it (decision 0174). One that only has words to read, where its app says `toRead`, is a dialog read
+// out by its title and its words, which the arrows scroll (moonglass-439). The rules are the core's (`src/core/menu.ts`).
 //
 //   app.menus.add({ id: 'row', title: 'Row', items: (id) => [{ id: 'open', command: 'row.open' }, { id: 'remove', label: 'Remove', run: () => remove(id) }] });
 //   <li data-menu="row" data-menu-context={row.id}>…</li>                    // Workbench draws the menu
 
 import { Avatar } from './avatar.tsx';
 import { Glyph } from './glyphs.tsx';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
+import { focusLater } from '../core/keyboard.ts';
 import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
 import type { ListShows } from '../core/stands.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { betweenItems, choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
+import { betweenItems, choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, onlyToRead, submenuPlace, typeahead } from '../core/menu.ts';
 import { hearHeldPresses } from './heldpress.ts';
 import { ListStanding } from './liststanding.tsx';
 import { hearOpeners, pressed, usePutAway } from './opener.ts';
@@ -130,20 +132,34 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   const [, redraw] = useState(0);
   useEffect(() => spec?.listen?.(() => redraw((n) => n + 1)), [spec]);
   if (!shown.rendered || !now || !spec) return null;
-  const close = (giveBack: boolean) => {
-    app.menus.hide();
-    if (giveBack && opener.current?.isConnected) opener.current.focus();
-  };
   const items = spec.items(now.context);
+  const toRead = Boolean(spec.toRead) && onlyToRead(items);
+  const close = (giveBack: boolean) => {
+    const back = opener.current;
+    app.menus.hide();
+    if (giveBack && back?.isConnected) back.focus();
+    // Words read and closed by a press elsewhere: the keyboard is back on the button, unless the press gave it to something.
+    else if (toRead) focusLater(() => (back?.isConnected ? back : null), { still: true });
+  };
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={now.opening} app={app} items={items} shows={spec.stands && listShows(items.length, spec.stands(now.context))} again={spec.again && (() => spec.again!(now.context))} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter' && by.current !== 'pointer'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : spec.look === 'kinds' ? KINDS_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
+      <MenuList key={now.opening} app={app} items={items} toRead={toRead} shows={spec.stands && listShows(items.length, spec.stands(now.context))} again={spec.again && (() => spec.again!(now.context))} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter' && by.current !== 'pointer'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : spec.look === 'kinds' ? KINDS_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
     </div>
   );
 }
 
-function MenuList({ app, items: given, shows, again, label, at, first, resting = false, showing = false, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; shows?: ListShows; again?: () => void; label: string; at: { x: number; y: number } | Box; first: boolean; resting?: boolean; showing?: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
+/** Scrolls a pane of words by a key, as a page is: false for a key that scrolls nothing. */
+function scrollsBy(pane: HTMLElement, key: string): boolean {
+  const page = pane.clientHeight * 0.9;
+  const by = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page, Home: -pane.scrollHeight, End: pane.scrollHeight }[key];
+  if (by === undefined) return false;
+  pane.scrollTop += by;
+  return true;
+}
+
+function MenuList({ app, items: given, toRead = false, shows, again, label, at, first, resting = false, showing = false, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; /** Only words, so a dialog and no menu (moonglass-439). */ toRead?: boolean; shows?: ListShows; again?: () => void; label: string; at: { x: number; y: number } | Box; first: boolean; resting?: boolean; showing?: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
   const list = useRef<HTMLDivElement>(null);
+  const id = useId();
   const items = betweenItems(given, one => one.kind === 'separator');
   const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : resting ? chosenItem(items) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
@@ -236,6 +252,8 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
         return all[all.length - 1]!.focus();
       }
     }
+    // With words alone the keys that move scroll them, and never the page under them.
+    if (toRead && list.current && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && scrollsBy(list.current, event.key)) return event.preventDefault();
     const step = menuStep(items, active, event.key);
     if (step !== null) {
       event.preventDefault();
@@ -304,8 +322,10 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
         ref={list}
         class={`mg-menu${checks === 'end' ? ' is-checked-end' : ''}${marked ? ' is-marked' : ''}`}
         data-look={look}
-        role="menu"
+        // A menu with nothing to choose is silent, so words alone are a dialog described by them, holding nothing back.
+        role={toRead ? 'dialog' : 'menu'}
         aria-label={label}
+        aria-describedby={toRead ? items.flatMap((one, index) => (one.kind === 'heading' ? [`${id}-${index}`] : [])).join(' ') : undefined}
         tabIndex={-1}
         data-level={level}
         style={
@@ -326,14 +346,15 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
           item.kind === 'separator' ? (
             <div key={`sep-${index}`} class="mg-menu-line" role="separator" />
           ) : item.kind === 'heading' ? (
-            <div key={`heading-${index}`} class={item.note ? 'mg-menu-note' : 'mg-menu-heading'} role="presentation">
+            <div key={`heading-${index}`} id={toRead ? `${id}-${index}` : undefined} class={item.note ? 'mg-menu-note' : 'mg-menu-heading'} role="presentation">
               {item.label}
             </div>
           ) : (
             <div
               key={item.id}
               class={`mg-menu-item${item.danger ? ' is-danger' : ''}${item.hint ? ' has-hint' : ''}${item.wrap ? ' is-wrapped' : ''}${item.quiet ? ' is-quiet' : ''}`}
-              role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+              // Beside words alone it is off, and stands in no menu.
+              role={toRead ? (item.checked === undefined ? 'button' : 'checkbox') : item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
               aria-checked={item.checked === undefined ? undefined : item.checked}
               aria-disabled={item.disabled || undefined}
               aria-haspopup={item.items ? 'menu' : undefined}
