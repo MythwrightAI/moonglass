@@ -787,7 +787,11 @@ being put together, an app's offers, Tab, and a box with no step as before; it n
 `node test/commentedunder.mjs` (the Spec, under: in a narrow place each thread folded under its block or list item, what
 its line says seen and heard, opened and folded by the pointer, the keys and a finger with nothing above moving, the page
 written again with an answer half written; the shot `commented-under`).
-All two hundred and sixty-two use `src/check/browser.mjs`.
+`node test/ownwords.mjs` (Ctrl+A marking the words one is reading and not the page, each case by the keys and read from the
+clipboard: a menu's words, a code block, a table and printed words, a file and a dialog, a document, an app's own pane, the
+messaging template's line and what it opens; a box, a table of rows, a list that chooses, the image template and the page
+as before),
+All two hundred and sixty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

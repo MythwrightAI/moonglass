@@ -1,0 +1,27 @@
+{
+  "version": "0.461.0",
+  "changes": [
+    {
+      "id": "ctrl-a-marks-words-read",
+      "kind": "means",
+      "says": "With the keyboard on words to be read, Ctrl+A (Cmd+A on a Mac) is now theirs: it marks those words, and an app's own binding of mod+a is not run there. So it is on a menu, a code block or a table in a text, what a block of code printed, a text file opened large, a document with comments or one being written, a dialog and the viewer where no box is written in, and what the messaging template opens. Everywhere else the app's key is as before.",
+      "decide": "Where your mod+a is meant to act from one of those places too, hear it there yourself before the kit does, or bind another key for it. A pane of your own that is there to be read may take the same key with `markOwnWords`.",
+      "kept": [
+        "kept/binds-select-all.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "mod+a"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

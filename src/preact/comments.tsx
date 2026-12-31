@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Anchor, CommentDrafts, CommentSource, Said, Thread } from '../core/comments.ts';
 import { anchorNow, anchorOf, filesRefused, folded, foldSaid, marginTops, mentionsIn, stretchesOf } from '../core/comments.ts';
 import { ask } from '../core/cells.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import type { Offer } from '../core/compose.ts';
 import { Attachments } from './attachments.tsx';
 import { DraftedComposer, useWriting } from './commentdrafts.tsx';
@@ -202,7 +203,10 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
           aria-label={`${label}: choose words and press Ctrl+Alt+M to comment`}
           onMouseUp={() => requestAnimationFrame(lookAtChoice)}
           onKeyUp={onTextKey}
-          onKeyDown={(event) => event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey) && event.preventDefault()}
+          onKeyDown={(event) => {
+            if (markOwnWords(event, event.currentTarget)) return;
+            if (event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey)) event.preventDefault();
+          }}
           onClick={markClicked}
         >
           {stretches.map((one) => {

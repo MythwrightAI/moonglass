@@ -7,7 +7,7 @@ import type { ComponentChildren } from 'preact';
 import type { MessagingOpened } from '../../core/messaging.ts';
 import { keyOfWhere, openedBefore, othersAtWork, sameWhere } from '../../core/messaging.ts';
 import type { MessagingWhere } from '../../core/messagingsource.ts';
-import { DoingList, IconButton, MessageList } from '../../preact/index.ts';
+import { DoingList, IconButton, markOwnWords, MessageList } from '../../preact/index.ts';
 import type { MessagingDesk } from './desk.ts';
 import { MESSAGES_VIEW } from './desk.ts';
 import { Acts, handsOf, type Kinds, Person, personOf } from './kinds.tsx';
@@ -37,7 +37,7 @@ function Frame({ desk, title, kind, made, foot, children, bare = false, ...shown
       {bare ? (
         children
       ) : (
-        <div class="msg-opened-body" tabIndex={0} aria-label={title} role="region">
+        <div class="msg-opened-body" tabIndex={0} aria-label={title} role="region" onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
           {children}
         </div>
       )}

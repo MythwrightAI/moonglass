@@ -11,6 +11,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { CodeRunAnswer, CodeRunShown } from '../core/coderun.ts';
 import { answerOf, endedSaid, testsSaid, wentWrong } from '../core/coderun.ts';
 import { focusLater } from '../core/keyboard.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import { Presence } from './presence.tsx';
 
 export interface CodeRunProps {
@@ -153,12 +154,12 @@ export function CodeRun({ last = null, onRun, unable = null, mayNot = null, word
             </div>
           )}
           {outcome.output && (
-            <pre class="mg-code-run-output" tabIndex={0} aria-label="What it printed">
+            <pre class="mg-code-run-output" tabIndex={0} aria-label="What it printed" onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
               {outcome.output}
             </pre>
           )}
           {outcome.errors && (
-            <pre class="mg-code-run-errors" tabIndex={0} aria-label="Its errors">
+            <pre class="mg-code-run-errors" tabIndex={0} aria-label="Its errors" onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
               {outcome.errors}
             </pre>
           )}

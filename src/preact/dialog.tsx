@@ -15,6 +15,7 @@
 
 import { keptEsc } from './savedtext.ts';
 import { focusLater } from '../core/keyboard.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import type { ComponentChildren } from 'preact';
 import { createContext, createPortal } from 'preact';
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
@@ -113,6 +114,8 @@ export function Dialog(props: DialogProps) {
   }, [open]);
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // What the dialog says, and nothing behind it; a part in it that has words of its own has answered already.
+    if (sheet.current && markOwnWords(event, sheet.current)) return;
     if (event.key !== 'Tab' || !sheet.current) return;
     const all = focusablesIn(sheet.current);
     const to = trapStep(all.length, all.indexOf(document.activeElement as HTMLElement), event.shiftKey);

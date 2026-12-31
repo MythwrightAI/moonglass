@@ -10,6 +10,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FormatTool, Written } from '../core/format.ts';
 import { formatWritten } from '../core/format.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import { changedPart, lineKindAt, listGoesOn, taskTicked, wordsIn } from '../core/markdownwrite.ts';
 import type { LineKindOffer } from './composertools.tsx';
 import { ToolRow, toolOfPress } from './composertools.tsx';
@@ -170,7 +171,7 @@ export function MarkdownEditor({ label, value, onChange, said, view: given, onVi
           />
         )}
         {view !== 'write' && (
-          <div class="mg-mdedit-read" role="region" aria-label={`${label}, as it reads`} tabIndex={0}>
+          <div class="mg-mdedit-read" role="region" aria-label={`${label}, as it reads`} tabIndex={0} onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
             <Prose {...prose} source={value} onTask={onChange ? (index, done) => onChange(taskTicked(value, index, done)) : undefined} />
           </div>
         )}

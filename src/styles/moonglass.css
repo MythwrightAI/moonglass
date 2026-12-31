@@ -127,6 +127,7 @@
 @import './names.css';
 @import './picklines.css';
 @import './folded.css';
+@import './ownwords.css';
 @import './touch.css';
 
 /* The backdrop's targeting display over a bubble or a petal (`src/backdrop/hud.ts`, moonglass-101, the owner: "more grey /

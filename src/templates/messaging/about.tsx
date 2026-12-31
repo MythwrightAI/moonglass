@@ -6,7 +6,7 @@ import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../../core/keyboard.ts';
 import { tooltip } from '../../core/tooltip.ts';
-import { Popover } from '../../preact/index.ts';
+import { markOwnWords, Popover } from '../../preact/index.ts';
 
 /** Whether the browser cuts it: by its words' own width, since whole pixels call one that lacks less than one whole. */
 function cutShort(one: HTMLElement | null): boolean {
@@ -75,7 +75,7 @@ export function About({ says, title, shown, name, next }: { says?: string; title
   return (
     <>
       {fit.cut ? (
-        <button key="cut" ref={(one) => void (line.current = one)} type="button" class="msg-about" aria-haspopup="dialog" aria-expanded={open} {...(open || !says ? {} : tooltip(says))} onClick={() => setAsked(!open)}>
+        <button key="cut" ref={(one) => void (line.current = one)} type="button" class="msg-about" aria-haspopup="dialog" aria-expanded={open} {...(open || !says ? {} : tooltip(says))} onClick={() => setAsked(!open)} onKeyDown={(event) => open && markOwnWords(event, whole.current)}>
           <span ref={words} class="msg-about-words">
             {says}
           </span>

@@ -10,6 +10,7 @@ import { Component } from 'preact';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fenceTokens, type CodeLanguage } from '../core/language.ts';
 import { loadableImage } from '../core/inline.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import type { CardRun } from '../core/linkcards.ts';
 import { cardRuns } from '../core/linkcards.ts';
 import type { Block, Inline, MarkdownDocument, MarkMatcher } from '../core/markdown.ts';
@@ -342,7 +343,7 @@ function CodeBlock({ lang, text, copy, languages }: { languages?: readonly CodeL
           {copied === 'yes' ? 'The code is copied.' : copied === 'failed' ? 'The code could not be copied: the page may not use the clipboard.' : ''}
         </span>
       </div>
-      <pre tabIndex={0} aria-label={`Code${lang ? ` in ${lang}` : ''}`}>
+      <pre tabIndex={0} aria-label={`Code${lang ? ` in ${lang}` : ''}`} onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
         <code>
           {tokens.map((token, at) => (token.kind === 'plain' ? token.text : <span key={at} class={`mg-tok-${token.kind}`}>{token.text}</span>))}
         </code>
@@ -490,7 +491,7 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
       case 'table': {
         const charts = drawing.props.charts;
         const own = (
-          <div key={at} class="mg-prose-table" tabIndex={0} role="region" aria-label="Table">
+          <div key={at} class="mg-prose-table" tabIndex={0} role="region" aria-label="Table" onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
             <table>
               <thead>
                 <tr>

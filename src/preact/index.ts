@@ -24,6 +24,7 @@ export type { FoundOffer } from '../core/offers.ts';
 export { BOOTING_GOES, BOOTING_GOES_STILL, BOOTING_LINE_FADE_MS, BOOTING_LINE_MS, BOOTING_WAITS, bootingLinesSheet, goesIn } from '../core/booting.ts';
 export { dayInWords, linkedIds } from '../core/cells.ts';
 export { hearKeys } from './keys.ts';
+export { markOwnWords, marksWords } from '../core/ownwords.ts';
 export { Edge, flexOf } from './edge.tsx';
 export { ToolStrip } from './tools.tsx';
 export { TreeView } from './tree.tsx';
