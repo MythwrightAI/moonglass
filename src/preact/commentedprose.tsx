@@ -118,6 +118,20 @@ function rangeAt(read: Read, found: QuoteFound): Range | null {
   return range;
 }
 
+/** Where the words of `range` are drawn, its text alone: what stands in a place among them has no box under it. */
+function wordRects(range: Range, root: HTMLElement): DOMRect[] {
+  const rects: DOMRect[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    if (!range.intersectsNode(node) || !node.data.trim() || placeRound(node)) continue;
+    const part = document.createRange();
+    part.setStart(node, node === range.startContainer ? range.startOffset : 0);
+    part.setEnd(node, node === range.endContainer ? range.endOffset : node.length);
+    rects.push(...part.getClientRects());
+  }
+  return rects;
+}
+
 /** The text node and offset a boundary of a choice stands at: in an element, the first words at or after it. */
 function pointOf(container: Node, offset: number, root: HTMLElement): { node: Text; offset: number } | null {
   if (container.nodeType === Node.TEXT_NODE) return { node: container as Text, offset };
@@ -211,7 +225,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   // Threads with no place among the words, under the page's end; and whether a new comment is one of them.
   const [loose, setLoose] = useState<string[]>([]);
   const caret = useCaret(root, under);
-  const hold = useStill(root, page, under);
+  const pressLine = useStill(root, page, under);
   /** A new comment just begun is brought into sight as its box is drawn. */
   const begun = useRef(false);
 
@@ -265,7 +279,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     const outer = box.getBoundingClientRect();
     if (!highlighting()) {
       const next = [...found, ...(draftRange ? [['new', draftRange] as [string, Range]] : [])].flatMap(([thread, range]) =>
-        [...range.getClientRects()].map((rect) => ({ id: thread, left: rect.left - outer.left, top: rect.top - outer.top, width: rect.width, height: rect.height, open: thread === chosen || thread === 'new' })),
+        (under ? wordRects(range, page.current!) : [...range.getClientRects()]).map((rect) =>({ id: thread, left: rect.left - outer.left, top: rect.top - outer.top, width: rect.width, height: rect.height, open: thread === chosen || thread === 'new' })),
       );
       if (JSON.stringify(next) !== JSON.stringify(boxes)) setBoxes(next);
     }
@@ -400,8 +414,11 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     />
   );
   const listed = [...shown, ...gone];
+  // A box's keyboard is remembered only while its thread is open: opened again later, it is not taken unasked.
+  if (caret.current && caret.current.id !== 'new' && caret.current.id !== chosen) caret.current = null;
   const press = (thread: string) => (line: HTMLElement) => {
-    hold(line);
+    // A line out of sight, folded by a key from far down its thread, is brought to the edge first.
+    pressLine(line);
     setChosen(chosen === thread ? null : thread);
   };
   const shownOnce = (one: HTMLElement) => {

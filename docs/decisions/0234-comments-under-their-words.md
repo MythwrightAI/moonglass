@@ -21,6 +21,11 @@ where there is room; it is heard as one sentence. Opened, the thread stands unde
 and only where this layout stands round it. A thread on words no longer there, or on words `Prose` did not draw, stands
 after the page. The messaging template shows its documents so. 0101 and 0146 both stand.
 
+A line stands against the words over it, at most half as far from them as from what comes after. An open thread has the
+type and room of its parts as beside a page: `Prose`'s rules for its elements pass the places by. What is read is held
+still in an open thread too, a line that is folded is brought into sight, the keyboard remembered for a thread is let go
+of as it folds, and the browser's own anchoring is turned off on the one box that scrolls, only while the part is there.
+
 A folding thread goes at once, without the leave of a presence: still leaving, it would hold what is under it down and
 then let it jump, and a press meant for a line there would miss.
 
@@ -44,4 +49,4 @@ then let it jump, and a press meant for a line there would miss.
 ## Where it lives
 
 `src/preact/commentedprose.tsx`, `src/preact/commentedunder.tsx`, `src/preact/proseplaces.tsx`, `src/core/commented.ts`,
-`src/styles/comments.css`, `demo/specpage.tsx`, `test/commented.test.ts`, `test/commentedunder.mjs`.
+`src/styles/comments.css`, `src/styles/prose.css`, `src/styles/prosepage.css`, `demo/specpage.tsx`, `test/commented.test.ts`, `test/commentedunder.mjs`.

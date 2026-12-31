@@ -194,14 +194,25 @@ interface Kept {
 
 /**
  * What is read kept still as the page grows or shrinks over it: the line just pressed, or else what stands first in sight.
- * The browser's own anchoring is turned off meanwhile, so that only one of the two moves the page.
+ * The browser's own anchoring is turned off meanwhile, so that only one of the two moves the page. Answers what a line
+ * pressed is told to: it is brought into sight where it is not, and held there.
  */
 export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HTMLElement | null>, on: boolean): (element: Element) => void {
   const kept = useRef<Kept | null>(null);
   const still = useMemo(() => {
+    // The one box whose anchoring is off now, and what it said before.
+    let off: { box: HTMLElement; was: string } | null = null;
+    const giveBack = () => {
+      if (off) off.box.style.overflowAnchor = off.was;
+      off = null;
+    };
     const hold = (element: Element) => {
-      const scroller = scrollerOf(root.current!);
-      (scroller as HTMLElement).style.overflowAnchor = 'none';
+      const scroller = scrollerOf(root.current!) as HTMLElement;
+      if (off?.box !== scroller) {
+        giveBack();
+        off = { box: scroller, was: scroller.style.overflowAnchor };
+        scroller.style.overflowAnchor = 'none';
+      }
       kept.current = { element, scroller, top: element.getBoundingClientRect().top, scroll: scroller.scrollTop };
     };
     const pick = () => {
@@ -211,9 +222,19 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       const box = at.getBoundingClientRect();
       const view = scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
       for (let y = Math.max(view.top, box.top) + 4; y < Math.min(view.bottom, box.bottom, innerHeight); y += 12) {
-        const found = document.elementFromPoint(box.left + Math.min(40, box.width / 2), y)?.closest('p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded');
-        if (found && at.contains(found) && !found.closest('.mg-commented-opened')) return hold(found);
+        // A comment of an open thread, or a block of the page. One with an open thread in it is not held by its top, since
+        // what grows in it would move what is read.
+        const found = document.elementFromPoint(box.left + Math.min(40, box.width / 2), y)?.closest('.mg-said, p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded');
+        if (found && at.contains(found) && !found.querySelector('.mg-commented-opened')) return hold(found);
       }
+    };
+    // A line out of sight is brought to the edge by the box that scrolls alone, never the boxes round it.
+    const inSight = (element: Element) => {
+      const scroller = scrollerOf(root.current!);
+      const view = scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
+      const at = element.getBoundingClientRect();
+      if (at.top < view.top) scroller.scrollTop += at.top - view.top;
+      else if (at.bottom > view.bottom) scroller.scrollTop += at.bottom - view.bottom;
     };
     const restore = () => {
       const one = kept.current;
@@ -227,7 +248,8 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       const one = kept.current;
       if (!one || Math.abs(one.scroller.scrollTop - one.scroll) > 0.5) pick();
     };
-    return { hold, restore, scrolled };
+    const pressed = (line: Element) => (inSight(line), hold(line));
+    return { pressed, restore, scrolled, giveBack };
   }, []);
   useEffect(() => {
     if (!on) return;
@@ -240,7 +262,8 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       sized.disconnect();
       changed.disconnect();
       document.removeEventListener('scroll', still.scrolled, true);
+      still.giveBack();
     };
   }, [on]);
-  return still.hold;
+  return still.pressed;
 }

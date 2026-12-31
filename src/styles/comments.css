@@ -347,18 +347,14 @@
   margin-bottom: 0;
 }
 
+/* A place has the type a thread has beside a page, not the page's: the page's rules for its elements pass it by. */
 .mg-prose .mg-prose-place {
   color: var(--mg-text);
+  font-family: var(--mg-font);
   font-size: calc(13px * var(--mg-size));
-  line-height: 1.4;
-}
-
-.mg-prose .mg-prose-place p {
-  margin: 0;
-}
-
-.mg-prose .mg-prose-place .mg-said-text {
-  margin-top: 2px;
+  font-weight: 400;
+  line-height: var(--mg-line-height, normal);
+  overflow-wrap: normal;
 }
 
 .mg-prose-place::highlight(mg-commented),
@@ -369,25 +365,34 @@
   text-decoration: none;
 }
 
-.mg-commented-under {
-  margin: 2px 0 10px;
+/* A line belongs to the words over it: it stands against them, its words at the top of its height, and the rest of its
+   height and a margin lie between it and what comes after. The block over a place gives up its own room under it, said
+   twice over so as to win over a look's rule for that block. */
+.mg-prose.mg-prose :has(+ .mg-prose-place:not(:empty)) {
+  margin-bottom: 0;
 }
 
-li .mg-commented-under {
+.mg-commented-under {
+  margin-bottom: 14px;
+}
+
+.mg-commented-under:has(+ .mg-commented-under) {
   margin-bottom: 4px;
 }
 
 .mg-commented-folded {
-  align-items: center;
+  align-items: baseline;
   min-height: 28px;
+  padding-top: 1px;
   white-space: nowrap;
   /* The small words' ink, as a menu's (moonglass-434): 4.5 to 1 or more on every look's page. */
   color: color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim));
   user-select: none;
 }
 
+/* Opened, its words are in the full ink and have no ground: its words stand at the top of its height, and a ground
+   would hang under them. */
 .mg-commented-folded[aria-expanded='true'] {
-  background: var(--mg-raised-solid);
   color: var(--mg-text);
 }
 

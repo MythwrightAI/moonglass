@@ -15,10 +15,12 @@
   margin-top: 0;
 }
 
-.mg-prose p,
-.mg-prose ul,
-.mg-prose ol,
-.mg-prose blockquote,
+/* The rules for the page's elements pass by what a part stands among its words (`.mg-prose-place`, decision 0234), a
+   thread of comments and its boxes and lists, and weigh no more for it. */
+.mg-prose p:where(:not(.mg-prose-place *)),
+.mg-prose ul:where(:not(.mg-prose-place *)),
+.mg-prose ol:where(:not(.mg-prose-place *)),
+.mg-prose blockquote:where(:not(.mg-prose-place *)),
 .mg-prose .mg-prose-code,
 .mg-prose .mg-prose-html,
 .mg-prose .mg-prose-fence {
@@ -35,23 +37,23 @@
   margin-top: 0;
 }
 
-.mg-prose h1,
-.mg-prose h2,
-.mg-prose h3,
-.mg-prose h4,
-.mg-prose h5,
-.mg-prose h6 {
+.mg-prose h1:where(:not(.mg-prose-place *)),
+.mg-prose h2:where(:not(.mg-prose-place *)),
+.mg-prose h3:where(:not(.mg-prose-place *)),
+.mg-prose h4:where(:not(.mg-prose-place *)),
+.mg-prose h5:where(:not(.mg-prose-place *)),
+.mg-prose h6:where(:not(.mg-prose-place *)) {
   margin: calc(22px * var(--mg-density)) 0 calc(8px * var(--mg-density));
   line-height: 1.25;
   font-weight: 650;
   scroll-margin-top: 12px;
 }
 
-.mg-prose h1 {
+.mg-prose h1:where(:not(.mg-prose-place *)) {
   font-size: calc(26px * var(--mg-size));
 }
 
-.mg-prose h2 {
+.mg-prose h2:where(:not(.mg-prose-place *)) {
   /* `prose-h2-above` (gap 58): the room above it, the other headings' where not said. */
   margin-top: calc(var(--mg-prose-h2-above, 22px) * var(--mg-density));
   /* `prose-h2-rule` (decision 0072): 1 draws the rule under it and its room, 0 neither. */
@@ -61,45 +63,45 @@
   font-weight: var(--mg-prose-h2-weight, 650);
 }
 
-.mg-prose h3 {
+.mg-prose h3:where(:not(.mg-prose-place *)) {
   color: var(--mg-prose-h3-ink, inherit);
   font-weight: var(--mg-prose-h3-weight, 650);
   font-size: calc(var(--mg-prose-h3-size, 16px) * var(--mg-size));
   text-transform: var(--mg-prose-h3-case, none);
 }
 
-.mg-prose h4,
-.mg-prose h5,
-.mg-prose h6 {
+.mg-prose h4:where(:not(.mg-prose-place *)),
+.mg-prose h5:where(:not(.mg-prose-place *)),
+.mg-prose h6:where(:not(.mg-prose-place *)) {
   font-size: calc(14px * var(--mg-size));
 }
 
-.mg-prose h5,
-.mg-prose h6 {
+.mg-prose h5:where(:not(.mg-prose-place *)),
+.mg-prose h6:where(:not(.mg-prose-place *)) {
   color: var(--mg-dim);
 }
 
-.mg-prose :is(h1, h2, h3, h4, h5, h6, li):focus {
+.mg-prose :is(h1, h2, h3, h4, h5, h6, li):where(:not(.mg-prose-place *)):focus {
   outline: none;
 }
 
-.mg-prose :is(h1, h2, h3, h4, h5, h6, li):focus-visible {
+.mg-prose :is(h1, h2, h3, h4, h5, h6, li):where(:not(.mg-prose-place *)):focus-visible {
   outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
   outline-offset: 2px;
 }
 
-.mg-prose a {
+.mg-prose a:where(:not(.mg-prose-place *)) {
   color: var(--mg-prose-link, var(--mg-accent));
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--mg-prose-link, var(--mg-accent)) 45%, transparent);
   text-underline-offset: 2px;
 }
 
-.mg-prose a:hover {
+.mg-prose a:where(:not(.mg-prose-place *)):hover {
   text-decoration-color: var(--mg-prose-link, var(--mg-accent));
 }
 
-.mg-prose code {
+.mg-prose code:where(:not(.mg-prose-place *)) {
   padding: 1px calc(4px * var(--mg-density));
   border-radius: var(--mg-radius-small);
   background: var(--mg-raised-solid);
@@ -133,23 +135,23 @@
   vertical-align: baseline;
 }
 
-.mg-prose ul,
-.mg-prose ol {
+.mg-prose ul:where(:not(.mg-prose-place *)),
+.mg-prose ol:where(:not(.mg-prose-place *)) {
   padding-left: calc(22px * var(--mg-density));
 }
 
-.mg-prose li + li {
+.mg-prose li + li:where(:not(.mg-prose-place *)) {
   margin-top: calc(var(--mg-prose-item-gap, 3px) * var(--mg-density));
 }
 
-.mg-prose li > p {
+.mg-prose li > p:where(:not(.mg-prose-place *)) {
   margin-bottom: calc(6px * var(--mg-density));
 }
 
-.mg-prose ul ul,
-.mg-prose ol ol,
-.mg-prose ul ol,
-.mg-prose ol ul {
+.mg-prose ul ul:where(:not(.mg-prose-place *)),
+.mg-prose ol ol:where(:not(.mg-prose-place *)),
+.mg-prose ul ol:where(:not(.mg-prose-place *)),
+.mg-prose ol ul:where(:not(.mg-prose-place *)) {
   margin: calc(3px * var(--mg-density)) 0 0;
 }
 
@@ -179,7 +181,7 @@
   color: var(--mg-dim);
 }
 
-.mg-prose blockquote {
+.mg-prose blockquote:where(:not(.mg-prose-place *)) {
   /* `prose-quote` (gap 58): 0 a bar at its left, 1 boxed with room inside. */
   --mg-quote-box: var(--mg-prose-quote-box, 0);
   padding: calc(10px * var(--mg-density) * var(--mg-quote-box)) calc(14px * var(--mg-density) * var(--mg-quote-box)) calc(10px * var(--mg-density) * var(--mg-quote-box)) calc(14px * var(--mg-density));
@@ -212,7 +214,7 @@
   margin-right: calc(8px * var(--mg-density));
 }
 
-.mg-prose hr {
+.mg-prose hr:where(:not(.mg-prose-place *)) {
   height: 1px;
   margin: calc(20px * var(--mg-density)) 0;
   border: 0;
@@ -338,15 +340,15 @@
   overflow-x: auto;
 }
 
-.mg-prose table {
+.mg-prose table:where(:not(.mg-prose-place *)) {
   width: var(--mg-prose-table-width, auto);
   border-collapse: collapse;
   font-size: calc(var(--mg-prose-table-size, 13px) * var(--mg-size));
   font-variant-numeric: tabular-nums;
 }
 
-.mg-prose th,
-.mg-prose td {
+.mg-prose th:where(:not(.mg-prose-place *)),
+.mg-prose td:where(:not(.mg-prose-place *)) {
   padding: calc(5px * var(--mg-density)) calc(12px * var(--mg-density));
   /* `prose-table-ink` (gap 58): the rules in the line's ink, or the words'. */
   border: 1px solid var(--mg-prose-table-ink, var(--mg-line));
@@ -358,7 +360,7 @@
   text-align: left;
 }
 
-.mg-prose th {
+.mg-prose th:where(:not(.mg-prose-place *)) {
   background: var(--mg-raised-solid);
   font-weight: 600;
 }
@@ -402,11 +404,11 @@
   line-height: var(--mg-message-line, 1.45);
 }
 
-.mg-prose-compact :is(p, ul, ol, blockquote, .mg-prose-code, .mg-prose-html) {
+.mg-prose-compact :is(p, ul, ol, blockquote, .mg-prose-code, .mg-prose-html):where(:not(.mg-prose-place *)) {
   margin-bottom: calc(6px * var(--mg-density));
 }
 
-.mg-prose-compact :is(h1, h2, h3, h4, h5, h6) {
+.mg-prose-compact :is(h1, h2, h3, h4, h5, h6):where(:not(.mg-prose-place *)) {
   margin: calc(10px * var(--mg-density)) 0 calc(4px * var(--mg-density));
   padding-bottom: 0;
   border-bottom: 0;
@@ -415,7 +417,7 @@
 }
 
 /* A page's heading type, as a look says it, is no message's. */
-.mg-prose-compact h3 {
+.mg-prose-compact h3:where(:not(.mg-prose-place *)) {
   color: inherit;
   text-transform: none;
 }
@@ -502,7 +504,7 @@
 }
 
 /* A link that leaves the app, marked before it where a look says so (`prose-away-mark`, gap 33). */
-.mg-prose a[target='_blank']:not([data-site])::before {
+.mg-prose a[target='_blank']:not([data-site]):where(:not(.mg-prose-place *))::before {
   content: var(--mg-prose-away-mark, none);
   margin-right: 2px;
   color: var(--mg-faint);
@@ -587,11 +589,11 @@ a.mg-page-line {
   line-height: 1.6;
 }
 
-.mg-prose[data-look='article'] :is(p, ul, ol, blockquote, .mg-prose-code) {
+.mg-prose[data-look='article'] :is(p, ul, ol, blockquote, .mg-prose-code):where(:not(.mg-prose-place *)) {
   margin: 0 0 12px;
 }
 
-.mg-prose[data-look='article'] :is(h1, h2, h3, h4, h5, h6) {
+.mg-prose[data-look='article'] :is(h1, h2, h3, h4, h5, h6):where(:not(.mg-prose-place *)) {
   margin: 18px 0 8px;
   padding: 0;
   border: 0;
@@ -601,16 +603,16 @@ a.mg-page-line {
   text-transform: none;
 }
 
-.mg-prose[data-look='article'] h1,
-.mg-prose[data-look='article'] h2 {
+.mg-prose[data-look='article'] h1:where(:not(.mg-prose-place *)),
+.mg-prose[data-look='article'] h2:where(:not(.mg-prose-place *)) {
   font-size: calc(18px * var(--mg-size));
 }
 
-.mg-prose[data-look='article'] h3 {
+.mg-prose[data-look='article'] h3:where(:not(.mg-prose-place *)) {
   font-size: calc(16px * var(--mg-size));
 }
 
-.mg-prose[data-look='article'] :is(h4, h5, h6) {
+.mg-prose[data-look='article'] :is(h4, h5, h6):where(:not(.mg-prose-place *)) {
   font-size: calc(15px * var(--mg-size));
 }
 
