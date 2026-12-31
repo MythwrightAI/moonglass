@@ -107,10 +107,14 @@ export interface MessagingClosed {
   nobody?: boolean;
 }
 
-/** The quiet line under the first screen's box: words, a press, a second sentence. */
+/** The quiet line under the first screen's box: words, what may be pressed, a second sentence. */
 export interface MessagingQuiet {
   says: string;
-  press?: MessagingPress;
+  /**
+   * One press, or several in the order they are drawn; an empty list is none. The labels in a line differ: a press is known by
+   * its label, so that the one the keyboard is on stays under it as another comes beside it.
+   */
+  press?: MessagingPress | readonly MessagingPress[];
   then?: string;
 }
 

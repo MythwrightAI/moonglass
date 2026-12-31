@@ -6,7 +6,7 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { focusLater } from '../../core/keyboard.ts';
 import { dayKey } from '../../core/messages.ts';
-import { atWorkSaid, hereSaid, hintOf, sameWhere, waitsSaid } from '../../core/messaging.ts';
+import { atWorkSaid, hereSaid, hintOf, pressesOf, sameWhere, waitsSaid } from '../../core/messaging.ts';
 import type { MessagingLine, MessagingWhere } from '../../core/messagingsource.ts';
 import { listShows } from '../../core/stands.ts';
 import type { MessageAction } from '../../preact/index.ts';
@@ -94,18 +94,32 @@ function QuietLine({ desk, onPicker }: Pick<ConversationProps, 'desk' | 'onPicke
   const main = source.main();
   const mains = source.mains?.() ?? [];
   const quiet = source.quiet?.();
-  if (quiet)
+  if (quiet) {
+    const presses = pressesOf(quiet);
+    const several = presses.length > 1;
+    const then = quiet.then && <span class="msg-who-then">{quiet.then}</span>;
     return (
-      <p class="msg-who">
-        {quiet.says}
-        {quiet.press && (
-          <button type="button" class="mg-button link" onClick={() => quiet.press!.run()}>
-            {quiet.press.label}
-          </button>
+      <div class={several ? 'msg-who-several' : undefined}>
+        <p class="msg-who" data-presses={several ? 'several' : presses.length ? 'one' : 'none'}>
+          {quiet.says}
+          {/* By its label, so that the one a reader stands on stays as another comes. */}
+          {presses.map((one) => (
+            <button key={one.label} type="button" class="mg-button link" onClick={() => one.run()}>
+              {one.label}
+            </button>
+          ))}
+          {then}
+        </p>
+        {several && (
+          <p class="msg-who-room" aria-hidden="true">
+            {quiet.says}
+            <span class="mg-button link">{presses[0]!.label}</span>
+            {then}
+          </p>
         )}
-        {quiet.then && <span class="msg-who-then">{quiet.then}</span>}
-      </p>
+      </div>
     );
+  }
   if (mains.length < 2) return <p class="msg-who">{main.name} answers</p>;
   return (
     <AgentLine

@@ -112,8 +112,9 @@ function Stars({ desk }: { desk: MessagingDesk }) {
     };
   }, [ground]);
 
-  // What is read may come, go or move: told once a frame at most, and only where something changed.
-  const ready = ground !== null;
+  // What is read may come, go or move: told once a frame at most, and only where something changed. Heard of from when the
+  // layer is there, which is after this has first been drawn with a ground (moonglass-435).
+  const [laid, setLaid] = useState(false);
   useEffect(() => {
     const page = document.querySelector('.tpl') ?? document.body;
     if (!layer.current) return;
@@ -130,7 +131,7 @@ function Stars({ desk }: { desk: MessagingDesk }) {
       page.removeEventListener('animationend', changed, true);
       watch.stop();
     };
-  }, [ready]);
+  }, [laid]);
 
   // Once, as the reader's own first words make the first screen the conversation.
   const wasFirst = useRef(stage === 'first');
@@ -163,6 +164,7 @@ function Stars({ desk }: { desk: MessagingDesk }) {
         layer.current = one;
         // For a check: the layer, from its canvas.
         if (one) Object.assign(one.canvas, { backdrop: one });
+        setLaid(one !== null);
       }}
     />
   );

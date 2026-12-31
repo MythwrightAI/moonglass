@@ -3,8 +3,9 @@
 // conversation with its presses at the foot, something opened from it and ‹ back; comments beside a document's words; an
 // answer refused in a sentence and one taken; a message refused with its words back, and one that may have arrived; what is not
 // known said as that; a search over every conversation to the very message, a day in a long channel whose pages are fetched for
-// it, a message's link; a channel put in the archive and taken out; and signed out, nothing left of any of it at once. Its
-// shot `messaging-own`.
+// it, a message's link; a channel put in the archive and taken out; signed out, nothing left of any of it at once; and the
+// line under the first screen's box with none, one and several things to press (moonglass-435), at 1280 and at 400 under a finger.
+// Its shots `messaging-own` and `messaging-quiet-two`.
 //
 //   node test/messagingapp.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -24,9 +25,13 @@ const wrong = [];
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 const page = await context.newPage();
-page.on('pageerror', (error) => wrong.push(error.message));
-// What the browser says of its own graphics on a machine with none is not the app's.
-page.on('console', (one) => ['error', 'warning'].includes(one.type()) && !/No available adapters|GL Driver Message/.test(one.text()) && wrong.push(one.text()));
+const heardOf = (page) => {
+  page.on('pageerror', (error) => wrong.push(error.message));
+  // What the browser says of its own graphics on a machine with none is not the app's.
+  page.on('console', (one) => ['error', 'warning'].includes(one.type()) && !/No available adapters|GL Driver Message/.test(one.text()) && wrong.push(one.text()));
+};
+heardOf(page);
+const holdsOn = (page, selector) => page.waitForFunction((selector) => document.activeElement?.matches(selector), selector, { timeout: 6000 }).then(() => true, () => false);
 
 const until = (what, given) => page.waitForFunction(what, given, { timeout: 6000 }).then(() => true, () => false);
 const holds = (selector) => until((selector) => document.activeElement?.matches(selector), selector);
@@ -204,6 +209,98 @@ try {
     ground: getComputedStyle(document.querySelector('.tpl .mg-group')).backgroundColor,
   }));
   said(bare.layers === 0 && !bare.mark && bare.lines === 'Light or dark,Motion' && bare.ground !== 'rgba(0, 0, 0, 0)', `with backdrop none nothing is mounted, Look has no Stars and the page keeps its grounds (${bare.lines})`);
+
+  // ---- The line under the first screen's box: none, one or several things to press (moonglass-435) ----
+  for (const width of [1280, 400]) {
+    const finger = width === 400;
+    const tall = finger ? 44 : 28;
+    const own = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce', hasTouch: finger, isMobile: finger });
+    const first = await own.newPage();
+    heardOf(first);
+    const open = async (what, more = '') => {
+      await first.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&quiet=${what}${more}`);
+      await first.waitForSelector('[data-messaging="first"] .msg-who');
+    };
+    const became = (what, count) =>
+      first.evaluate((what) => window.moonglassDemo.quiet(what), what).then(() => first.waitForFunction((count) => document.querySelectorAll('.msg-who button').length === count, count, { timeout: 5000 })).then(() => true, () => false);
+    const look = () =>
+      first.evaluate(() => {
+        const at = (one) => one && (({ left, top, width, height, right, bottom }) => ({ left, top, width, height, right, bottom }))(one.getBoundingClientRect());
+        const presses = [...document.querySelectorAll('.msg-who button')];
+        return { box: at(document.querySelector('.msg-foot .mg-composer')), line: at(document.querySelector('.msg-who')), then: at(document.querySelector('.msg-who .msg-who-then')), words: document.querySelector('.msg-who').firstChild.textContent, labels: presses.map((one) => one.textContent), presses: presses.map(at), across: document.documentElement.scrollWidth };
+      });
+    const near = (a, b) => Math.abs(a - b) < 0.5;
+    const over = (a, b) => a.left < b.right - 0.1 && b.left < a.right - 0.1 && a.top < b.bottom - 0.1 && b.top < a.bottom - 0.1;
+
+    const drawn = {};
+    for (const what of ['none', 'empty', 'one', 'listed', 'two', 'long']) {
+      await open(what, '&nosky');
+      drawn[what] = await look();
+    }
+    const { none, empty, one, listed, two, long } = drawn;
+    said(none.labels.length === 0 && none.words === 'Almanac cannot answer now.' && JSON.stringify(empty) === JSON.stringify(none), `${width} px: with nothing to press the line is its words alone, and an empty list is the same`);
+    // Where it was drawn before there could be several, at 22f3fcfc.
+    const was = finger ? { box: 306.5, left: 235.42, top: 378.5, width: 125.39, then: 422.5 } : { box: 327.75, left: 675.42, top: 390.25, width: 125.39, then: 418.25 };
+    const [press] = one.presses;
+    said(one.labels.join() === 'Ask somebody else' && near(one.box.top, was.box) && near(press.left, was.left) && near(press.top, was.top) && near(press.width, was.width) && near(press.height, tall) && near(one.then.top, was.then), `${width} px: one press is where it was and as large (${press.left.toFixed(1)}, ${press.top} px, ${press.width.toFixed(1)} by ${press.height})`);
+    said(JSON.stringify(listed) === JSON.stringify(one), `${width} px: a list of one is drawn as one`);
+    said(two.labels.join() === 'Ask somebody else,See why' && long.labels.length === 3 && long.labels[2] === 'See why', `${width} px: several are drawn in the app’s order (${two.labels.join(', ')})`);
+    const [a, b] = two.presses;
+    said(finger ? b.top >= a.bottom - 0.1 : near(a.top, b.top) && b.left - a.right >= 13.5, finger ? 'on a phone the second goes on to a next line' : `they stand ${(b.left - a.right).toFixed(1)} px apart`);
+    for (const [name, all] of Object.entries({ two, long })) {
+      const clear = all.presses.every((one, k) => all.presses.slice(k + 1).every((other) => !over(one, other)) && one.bottom <= all.then.top + 0.1);
+      const middle = all.presses.filter((one) => all.presses.every((other) => other === one || other.top >= one.bottom - 0.1 || other.bottom <= one.top + 0.1) && one.top > all.presses[0].top + 1).every((one) => Math.abs(one.left + one.width / 2 - width / 2) < 1);
+      said(clear && middle && all.presses.every((one) => one.height >= tall - 0.1 && one.left >= 0 && one.right <= width) && all.across === width, `${width} px, ${name}: each is ${tall} px tall or more, none over another or the second sentence, a line of its own in the middle, and nothing goes sideways (${all.presses.map((one) => `${Math.round(one.width)} by ${Math.round(one.height)}`).join(', ')})`);
+    }
+    said(Object.values(drawn).every((all) => near(all.box.top, one.box.top) && near(all.box.height, one.box.height)), `${width} px: the box stands at the same place with none, one and several (${Object.values(drawn).map((all) => all.box.top).join(', ')})`);
+
+    // Each does its own, once.
+    const does = (label, times) => first.waitForFunction((words) => document.querySelector('.msg-who .msg-who-then').textContent === words, `${label}: pressed, ${times} in all.`, { timeout: 5000 }).then(() => true, () => false);
+    for (const [what, labels] of [['one', one.labels], ['two', two.labels]]) {
+      await open(what, '&nosky');
+      let times = 0;
+      const wrongly = [];
+      for (const label of labels) {
+        const button = first.locator(`.msg-who button:text-is("${label}")`);
+        for (const [how, act] of [['a press', () => (finger ? button.tap() : button.click())], ['Enter', () => button.focus().then(() => first.keyboard.press('Enter'))], ['Space', () => button.focus().then(() => first.keyboard.press('Space'))]]) {
+          await act();
+          times += 1;
+          if (!(await does(label, times))) wrongly.push(`${label} by ${how}`);
+        }
+      }
+      said(wrongly.length === 0, `${width} px, ${what}: each does its own, once, by a press, Enter and Space${wrongly.length ? `, but not ${wrongly.join(', ')}` : ''}`);
+    }
+    await first.focus(FIELD);
+    const round = [];
+    for (let k = 0; k < 6 && round.length < 2; k += 1) {
+      await first.keyboard.press('Tab');
+      const label = await first.evaluate(() => (document.activeElement.closest('.msg-who') ? document.activeElement.textContent : null));
+      if (label || round.length) round.push(label);
+    }
+    said(round.join() === 'Ask somebody else,See why', `${width} px: Tab goes from the box to each in their order (${round.join(', ')})`);
+
+    // From one to two under the keyboard, and back; the sky keeps clear of a line that grew.
+    await open('one');
+    await first.evaluate(() => (window.stood = document.querySelector('.msg-who button')).focus());
+    const grew = await became('long', 3);
+    const kept = await first.evaluate(() => document.activeElement === window.stood && window.stood === document.querySelector('.msg-who button'));
+    const after = await look();
+    const veiled = await first.waitForFunction(
+      () => {
+        const line = document.querySelector('.msg-who').getBoundingClientRect();
+        return document.querySelector('canvas.mg-backdrop-layer')?.backdrop?.probe()?.clear.some((one) => Math.abs(one.y - line.top) < 1 && Math.abs(one.height - line.height) < 1);
+      },
+      null,
+      { timeout: 10000 },
+    ).then(() => true, () => false);
+    said(grew && kept && near(after.box.top, one.box.top), `${width} px: as others come beside the one the keyboard is on, it stays with the keyboard on it, and the box where it is`);
+    said(veiled && after.line.height > one.line.height + 20, `${width} px: the sky leaves the whole of the line clear once it has grown (${Math.round(after.line.height)} px)`);
+    said((await became('one', 1)) && (await first.evaluate(() => document.activeElement === window.stood)), `${width} px: and it is there still once they have gone`);
+    await open('two');
+    await holdsOn(first, FIELD);
+    await pictures.look(first, `messaging-quiet-two${finger ? '-400' : ''}`);
+    await own.close();
+  }
   said(wrong.length === 0, `nothing goes wrong meanwhile${wrong.length ? `: ${[...new Set(wrong)].join('; ')}` : ''}`);
 } finally {
   await browser.close();

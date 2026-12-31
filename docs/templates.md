@@ -266,7 +266,9 @@ mountTemplate(messaging, root, { options: { label: '' }, code: { source, section
   It must have `space`, `me`, `main` (the agent whose conversation is home), `home`, `people`, `rooms`, `waiting`, `work`,
   `messages`, `thread`, `send`, `made`, `thing` and `listen`; where one lacks something the page stays empty and says what, and the sample is never shown in its place.
 - The first screen shows while `home()` is known to hold nothing. `stands()`, and `home().stands()`, say how the lists stand:
-  until they are known, the app is not shown as empty. `quiet()` is the line under the first screen's box.
+  until they are known, the app is not shown as empty. `quiet()` is the line under the first screen's box: what it
+  `says`, what may be pressed and a second sentence, `then`. `press` is one thing to press or a list of them, drawn in that
+  order, each with a label of its own: after a refusal, one to choose somebody else and one to see why.
 - `closed()` puts a sentence in the box's place, with one press. With `nobody: true` nobody is signed in: the page is emptied
   at once, of the words not sent too. It may begin so: `main` then answers an empty `id` and `name`.
 - `send` and `answer` answer yes, or no with a sentence; the words of a message refused go back to the box. One that may have

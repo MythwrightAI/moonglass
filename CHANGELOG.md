@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.453.0 (2026-12-31)
+
+- In the `messaging` template, the line under the first screen's box can offer several things to press: `press` in what
+  `quiet()` answers takes one, as before, or a list, drawn in the app's order. They stand apart, go on to a next line where
+  there is no room, and are each a finger tall under a finger. The labels in a line must differ. An app that gives one has
+  nothing to do: its line is as it was, to the pixel.
+- The box no longer moves as things to press come or go, where the first fits beside the words. For that, a line of an app's
+  own words with nothing to press keeps the room of one, so the box over it stands 6.5 px higher than before, and 14.5 under
+  a finger.
+- With motion reduced, the stars behind the messaging app are now also cleared from behind words that come or grow later.
+
 ## 0.451.0 (2026-12-30)
 
 - The `messaging` template has empty space behind it: bright on the first screen, going forward once as the reader's

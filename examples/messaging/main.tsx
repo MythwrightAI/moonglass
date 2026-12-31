@@ -9,7 +9,7 @@ import { holds } from '../../src/core/finding.ts';
 import type { Message, MessageSource } from '../../src/core/messages.ts';
 import { dayKey, mergeMessages } from '../../src/core/messages.ts';
 import { addressOfMessaging, keyOfWhere } from '../../src/core/messaging.ts';
-import type { MessagingClosed, MessagingLine, MessagingSource, MessagingThing, MessagingWhere } from '../../src/core/messagingsource.ts';
+import type { MessagingClosed, MessagingLine, MessagingPress, MessagingQuiet, MessagingSource, MessagingThing, MessagingWhere } from '../../src/core/messagingsource.ts';
 import type { MessagingCode } from '../../src/templates/messaging/code.ts';
 import { messaging } from '../../src/templates/messaging/index.tsx';
 import { mountTemplate } from '../../src/templates/kit.tsx';
@@ -125,6 +125,18 @@ const comments: CommentSource = {
 const ownLines: readonly MessagingLine[] = [{ id: 'frost', at: NOW - 30 * MINUTE, says: 'Last night was above zero for the first time since November.' }];
 const NO_LINES: readonly MessagingLine[] = [];
 
+// `?quiet=two` begins it on the first screen, nothing said yet, as after a refusal, with so many things to press in the line
+// under the box: none, empty, one, listed (one, in a list), two, long. What was pressed is said in the line's second sentence.
+let quiet = asked.get('quiet');
+if (quiet !== null) lists.set('home', []);
+let did = '';
+let times = 0;
+const press = (label: string): MessagingPress => ({ label, run: () => ((times += 1), (did = `${label}: pressed, ${times} in all.`), tell()) });
+const another = press('Ask somebody else');
+const why = press('See why');
+const long = press('Read everything the almanac answered when it was asked, word for word, from the first line to the last');
+const PRESSES: Record<string, MessagingQuiet['press']> = { empty: [], one: another, listed: [another], two: [another, why], long: [another, long, why] };
+
 let sent = 0;
 const source: MessagingSource = {
   stands: () => 'here',
@@ -132,7 +144,7 @@ const source: MessagingSource = {
   closed: () => closed,
   me: () => 'sol',
   main: () => (closed ? { id: '', name: '' } : { id: 'almanac', name: 'Almanac', says: 'Knows what to do when' }),
-  quiet: () => (closed ? null : { says: 'Almanac answers.', then: 'It knows the weather until Sunday.' }),
+  quiet: () => (closed ? null : quiet === null ? { says: 'Almanac answers.', then: 'It knows the weather until Sunday.' } : { says: 'Almanac cannot answer now.', press: PRESSES[quiet], then: did || 'It knows the weather until Sunday.' }),
   home: () => sourceOf({ at: 'home' }),
   people: () => [
     { id: 'sol', name: 'Sol', here: 'here' },
@@ -215,4 +227,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), quiet: (what: string) => ((quiet = what), tell()) };

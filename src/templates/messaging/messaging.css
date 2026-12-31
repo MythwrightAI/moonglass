@@ -444,15 +444,58 @@
   text-align: center;
 }
 
-.msg-who {
+:is(.msg-who, .msg-who-room) {
+  --msg-quiet-press: calc(28px * var(--mg-tall));
   margin: 14px 0 0;
   color: var(--mg-dim);
   font-size: calc(13px * var(--mg-size));
   text-align: center;
 }
 
-.msg-who > .mg-button {
+/* As tall as a press, and taller where a label longer than the window goes on to a next line. */
+:is(.msg-who, .msg-who-room) > .mg-button {
+  height: auto;
+  min-height: var(--msg-quiet-press);
   margin-left: 6px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* An app's words with nothing to press keep a press's room, so that the box over them stands still as one comes or goes. */
+.msg-who[data-presses='none']::before {
+  content: '\200b';
+  display: inline-flex;
+  align-items: center;
+  height: var(--msg-quiet-press);
+}
+
+/* Several to press: apart, going on to a next line in the middle too. The line takes the room it has with the first alone, and
+   what is more lies under that, so that the box stands still here as well. */
+.msg-who-several {
+  position: relative;
+}
+
+.msg-who[data-presses='several'] {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 14px;
+  margin: 0;
+}
+
+.msg-who[data-presses='several'] > .mg-button {
+  margin-left: 0;
+}
+
+.msg-who[data-presses='several'] > .msg-who-then {
+  flex-basis: 100%;
+}
+
+.msg-who-room {
+  visibility: hidden;
 }
 
 .msg-who-then {
@@ -897,6 +940,10 @@ button.msg-card-line:hover {
 
   .msg-over {
     min-height: 44px;
+  }
+
+  :is(.msg-who, .msg-who-room) {
+    --msg-quiet-press: max(44px, calc(28px * var(--mg-tall)));
   }
 
   /* What may be done with a message is a row of its own under its words, whose room is there only while it is seen, so that no

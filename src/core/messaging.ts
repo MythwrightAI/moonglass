@@ -5,7 +5,7 @@
 // (`src/templates/messaging/`) draws it and keeps no rule of its own.
 
 import { fillPath, matchPath, readAddress, writeAddress } from './address.ts';
-import type { Here, MessagingBoard, MessagingMain, MessagingPerson, MessagingRoom, MessagingSource, MessagingTasks, MessagingWaiting, MessagingWhere, MessagingWork } from './messagingsource.ts';
+import type { Here, MessagingBoard, MessagingMain, MessagingPerson, MessagingPress, MessagingQuiet, MessagingRoom, MessagingSource, MessagingTasks, MessagingWaiting, MessagingWhere, MessagingWork } from './messagingsource.ts';
 import type { OutlineNode } from './outline.ts';
 import type { ListShows } from './stands.ts';
 
@@ -208,6 +208,9 @@ export function unreadSaid(unread: number | null | undefined): string {
 
 /** How many things wait on the reader, as it is read out; nothing where none does. */
 export const waitsSaid = (count: number): string => (count ? `${count} ${count === 1 ? 'thing waits' : 'things wait'} on you` : '');
+
+/** What may be pressed in the line under the first screen's box, in the app's order: one alone is a list of one. */
+export const pressesOf = ({ press }: Pick<MessagingQuiet, 'press'>): readonly MessagingPress[] => (!press ? [] : 'run' in press ? [press] : press);
 
 /** Those at work beside the main agent. */
 export const othersAtWork = (work: readonly MessagingWork[], main: string): MessagingWork[] => work.filter((one) => one.agent !== main && one.steps.length > 0);

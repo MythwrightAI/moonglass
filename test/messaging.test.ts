@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MessagingPlace } from '../src/core/messaging.ts';
 import type { MessagingBoard, MessagingRoom, MessagingWhere } from '../src/core/messagingsource.ts';
-import { addressOfMessaging, atWorkSaid, hereSaid, hintOf, messagingBack, messagingClose, messagingLines, messagingLink, messagingRound, messagingScreens, messagingSourceProblem, messagingStage, nextUnread, openedBefore, placeOfMessaging, tasksSaid, unreadSaid } from '../src/core/messaging.ts';
+import { addressOfMessaging, atWorkSaid, hereSaid, hintOf, messagingBack, messagingClose, messagingLines, messagingLink, messagingRound, messagingScreens, messagingSourceProblem, messagingStage, nextUnread, openedBefore, placeOfMessaging, pressesOf, tasksSaid, unreadSaid } from '../src/core/messaging.ts';
 
 const main = { id: 'builder', name: 'Builder' };
 const rooms: MessagingRoom[] = [
@@ -50,6 +50,16 @@ test('the first screen comes only where home is known to hold nothing, and never
   assert.equal(messagingStage('failed', home), 'app', 'what could not be read says why in its place');
   assert.equal(messagingStage('reading', orders), 'app', 'an address that names something else opens that');
   assert.equal(messagingStage('lines', orders, true), 'first', 'with nobody signed in there is nothing else');
+});
+
+test('the line under the first screen’s box takes one press, or several in their order, and an empty list is none', () => {
+  const one = { label: 'Ask somebody else', run: () => {} };
+  const two = { label: 'See why', run: () => {} };
+  assert.deepEqual(pressesOf({}), []);
+  assert.deepEqual(pressesOf({ press: [] }), []);
+  assert.deepEqual(pressesOf({ press: one }), [one]);
+  assert.deepEqual(pressesOf({ press: [one] }), [one]);
+  assert.deepEqual(pressesOf({ press: [two, one] }), [two, one]);
 });
 
 test('where there is room the list, the middle and what is opened stand side by side, and the list gives way first', () => {
