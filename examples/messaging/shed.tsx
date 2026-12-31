@@ -61,6 +61,8 @@ export function shedOf(tell: () => void) {
     answer: (act: string): true => ((locked = act), tell(), true),
     things: {
       'app:shed': { glyph: 'board', board: (_, hands, { mark }) => <Shed hands={hands} mark={mark} /> },
+      // Of the template's tasks only their words are the app's: their board stays the template's.
+      tasks: { glyph: 'board', says: () => 'What is still to be done' },
       'app:tool': { opened: (one) => <p>{one.title} hangs on the third nail.</p> },
     } satisfies Record<string, MessagingDrawn>,
     check: {

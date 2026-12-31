@@ -92,8 +92,7 @@ try {
     await page.keyboard.press('Control+a');
     const marks = await page.evaluate(() => getSelection().toString());
     said(marks.includes('Note on the shed') && !marks.includes('What hangs there') && !marks.includes('Allotments') && !marks.includes('Lock the shed'), `${name}: Ctrl+A in the body marks what the board says alone (${JSON.stringify(marks.trim().slice(0, 40))})`);
-    // A press on words still marked is the browser's own drag, which moves no keyboard.
-    await page.evaluate(() => getSelection().removeAllRanges());
+    const stillMarked = marks.length > 0;
 
     // A card pressed, and closed by each way out.
     const ways = {
@@ -108,6 +107,20 @@ try {
       await gone();
       return keyboard();
     };
+    // A press on words still marked gives the card no keyboard, and it is what was pressed all the same.
+    if (!finger) {
+      const back = [];
+      for (const n of [1, 14]) {
+        await page.locator(card(n)).scrollIntoViewIfNeeded();
+        await page.focus(BOARD);
+        await page.keyboard.press('Control+a');
+        await press(card(n));
+        await opened();
+        back.push(await shut());
+      }
+      said(stillMarked && back.join() === 'tool-1,tool-14', `${name}: a card pressed among words just marked has the keyboard again once it is closed (${back.join(', ')})`);
+    }
+    await page.evaluate(() => getSelection().removeAllRanges());
     for (const n of [1, 14]) {
       const other = [];
       for (const [way, close] of Object.entries(ways)) {
@@ -229,6 +242,11 @@ try {
     }
     await page.evaluate(() => (location.hash = '#/board/nothing'));
     said(await till((selector) => document.querySelector(selector)?.textContent.startsWith('That board is not here any more.'), `${ROOM} .msg-quiet`), `${name}: a board that is not there says so`);
+
+    // Of tasks the app says only their words: the template's board stands in the middle still.
+    await page.goto('about:blank');
+    await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&own&about#/board/digging`);
+    said((await there(`${BOARD} .mg-board`)) && (await page.innerText(BOARD)).includes('Turn the bed by the gate'), `${name}: an app that says only the words of tasks has their board as ever`);
 
     // Signed out.
     await begin('#/board/shed');

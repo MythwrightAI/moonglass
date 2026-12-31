@@ -225,6 +225,9 @@ export function messagingKinds(desk: MessagingDesk, own: Kinds = {}): Kinds {
       ),
     } satisfies MessagingDrawn<MessagingQuestion>,
   };
-  // Each is given only things of its own kind.
-  return { ...(kinds as unknown as Kinds), ...own };
+  // Each is given only things of its own kind. An app that says of tasks neither `board` nor `opened` (a sign of its own, say)
+  // has the template's board in the middle still, and never an empty one.
+  const all: Kinds = { ...(kinds as unknown as Kinds), ...own };
+  const { tasks } = own;
+  return tasks && !tasks.board && !tasks.opened ? { ...all, tasks: { ...tasks, board: (kinds as unknown as Kinds).tasks!.board } } : all;
 }

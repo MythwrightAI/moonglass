@@ -10,6 +10,7 @@ import type { MessagingOpened, MessagingPlace, MessagingWay } from '../../core/m
 import { addressOfMessaging, keyOfWhere, markOf, MESSAGING_ONE, messagingBack, messagingClose, messagingLink, messagingRound, openedOf, placeOfMessaging, sameWhere, whereOf } from '../../core/messaging.ts';
 import type { MessagingBoard, MessagingRoom, MessagingSource, MessagingWhere } from '../../core/messagingsource.ts';
 import { hrefOf, type KeptWords } from '../../preact/index.ts';
+import { pressed } from '../../preact/opener.ts';
 import { type Opener, openerAt } from './opener.ts';
 
 export const MESSAGES_VIEW = 'messages';
@@ -159,7 +160,10 @@ export class MessagingDesk {
   open(opened: MessagingOpened): void {
     const now = this.opened;
     if (now?.kind === opened.kind && now.id === opened.id) return;
-    const from = document.activeElement;
+    // A press does not always give a button the keyboard (Safari, or a card among words just marked): then it is what was pressed.
+    const has = document.activeElement;
+    const press = pressed()?.element;
+    const from = press?.isConnected && (!has || has.contains(press)) ? press : has;
     const at = from?.closest('[data-messaging-opened]') ? undefined : openerAt(from);
     // Opened from what is open, it goes back to what opened that.
     const opener = at ?? (now && this.openers.get(openedKey(this.where, now)));

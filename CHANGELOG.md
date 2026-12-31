@@ -11,8 +11,10 @@ checked with, and its own check says when the moon glass beside it is another.
   nobody draws is the thing's `says`, else its title, where the middle stood empty before. An app gives its cards
   `data-thing` so that the keyboard comes back to them.
 - A board's body can be given the keyboard, a plain board's too: one more stop for Tab before its cards. A list of tasks
-  with `acts` has them at its foot in the middle, as it has at the right, and an app that draws `tasks` its own way has its
-  drawing in the middle too. Nothing to do otherwise.
+  with `acts` has them at its foot in the middle, as it has at the right, and an app that draws `tasks` its own way (`board` or
+  `opened`) has its drawing in the middle too. Nothing to do otherwise.
+- What was opened by a press gives the keyboard back to what was pressed, also where the browser gave that no keyboard: in
+  Safari, and on a card among words just marked.
 
 ## 0.462.0 (2026-12-31)
 
