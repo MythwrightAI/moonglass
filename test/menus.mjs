@@ -85,6 +85,30 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('.mg-menu').first().waitFor({ state: 'detached' });
 
+  // The keys at a line's end in an ink that can be read, stronger on the lit line (moonglass-436).
+  await page.evaluate(() => {
+    const { menus } = window.moonglassDemo.app;
+    menus.add({ id: 'check.keys', title: 'Keys', items: () => [{ id: 'sort', label: 'Sort', key: 'Ctrl+K', run: () => {} }] });
+    menus.show('check.keys', { x: 300, y: 120 }, null, false);
+  });
+  await page.locator('.mg-menu kbd').waitFor();
+  const keys = () =>
+    page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      const of = (share) => ((probe.style.color = `color-mix(in srgb, var(--mg-text) ${share}%, var(--mg-dim))`), getComputedStyle(probe).color);
+      const kbd = document.querySelector('.mg-menu kbd');
+      const found = { rest: of(25), lit: of(75), ink: getComputedStyle(kbd).color, current: Boolean(kbd.closest('[data-current]')) };
+      probe.remove();
+      return found;
+    });
+  const keysAtRest = await keys();
+  await page.keyboard.press('ArrowDown');
+  await page.locator('.mg-menu [data-current] kbd').waitFor();
+  const keysLit = await keys();
+  said(!keysAtRest.current && keysAtRest.ink === keysAtRest.rest && keysLit.current && keysLit.ink === keysLit.lit && keysLit.ink !== keysAtRest.ink, `the keys at a line's end in the small words' ink (${keysAtRest.ink}), stronger on the lit line (${keysLit.ink})`);
+  await page.keyboard.press('Escape');
+  await page.locator('.mg-menu').first().waitFor({ state: 'detached' });
+
   // Shift+F10 on the tab: below it, its first item chosen; Enter runs it.
   await tab.focus();
   await page.keyboard.press('Shift+F10');

@@ -57,26 +57,71 @@ test('white words can be read on the red ground of a button that deletes for goo
   }
 });
 
-test('words said in a menu can be read on its ground in every look, dark and light (moonglass-434)', () => {
-  const ink = /\.mg-menu-note \{[^}]*?[\s;]color: ([^;]+);/.exec(sheet('menu.css'))?.[1];
-  assert.ok(ink, 'menu.css says the note’s ink');
+// The small words of a menu (moonglass-434, 436): a sentence said, a line's hint, the words and keys at its end. Each takes
+// one ink the sheets say once, stronger on the line that is lit.
+const inMenus = () => sheet('menu.css') + sheet('menulooks.css');
+/** What the rule with exactly this selector, in either of the menu's sheets, says of a property. */
+const says = (selector: string, property: string) =>
+  [...inMenus().matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, of]) => of!.split(',').some((one) => one.trim() === selector))
+    .map(([, , body]) => new RegExp(`(?:^|[\\s;])${property}: ([^;]+);`).exec(body!)?.[1])
+    .filter(Boolean)
+    .at(-1);
+const SMALL = ['.mg-menu-hint', '.mg-menu-said', '.mg-menu kbd', '.mg-menu-note'];
+
+test('a menu’s small words take one ink, and no sheet says another for them', () => {
+  for (const selector of SMALL) assert.equal(says(selector, 'color'), 'var(--mg-menu-small)', selector);
+  const others = [...inMenus().matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector, body]) => /mg-menu-(hint|said|note)\b|\bkbd\b/.test(selector!) && /(?:^|[\s;])color:/.test(body!) && !body!.includes('color: var(--mg-menu-small);'));
+  assert.deepEqual(others.map(([, selector]) => selector!.trim()), []);
+});
+
+test('a menu’s small words can be read in every look, dark and light, at rest and on the lit line', () => {
+  const rest = says('.mg-menu', '--mg-menu-small');
+  const lit = says('.mg-menu-item[data-current]', '--mg-menu-small');
+  assert.ok(rest && lit, 'menu.css says the ink at rest and on the lit line');
+  // The kit's line is lit with 16% of the focus ink, a look's with its own grey or 16% of the accent.
+  assert.match(says('.mg-menu-item[data-current]', 'background')!, /var\(--mg-focus-ink, var\(--mg-accent\)\) 16%, transparent/);
+  assert.match(says('.mg-menu[data-look] .mg-menu-item[data-current]', 'background')!, /var\(--mg-menu-current, color-mix\(in srgb, var\(--mg-accent\) 16%, transparent\)\)/);
+  assert.match(sheet('looks/mythwright.css'), /--mg-menu-current: var\(--mg-switch-off\);/);
   const failures: string[] = [];
   for (const { name, body, of } of looks) {
-    const mix = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/.exec(ink);
-    const one = /^var\(--([\w-]+)\)$/.exec(ink);
-    const words = mix ? mixed(of(mix[1]!)!, of(mix[3]!)!, Number(mix[2]) / 100) : of(one![1]!)!;
+    const ink = (value: string) => {
+      const mix = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/.exec(value);
+      const one = /^var\(--([\w-]+)\)$/.exec(value);
+      const words = mix ? mixed(of(mix[1]!)!, of(mix[3]!)!, Number(mix[2]) / 100) : of(one![1]!)!;
+      assert.ok(words, `${name} says ${value}`);
+      return words;
+    };
     const panel = of('mg-panel-solid')!;
     // Moon's menu lets the page show through.
     const rgba = /--look-palette: rgba\(([^)]+)\)/.exec(body)?.[1]?.split(',').map(Number);
-    const palette = rgba ? mixed(rgba, of('mg-bg')!, rgba[3]!) : of('look-palette');
+    const palette = rgba ? mixed(rgba, of('mg-bg')!, rgba[3]!) : of('look-palette')!;
+    const [file, theme] = [name.split(' ')[0]!, /data-theme='([\w-]+)'\](?!\[data-light)/.exec(name)?.[1]];
+    // Grid iron says its focus ink apart from its colours.
+    const apart = theme && new RegExp(`:root\\[data-theme='${theme}'\\] \\{[^}]*--mg-focus-ink: var\\(--([\\w-]+)\\);`).exec(sheet(`looks/${file}`))?.[1];
     // The menu's ground is the look's own at `full`, and its panel's below.
     for (const [where, ground] of [['a menu', palette], ['a solid menu', panel]] as const) {
-      assert.ok(words && ground, `${name} says the note’s ink and its menu’s ground`);
-      const ratio = against(words, ground);
-      if (ratio < LEAST) failures.push(`${name} on ${where} ${ratio.toFixed(2)} to 1`);
+      assert.ok(ground, `${name} says its menu’s ground`);
+      const grounds: [string, number[], string][] = [[where, ground, rest]];
+      const focus = apart ? of(apart) : of('mg-focus-ink');
+      if (focus) grounds.push([`${where}, lit by the focus ink`, mixed(focus, ground, 0.16), lit]);
+      grounds.push([`${where}, lit by the accent`, mixed(of('mg-accent')!, ground, 0.16), lit]);
+      if (file === 'mythwright.css') grounds.push([`${where}, a look’s lit line`, of('mg-switch-off')!, lit]);
+      for (const [at, under, value] of grounds) {
+        const ratio = against(ink(value), under);
+        if (ratio < LEAST) failures.push(`${name} on ${at} ${ratio.toFixed(2)} to 1`);
+      }
     }
   }
   assert.deepEqual(failures, []);
+});
+
+test('the small words of a line that cannot be pressed, and of a quiet one, stay as faint as they were', () => {
+  for (const selector of [".mg-menu-item[aria-disabled='true']", '.mg-menu-item.is-quiet']) assert.equal(says(selector, '--mg-menu-small'), 'var(--mg-faint)', selector);
+  // Said after the lit line's, which each is as specific as.
+  const css = sheet('menu.css');
+  const lit = css.indexOf('.mg-menu-item[data-current] {');
+  assert.ok(css.indexOf(".mg-menu-item[aria-disabled='true'] {") > lit && css.indexOf('.mg-menu-item.is-quiet,') > lit);
 });
 
 test('a menu’s line that removes is lit as thin as that', () => {

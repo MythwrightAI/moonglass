@@ -16,9 +16,10 @@ import { listShows } from './stands.ts';
  * gap 75).
  */
 /**
- * A menu's line. `said` is words at its end in the faint ink (gap 226, what a column is figured or filtered by now, as
- * Mythwright's column menu says it), before a › where it opens more; `quiet` draws its words in the faint ink and lets
- * them wrap (a line at a menu's foot that opens what declares a thing).
+ * A menu's line. `said` is words at its end (gap 226, what a column is figured or filtered by now, as Mythwright's column
+ * menu says it), before a › where it opens more; like its `hint` and its keys they are in an ink that can be read, stronger
+ * on the lit line (moonglass-436). `quiet` draws its words in the faint ink and lets them wrap (a line at a menu's foot
+ * that opens what declares a thing).
  */
 export type MenuItem =
   | { kind?: 'item'; id: string; label?: string; hint?: string; said?: string; quiet?: boolean; face?: Someone; mark?: string; wrap?: boolean; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }

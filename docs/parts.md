@@ -226,8 +226,10 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
   app's keymaps while it is open. A submenu opens as the pointer rests on its item and stays open while the pointer
   heads for it (`headingFor`).
 - Every dock's tab has a menu (`mg.tab`): close it, close the others, move it to another group.
-- A quiet heading over items (`{ kind: 'heading', label }`), never chosen or typed to, and an item's `hint`, a faint
+- A quiet heading over items (`{ kind: 'heading', label }`), never chosen or typed to, and an item's `hint`, a small
   line of words under its label (decision 0083, gap 62).
+- A line's small words, its `hint`, its `said` and its keys, are in an ink that can be read in every look, stronger on
+  the lit line (moonglass-436). On a line that cannot be pressed they are as faint as the line.
 
 `test/menu.test.ts`; `test/menus.mjs`. Right-click a tab in the demo.
 
@@ -2874,7 +2876,7 @@ columnMenu={{ look: 'column', onMark: (field, from) => pickIcon(field, from), li
 ```
 
 - Decision 0151 (gap 226): `lines` is given the kit's lines by their ids and answers the lines drawn; `said` stands at a
-  line's end in the faint ink at 12 px; `quiet` draws a line's words faint and wrapping with no mark's room; a `note`
+  line's end at 12 px, in an ink that can be read (moonglass-436); `quiet` draws a line's words faint and wrapping with no mark's room; a `note`
   heading is words said, never chosen, in an ink that can be read, marked by a drag and copied with the menu open
   (moonglass-434); `onMark` makes the head's mark a button.
 

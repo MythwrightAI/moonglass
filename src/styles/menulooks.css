@@ -69,8 +69,8 @@
   margin: 4px 4px;
 }
 
-/* Who takes part: 4 px in, each a face, a name in bold at 13 px and under it what they are at 12 px in the faint ink,
-   6 by 10 px in; a line with a mark (who is added) 32 px at least, 7 by 10 px in. */
+/* Who takes part: 4 px in, each a face, a name in bold at 13 px and under it what they are at 12 px in the small words'
+   ink, 6 by 10 px in; a line with a mark (who is added) 32 px at least, 7 by 10 px in. */
 .mg-menu[data-look='people'] {
   padding: 4px;
 }
@@ -114,7 +114,7 @@
 }
 
 /* What a view may be (moonglass-224), measured on the classic client's picture: 300 px wide, 3 px in, each a name in bold at
-   13 px over its sentence at 12 px in the dim ink, 6 by 10 px in, 1 px apart; a sentence longer than a line goes on to the
+   13 px over its sentence at 12 px in the small words' ink, 6 by 10 px in, 1 px apart; a sentence longer than a line goes on to the
    next, and a kind with none is its name alone. */
 .mg-menu[data-look='kinds'] {
   display: grid;
@@ -138,7 +138,6 @@
 }
 
 .mg-menu[data-look='kinds'] .mg-menu-hint {
-  color: var(--mg-dim);
   font-size: calc(12px * var(--mg-size));
   line-height: var(--mg-line-height, 1.45);
   white-space: normal;
