@@ -14,6 +14,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import type { Anchor, Thread } from '../core/comments.ts';
 import { filesRefused, marginTops } from '../core/comments.ts';
 import type { QuoteFound, TextBlock } from '../core/quoted.ts';
@@ -467,7 +468,10 @@ export function CommentedProse({ source, label, people, offers, me, children, la
           aria-label={`${label}: choose words and press Ctrl+Alt+M to comment`}
           onMouseUp={() => requestAnimationFrame(lookAtChoice)}
           onKeyUp={onKey}
-          onKeyDown={(event) => event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey) && event.preventDefault()}
+          onKeyDown={(event) => {
+            if (markOwnWords(event, event.currentTarget)) return;
+            if (event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey)) event.preventDefault();
+          }}
           onClick={pressed}
         >
           {under ? <PlacesContext.Provider value={places}>{children}</PlacesContext.Provider> : children}

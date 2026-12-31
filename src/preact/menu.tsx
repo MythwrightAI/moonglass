@@ -16,6 +16,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
 import { focusLater } from '../core/keyboard.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
 import type { ListShows } from '../core/stands.ts';
 import { listShows } from '../core/stands.ts';
@@ -235,6 +236,10 @@ function MenuList({ app, items: given, toRead = false, shows, again, label, at, 
     else if (item.command) app.run(item.command);
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    // Ctrl+A marks what the menu has to read, never the page behind it: all of it where it is words alone, else its notes
+    // (their lines are not selectable, so a note either side of one is copied alone), and nothing where it has none.
+    const notes = list.current?.querySelectorAll('.mg-menu-note');
+    if (notes && markOwnWords(event, toRead ? list.current : (notes[0] ?? null), toRead ? list.current : (notes[notes.length - 1] ?? null))) return event.stopPropagation();
     if (sub) return;
     cancelOpening();
     // Every key is the menu's while it has the keyboard: none reaches the app's keymaps.

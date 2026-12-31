@@ -238,6 +238,27 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
 
 `test/menu.test.ts`; `test/menus.mjs`. Right-click a tab in the demo.
 
+## Ctrl+A on words to be read: `markOwnWords`
+
+```tsx
+<div tabIndex={0} onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>…words to read…</div>
+```
+
+- Ctrl+A (Cmd+A on a Mac, with no Shift and no Alt: `marksWords`, pure) marks the words in the element given and not the
+  whole page, the keyboard staying where it is (moonglass-443). No button's own words are copied, nor a code block's head;
+  a button drawn as a link, and a line that opens what it names, are words.
+- It leaves a press already answered, so the innermost part wins; a box that is written in, a select, and a table or a
+  list that chooses with it keep the press. With no element (`null`) nothing is marked, the page neither.
+- The kit's own: a menu (all its words where it has only words, else its notes), a code block and a table in `Prose`,
+  what a `CodeRun` printed and its errors, a text file in the `Viewer`, the page of `CommentedProse` and `CommentedText`,
+  how a `MarkdownEditor` reads, a `Dialog` and the `Viewer` as a whole, and in the messaging template what is opened and
+  the line at the top of a conversation read whole.
+- What draws only the lines in sight (a log, a difference, code that is only read, a value's tree, a list of messages)
+  marks as the browser does: a part of it would pass for the whole.
+- An app that binds `mod+a` itself has it everywhere else; with the keyboard on one of the parts above, the part is first.
+
+`test/ownwords.test.ts`; `test/ownwords.mjs`.
+
 ## TransportBar
 
 Set `stepWord: 'minute'` on a `TransportModel` for “One minute back” and “One minute forward” on the buttons,

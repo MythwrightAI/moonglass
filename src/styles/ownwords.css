@@ -1,0 +1,7 @@
+/* What Ctrl+A marked is what there is to read (moonglass-443): an element `markOwnWords` has marked is selected and
+   copied without the words of its buttons, and without a code block's head (its language and Copy). A button drawn as
+   a link, and a line that opens what it names, are words of the text and stay. */
+[data-own-words] :is(button:not(.link, .mg-button-line), .mg-button:not(.link), .mg-viewer-button, .mg-viewer-save, .mg-prose-code-head) {
+  -webkit-user-select: none;
+  user-select: none;
+}

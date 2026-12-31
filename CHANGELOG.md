@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.461.0 (2026-12-31)
+
+- Ctrl+A (Cmd+A on a Mac) marks the words one is reading, and not the whole page behind them: a menu's words, a code
+  block or a table in a text, what a block of code printed, a text file opened large, a document with comments or one
+  written beside how it reads, what a dialog says, and in the messaging template what is opened and the line at the top of
+  a conversation read whole. No button's own words are copied. A box to write in, a table of rows and a list whose lines
+  are chosen work as before, and so does the page with the keyboard on nothing in particular.
+- `markOwnWords(event, element)` does the same in an app's own pane; `marksWords` says which press it is.
+- An app that binds `mod+a` itself: with the keyboard on one of those, the key is now theirs.
+- A log, a difference, code that is only read, a value's tree and a list of messages mark as before: they draw only the
+  lines in sight.
+
 ## 0.460.0 (2026-12-31)
 
 - A notice stays long enough to be read: a third of a second for each of its words, where that is more than it had. In the

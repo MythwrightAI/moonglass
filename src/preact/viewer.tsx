@@ -12,6 +12,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sizeSaid } from '../core/compose.ts';
 import { carouselStep, csvRows, fitScale, viewKind, zoomStep } from '../core/viewers.ts';
+import { markOwnWords } from '../core/ownwords.ts';
 import type { Row, TableSource } from '../core/windowed.ts';
 import { BarMenu } from './composerbar.tsx';
 import { OnBody } from './onbody.tsx';
@@ -125,6 +126,8 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
   const actions = item && open && look !== 'plain' ? acts?.(at) : null;
   const onKeyDown = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement).closest('input, textarea, video, audio, [role="grid"]') && event.key !== 'Escape') return;
+    // A text opened large is what is read; of anything else, what is said of it.
+    if (panel.current && markOwnWords(event, panel.current.querySelector('.mg-viewer-text') ?? panel.current)) return event.stopPropagation();
     const to = carouselStep(at, event.key, items.length);
     if (event.key === 'Escape') onClose();
     else if (to !== null && !event.altKey && !event.ctrlKey && !event.metaKey) onAt(to);
@@ -337,7 +340,7 @@ function Words({ item, url, kind }: { item: Viewable; url: string; kind: 'table'
     );
   }
   return (
-    <pre class="mg-viewer-text" tabIndex={0} aria-label={item.name}>
+    <pre class="mg-viewer-text" tabIndex={0} aria-label={item.name} onKeyDown={(event) => markOwnWords(event, event.currentTarget)}>
       {text}
     </pre>
   );
