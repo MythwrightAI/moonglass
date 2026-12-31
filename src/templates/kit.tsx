@@ -16,6 +16,7 @@ import { focusLater } from '../core/keyboard.ts';
 import { keptStore, type SharedKept } from '../core/kept.ts';
 import type { PanelInfo, TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
+import { lifeOf } from '../core/toast.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { useCutEdges } from '../preact/cutedges.ts';
 import { fitBar } from '../preact/fitbar.ts';
@@ -51,7 +52,7 @@ export interface Template<O extends TemplateOptions = TemplateOptions> extends T
 
 /** What the kit hands a template's parts. */
 export interface Kit {
-  /** Says something for a moment at the foot of the editor. */
+  /** Says something for a moment at the foot of the editor: 3.5 s, or a third of a second a word where that is longer. */
   say(text: string): void;
   /** Keys bound in the template's own layer (the package's), in a context (`anywhere` unless said; `not-typing` for
    *  keys that act on the editor's work, so a box, a button and a list keep their own). A key of the kit's own that is bound to
@@ -99,7 +100,7 @@ export interface MountOptions {
   code?: unknown;
 }
 
-/** Words said at the foot of the editor, one at a time. */
+/** Words said at the foot of the editor, one at a time, each as long as a notice in the corner with those words (`lifeOf`). */
 class Words {
   text = '';
   shown = false;
@@ -112,7 +113,7 @@ class Words {
     this.timer = setTimeout(() => {
       this.shown = false;
       this.tell();
-    }, 2600);
+    }, lifeOf({}, text));
     this.tell();
   };
   listen = (heard: () => void) => (this.heard.add(heard), () => void this.heard.delete(heard));

@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.460.0 (2026-12-31)
+
+- A notice stays long enough to be read: a third of a second for each of its words, where that is more than it had. In the
+  corner (`app.toasts`) up to 10 words stay 3.5 s as before, and 18 words 6 s. An error, or one with a button such as Undo,
+  stays 7 s as before, and longer from 22 words on. Pointed at or with the keyboard on it, it waits as before.
+- The line at the foot of an app made from a template (`kit.say`) stays by the same rule, where it was 2.6 s whatever it
+  said: 3.5 s at the least, so the short ones stay longer too, and 18 words 6 s. A new line still takes the old one's place
+  at once.
+- A time the app gives a notice (`ms`) wins, as before. An app that gave one only so that a long notice could be read may
+  take it out. An app has nothing else to do; a check of its own that waits until a notice has gone may have to wait longer.
+- `lifeOf` takes the notice's text as a second argument, and gives what it gave without it. The third of a second is
+  `TOAST_WORD_MS`. Words are counted in languages written without spaces too.
+
 ## 0.458.0 (2026-12-31)
 
 - In the `messaging` template, closing what was opened gives the keyboard back to the card, link or message it was opened

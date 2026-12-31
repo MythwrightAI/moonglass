@@ -9,6 +9,7 @@
 import { framesAsked, launch, reporter, unreachable } from '../src/check/browser.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { ownPage } from './ownpage.mjs';
+import { stayed } from './staying.mjs';
 
 const address = await ownPage();
 const browser = await launch();
@@ -719,6 +720,33 @@ async function squeezedPreview() {
   await page.close();
 }
 
+/**
+ * The line at the foot stays long enough to be read (moonglass-442): 18 words are there at 5 s and gone by 7, a short line
+ * at 3 s, and one said over a long one takes its place at once and has its own time from then.
+ */
+async function saidAtTheFoot() {
+  const LONG = 'Send the finished drawings to the workshop this evening';
+  const { page, errors } = await open('video-editor', { commands: [{ name: LONG }, { name: 'Print' }] });
+  const line = (name) => `${name}: a label in this prototype; it does nothing yet.`;
+  const say = async (name) => {
+    const seen = stayed(page, '.tpl-said', line(name));
+    await page.evaluate((id) => void window.moonglassTemplate.app.run(id), `label.${name.toLowerCase().replaceAll(' ', '-')}`);
+    return seen;
+  };
+  const long = await say(LONG);
+  said(long.left >= 5000 && long.gone !== null && long.gone <= 7000, `the line at the foot of a template with 18 words is there at 5 s and gone by 7 (leaving after ${long.left} ms, gone after ${long.gone})`);
+  const short = await say('Print');
+  said(short.left >= 3000 && short.gone !== null && short.gone <= 5000, `a short one is there at 3 s and gone by 5 (leaving after ${short.left} ms, gone after ${short.gone})`);
+  const under = say(LONG);
+  await page.waitForFunction((words) => document.querySelector('.tpl-said')?.textContent.trim() === words, line(LONG));
+  await page.waitForTimeout(1000);
+  const over = await say('Print');
+  const covered = await under;
+  said(covered.gone !== null && covered.gone < 3000 && over.left >= 3000 && over.gone !== null && over.gone <= 5000, `one said over a long one takes its place at once (after ${covered.gone} ms) and is there for its own time (leaving after ${over.left} ms, gone after ${over.gone})`);
+  said(errors.length === 0, `the lines at the foot threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.close();
+}
+
 try {
   const gallery = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   await gallery.goto(`${address}/templates/`);
@@ -739,6 +767,7 @@ try {
   await sheetChosen();
   await content();
   await contentChosen();
+  await saidAtTheFoot();
 } finally {
   await browser.close();
 }

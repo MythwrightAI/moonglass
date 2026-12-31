@@ -1,0 +1,15 @@
+{
+  "version": "0.460.0",
+  "changes": [
+    {
+      "id": "notices-stay-to-be-read",
+      "kind": "looks",
+      "says": "Long notices stay longer, a third of a second for each word: in the corner from 11 words on, an error or one with a button from 22. The line at the foot of an app made from a template stays by the same rule and 3.5 s at the least, where it was 2.6, so the short ones stay longer too. A time the app gives a notice (ms) still wins; an app that gave one only so that it could be read may take it out.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

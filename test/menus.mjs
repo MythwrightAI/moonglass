@@ -10,6 +10,7 @@
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { stayed } from './staying.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -358,6 +359,18 @@ try {
   await page.waitForTimeout(2200);
   const left = await page.locator('.mg-toast:has-text("A short word")').count();
   said(held === 1 && left === 0, `a toast is held while the pointer is on it, and leaves after (${held} held past its time, ${left} after)`);
+
+  // Long enough to be read (moonglass-442): 18 words are there at 5 s and gone by 7, and a time of the app's own wins.
+  const LONG = 'The order was saved, but the stock in the second warehouse is still being counted and may change.';
+  const long = stayed(page, '.mg-toast-text', LONG);
+  await page.evaluate((words) => window.moonglassDemo.app.toasts.add(words), LONG);
+  const read = await long;
+  const OWN = `${LONG} Look again tomorrow.`;
+  const own = stayed(page, '.mg-toast-text', OWN);
+  await page.evaluate((words) => window.moonglassDemo.app.toasts.add(words, { ms: 1200 }), OWN);
+  const cut = await own;
+  said(read.left >= 5000 && read.gone !== null && read.gone <= 7000, `a notice of 18 words is there at 5 s and gone by 7 (leaving after ${read.left} ms, gone after ${read.gone})`);
+  said(cut.left >= 1100 && cut.gone !== null && cut.gone < 3000, `one given a time of its own, 1.2 s, is gone at that, however long (leaving after ${cut.left} ms, gone after ${cut.gone})`);
 
   // Waiting for the server: the page dimmed with a word, said as a status, until it answers.
   await page.evaluate(() => window.moonglassDemo.app.run('server.wait'));
