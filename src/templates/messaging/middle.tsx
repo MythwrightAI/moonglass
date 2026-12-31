@@ -11,6 +11,7 @@ import type { MessagingLine, MessagingWhere } from '../../core/messagingsource.t
 import { listShows } from '../../core/stands.ts';
 import type { MessageAction } from '../../preact/index.ts';
 import { AgentLine, Composer, DateField, Doing, Field, IconButton, ListStanding, MessageList, Popover } from '../../preact/index.ts';
+import { About } from './about.tsx';
 import { COPY_LINK, draftKey, type MessagingDesk } from './desk.ts';
 import type { MessagingOptions } from './info.ts';
 import { type Kinds, personOf, Tasks, ThingCard } from './kinds.tsx';
@@ -141,7 +142,8 @@ function Head({ desk, where, title, about, shown = false, today, children }: { d
   const waits = desk.source.waiting().length;
   const more = useRef<HTMLButtonElement>(null);
   const day = useRef<HTMLDivElement>(null);
-  const asks = shown && desk.asksDay;
+  const name = useRef<HTMLHeadingElement>(null);
+  const asks = shown && desk.asksDay && where.at !== 'board';
   useLayoutEffect(() => {
     if (asks) focusLater(() => day.current?.querySelector('input'));
   }, [asks]);
@@ -155,8 +157,10 @@ function Head({ desk, where, title, about, shown = false, today, children }: { d
           </span>
         )}
       </span>
-      <h1 class="msg-title">{title}</h1>
-      <p class="msg-about">{about}</p>
+      <h1 ref={name} class="msg-title">
+        {title}
+      </h1>
+      <About says={about} title={title} shown={shown} name={name} next={more} />
       {children}
       <IconButton buttonRef={more} label={`More for ${title}`} icon="more" menu={WHERE_MENU} />
       <Popover open={asks} anchor={() => more.current} close={() => desk.askDay(false)} label="Go to a day" class="msg-day">
@@ -296,7 +300,7 @@ export function BoardWhole({ desk, where, shown }: { desk: MessagingDesk; where:
   if (shown) mark.current = desk.mark;
   return (
     <main class="msg-room" hidden={!shown} aria-label={title} data-messaging-part="room" data-where="board">
-      <Head desk={desk} where={where} title={title} about={board?.about} />
+      <Head desk={desk} where={where} title={title} shown={shown} about={board?.about} />
       {board && source.thing(where.board) ? (
         <div class="msg-board">
           <Tasks desk={desk} id={where.board} label={title} reveal={mark.current} />

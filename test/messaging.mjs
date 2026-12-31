@@ -115,7 +115,7 @@ try {
       const marks = await page.evaluate(() => {
         const ink = (element) => getComputedStyle(element).color;
         const count = document.querySelector('.msg-list .mg-outline-line:not([data-kind]) .mg-outline-count');
-        return { waits: document.querySelectorAll('.msg-waits').length, count: count.textContent, faint: ink(count) === ink(document.querySelector('.msg-about')), signs: document.querySelectorAll('.mg-outline-line-section .mg-outline-icon').length };
+        return { waits: document.querySelectorAll('.msg-waits').length, count: count.textContent, faint: ink(count) === ink(document.querySelector('.msg-label')), signs: document.querySelectorAll('.mg-outline-line-section .mg-outline-icon').length };
       });
       said(marks.waits === 1 && marks.count === '2' && marks.faint && marks.signs === 0, `one mark says something waits on the reader; the channels’ counts (${marks.count}) are in the faint ink, and a group has no sign`);
       said((await page.locator(`${ROOM} .mg-messages-new`).count()) === 0, 'nothing said while the reader looks is called new');

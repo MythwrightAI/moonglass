@@ -233,7 +233,9 @@ the conversation with one main agent, which is home, with the channels and board
 - `main`, `agents` and `people`: each a `name`, what they do in `says`, and `here` (`here`, `working`, `away` or `off`).
   Somebody in `people` has a line for direct messages.
 - `channels`: a `name`, `about`, `members`, what was `said` (`from`, `text`, and an `id` that a link names), how many of the
-  last are `unread`, and `archived`.
+  last are `unread`, and `archived`. `about` says what the channel is for, in one line beside its name. Where the line is cut
+  short it is said whole in a tip and, pressed, opens whole under it; home (`says`), a board (`about`) and a talk with one
+  person do the same. Beside a long name the line keeps 44 px and the name gives way.
 - `answer` and `made`: what the main agent says first, and what it then makes, each a card with what it `said`. A list of
   `tasks` is a board of the list too. `work`: what the others are at (`who`, `in`, `steps`).
 - `sections` of the settings (`look`, `people`, `security`, `where`), `pace` (0 answers at once), `now` (the time it stands at, for

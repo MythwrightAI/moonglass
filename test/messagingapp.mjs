@@ -4,8 +4,9 @@
 // answer refused in a sentence and one taken; a message refused with its words back, and one that may have arrived; what is not
 // known said as that; a search over every conversation to the very message, a day in a long channel whose pages are fetched for
 // it, a message's link; a channel put in the archive and taken out; signed out, nothing left of any of it at once; and the
-// line under the first screen's box with none, one and several things to press (moonglass-435), at 1280 and at 400 under a finger.
-// Its shots `messaging-own` and `messaging-quiet-two`.
+// line under the first screen's box with none, one and several things to press (moonglass-435), at 1280 and at 400 under a finger;
+// and what a conversation is for, read whole where its line is cut short: by a tap, the keys and the pointer, and as it was
+// where it fits (moonglass-437). Its shots `messaging-own`, `messaging-quiet-two` and `messaging-about`.
 //
 //   node test/messagingapp.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -300,6 +301,253 @@ try {
     await holdsOn(first, FIELD);
     await pictures.look(first, `messaging-quiet-two${finger ? '-400' : ''}`);
     await own.close();
+  }
+
+  // ---- What it is for, read whole where its line is cut short (moonglass-437) ----
+  {
+    const TOLD = 'Nobody in this channel answers what is written here. Your cofounder is written to at home.';
+    const LINE = `${ROOM} .msg-about`;
+    const PANE = `${ROOM} .msg-about-whole`;
+    const LONG = 'a-long-name-'.repeat(5);
+    const opening = async ({ width = 400, finger = false, more = '&about', hash = '#/in/plots', motion = 'reduce' } = {}) => {
+      const own = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: 'dark', reducedMotion: motion, hasTouch: finger, isMobile: finger });
+      await own.grantPermissions(['clipboard-read', 'clipboard-write']);
+      const page = await own.newPage();
+      heardOf(page);
+      await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&nosky${more}${hash}`);
+      await page.waitForSelector(`${ROOM} .msg-head`);
+      const till = (what, given) => page.waitForFunction(what, given, { timeout: 5000 }).then(() => true, () => false);
+      return {
+        page,
+        till,
+        close: () => own.close(),
+        /** Whether the line is drawn as one that opens, and settled so. */
+        cut: (is) => till(({ selector, is }) => document.querySelector(selector)?.tagName === (is ? 'BUTTON' : 'P'), { selector: LINE, is }),
+        open: (is) => till(({ selector, is }) => Boolean(document.querySelector(`${selector}:not([data-presence="leaving"])`)) === is, { selector: PANE, is }),
+        holds: (selector) => till((selector) => document.activeElement?.matches(selector), selector),
+        tip: (words) => till((words) => document.querySelector('.mg-tip:not([data-presence="leaving"])')?.textContent === words, words),
+        look: () =>
+          page.evaluate(
+            ({ room, pane }) => {
+              const at = (one) => one && (({ left, top, width, height, right, bottom }) => ({ left, top, width, height, right, bottom }))(one.getBoundingClientRect());
+              const head = document.querySelector(`${room} .msg-head`);
+              const line = head.querySelector('.msg-about');
+              const words = line.querySelector('.msg-about-words') ?? line;
+              const title = head.querySelector('.msg-title');
+              return {
+                head: at(head),
+                line: at(line),
+                tag: line.tagName,
+                says: line.textContent,
+                named: line.getAttribute('aria-label'),
+                opens: line.getAttribute('aria-haspopup'),
+                expanded: line.getAttribute('aria-expanded'),
+                tip: line.dataset.tip ?? null,
+                stop: line.tabIndex,
+                cut: words.scrollWidth > words.clientWidth,
+                ink: getComputedStyle(line).color,
+                text: getComputedStyle(head).color,
+                title: at(title),
+                titleCut: title.scrollWidth > title.clientWidth,
+                presses: [...head.querySelectorAll('button')].filter((one) => one.getClientRects().length && !one.closest('.mg-popup')).map(at),
+                pane: at(document.querySelector(pane)),
+                reads: document.querySelector(`${pane} .msg-about-said`)?.textContent ?? null,
+                names: document.querySelector(`${pane} .msg-about-name`)?.textContent ?? null,
+                size: document.querySelector(pane) && getComputedStyle(document.querySelector(pane)).fontSize,
+                paneInk: document.querySelector(pane) && getComputedStyle(document.querySelector(pane)).color,
+              };
+            },
+            { room: ROOM, pane: PANE },
+          ),
+      };
+    };
+    const near = (a, b) => Math.abs(a - b) < 0.5;
+    const inside = (all, width) => all.pane && all.pane.left >= 0 && all.pane.right <= width && all.pane.top >= all.line.top && all.pane.bottom <= 800;
+
+    // On a phone, by a finger.
+    {
+      const { page, cut, open, look, close, till } = await opening({ finger: true });
+      const isCut = await cut(true);
+      const rest = await look();
+      said(isCut && rest.cut && rest.opens === 'dialog' && rest.expanded === 'false' && (await page.getByRole('button', { name: TOLD, exact: true }).count()) === 1, `400 px: the line is cut, and is a button named by all of its words that says it opens something (${rest.tag}, ${rest.opens})`);
+      said(near(rest.line.height, 44) && near(rest.head.height, 52) && rest.presses.every((one, k) => rest.presses.slice(k + 1).every((other) => one.right <= other.left + 0.1)), `400 px: it is ${rest.line.height} px tall in a head of ${rest.head.height}, and lies over no other press`);
+      const edges = await page.evaluate((selector) => {
+        const line = document.querySelector(selector);
+        const { left, right, top, height } = line.getBoundingClientRect();
+        return [left + 1, (left + right) / 2, right - 1].every((x) => line.contains(document.elementFromPoint(x, top + height / 2))) && !line.contains(document.elementFromPoint(right + 5, top + height / 2));
+      }, LINE);
+      said(edges, '400 px: a press from its one end to the other is its own, and none past it');
+      await page.tap(LINE);
+      const opened = await open(true);
+      const shown = await look();
+      said(opened && shown.reads === TOLD && inside(shown, 400) && shown.expanded === 'true' && shown.size === '14px' && shown.paneInk === shown.text, `400 px: a tap opens the whole sentence inside the window, in the ink of words (${Math.round(shown.pane?.left)} to ${Math.round(shown.pane?.right)} px, ${shown.size})`);
+      said(shown.names === null && JSON.stringify(shown.head) === JSON.stringify(rest.head) && JSON.stringify(shown.presses) === JSON.stringify(rest.presses) && JSON.stringify(shown.title) === JSON.stringify(rest.title), '400 px: nothing in the head moves, and a name that is whole is not said again');
+      await page.waitForTimeout(500);
+      said((await page.locator('.mg-tip').count()) === 0, '400 px: no tip stands beside it');
+      await pictures.look(page, 'messaging-about');
+      await page.tap(LINE);
+      said((await open(false)) && (await look()).expanded === 'false', '400 px: a second tap closes it');
+      await page.tap(LINE);
+      await open(true);
+      await page.tap(`${ROOM} .msg-said`, { position: { x: 200, y: 300 } });
+      said(await open(false), '400 px: and so does a tap elsewhere');
+      // To another conversation and back, with it open.
+      await page.tap(LINE);
+      await open(true);
+      await page.evaluate(() => (location.hash = '#/'));
+      await till((room) => document.querySelector(`${room} .msg-title`)?.textContent === 'Almanac', ROOM);
+      const gone = await open(false);
+      const home = (await cut(true)) && (await look());
+      await page.evaluate(() => (location.hash = '#/in/plots'));
+      await till((room) => document.querySelector(`${room} .msg-title`)?.textContent === '#plots', ROOM);
+      await page.waitForTimeout(100);
+      said(gone && (await look()).reads === null && (await cut(true)), '400 px: going to another conversation closes it, and it is closed on coming back, the line cut as before');
+      said(home?.cut && home.says.startsWith('Knows what to do when'), 'home’s line opens too');
+      await page.evaluate(() => (location.hash = '#/board/digging'));
+      await till((room) => document.querySelector(`${room} .msg-title`)?.textContent === 'Digging', ROOM);
+      const board = await cut(true);
+      await page.tap(LINE);
+      said(board && (await open(true)) && (await look()).reads.startsWith('What is still to be dug'), 'and a board’s');
+      await close();
+    }
+
+    // On a phone's width, by the keys and the pointer.
+    {
+      const { page, cut, open, look, close, holds, tip } = await opening();
+      await cut(true);
+      const rest = await look();
+      await page.focus(`${ROOM} .msg-back`);
+      await page.keyboard.press('Tab');
+      said((await holds(LINE)) && (await tip(TOLD)), '400 px: Tab reaches it, and its tip has all of it');
+      await page.keyboard.press('Enter');
+      said((await open(true)) && (await tip(undefined)) && (await holds(LINE)), 'Enter opens it, the tip goes and the keyboard stays on the line');
+      await page.waitForTimeout(500);
+      said((await page.locator('.mg-tip').count()) === 0, 'and no tip comes while it is open');
+      await page.keyboard.press('Escape');
+      said((await open(false)) && (await holds(LINE)), 'Esc closes it, the keyboard on the line');
+      await page.keyboard.press('Space');
+      const spaced = await open(true);
+      await page.keyboard.press('Space');
+      said(spaced && (await open(false)), 'Space opens it, and closes it again');
+      await page.focus(FIELD);
+      await page.mouse.move(200, 400);
+      await tip(undefined);
+      await page.hover(LINE);
+      const over = await look();
+      said((await tip(TOLD)) && over.ink === over.text && rest.ink !== rest.text, `pointed at, its tip has all of it and its ink is the words’ own (${rest.ink}, then ${over.ink})`);
+      await page.click(LINE);
+      await open(true);
+      said(await tip(undefined), 'pressed, the tip is gone');
+      await page.click(`${PANE} .msg-about-said`, { clickCount: 3 });
+      await page.keyboard.press('Control+c');
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      const undragged = await page.evaluate((pane) => Boolean(document.querySelector(`${pane} .msg-about-said`).closest('[data-no-drag]')) && getComputedStyle(document.querySelector(`${pane} .msg-about-said`)).userSelect === 'text', PANE);
+      said(copied.trim() === TOLD && undragged && (await open(true)), `its words are marked and copied while it stays open, and a drag over them moves no window (“${copied.trim().slice(0, 30)}…”)`);
+      await page.keyboard.press('Escape');
+      said((await open(false)) && (await holds(LINE)), 'and Esc from its words gives the keyboard to the line');
+
+      // From cut to whole under the keyboard.
+      await page.setViewportSize({ width: 1280, height: 800 });
+      said((await cut(false)) && (await holds(`${ROOM} [aria-label="More for #plots"]`)), 'a window made wider, the line is whole and the keyboard goes to the ⋯ beside it');
+      await page.setViewportSize({ width: 400, height: 800 });
+      await cut(true);
+      await page.focus(LINE);
+      await page.keyboard.press('Enter');
+      await open(true);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      said((await cut(false)) && (await open(false)) && (await holds(`${ROOM} [aria-label="More for #plots"]`)), 'with the pane open, it closes too');
+      await page.setViewportSize({ width: 400, height: 800 });
+      await cut(true);
+      await page.focus(LINE);
+      await page.evaluate(() => window.moonglassDemo.about(''));
+      said((await cut(false)) && (await holds(`${ROOM} [aria-label="More for #plots"]`)), 'and so it does where the app takes the words away');
+      await page.evaluate(() => window.moonglassDemo.about('Kale'));
+      const short = await cut(false);
+      await page.evaluate((words) => window.moonglassDemo.about(words), TOLD);
+      said(short && (await cut(true)), 'other words are measured anew');
+      await page.evaluate(() => window.moonglassDemo.about('What grows by the gate'));
+      const fits = await cut(false);
+      await page.evaluate(() => document.documentElement.style.setProperty('--mg-size', '2'));
+      said(fits && (await cut(true)), 'and so is a larger size of text');
+      await close();
+    }
+
+    // Wide: the element it was, where it was at 243855f4.
+    {
+      const { page, cut, open, look, close, holds, tip, till } = await opening({ width: 1280, more: '' });
+      await cut(false);
+      const all = await look();
+      said(all.tag === 'P' && all.tip === null && all.opens === null && all.stop === -1 && all.says === 'What grows, and what does not', '1280 px: a line that fits is words alone, with no tip and no stop for Tab');
+      said(near(all.line.left, 348.86) && near(all.line.top, 18.5) && near(all.line.width, 881.14) && near(all.line.height, 15) && near(all.presses[0].left, 1240) && all.presses.length === 1, `1280 px: it stands where it stood (${all.line.left.toFixed(1)}, ${all.line.top} px, ${all.line.width.toFixed(1)} by ${all.line.height})`);
+      await page.focus(`${ROOM} [aria-label="More for #plots"]`);
+      await page.keyboard.press('Shift+Tab');
+      const before = await page.evaluate((room) => document.activeElement.closest(`${room} .msg-head`) === null, ROOM);
+      await page.hover(LINE);
+      await page.waitForTimeout(600);
+      said(before && (await page.locator('.mg-tip').count()) === 0, 'and pointed at it says nothing more, and Tab passes it by');
+      // Less than a pixel short: the browser ends it in three dots, though in whole pixels it fits.
+      const lacks = async (less) => {
+        await page.evaluate(({ selector, less }) => {
+          const line = document.querySelector(selector);
+          const words = document.createRange();
+          words.selectNodeContents(line);
+          window.wide ??= words.getBoundingClientRect().width;
+          document.getElementById('lacks')?.remove();
+          document.head.append(Object.assign(document.createElement('style'), { id: 'lacks', textContent: `.msg-room .msg-about { flex: none !important; width: ${window.wide - less}px !important; }` }));
+        }, { selector: LINE, less });
+      };
+      await lacks(0);
+      const exact = await cut(false);
+      await lacks(0.3);
+      const fraction = await cut(true);
+      await lacks(0);
+      said(exact && fraction && (await cut(false)), 'a line cut for want of a third of a pixel opens too, and one that just fits does not');
+      await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&nosky&about`);
+      await page.waitForSelector(`${ROOM} [data-thing="beds"]`);
+      const whole = await cut(false);
+      await page.click('[data-thing="beds"] button');
+      await page.waitForSelector(`${OPENED}[data-made="document"]`);
+      said(whole && (await cut(true)), '1280 px: with a document opened beside it, the line is cut there too');
+      await page.focus(LINE);
+      await page.keyboard.press('Enter');
+      const opened = await open(true);
+      await page.keyboard.press('Escape');
+      const shut = await open(false);
+      said(opened && shut && (await holds(LINE)) && (await page.locator(OPENED).count()) === 1, 'Esc closes what the line opened, and the document stays');
+      await page.keyboard.press('Enter');
+      await open(true);
+      await page.focus(FIELD);
+      await page.keyboard.press('Escape');
+      said((await open(false)) && (await page.locator(OPENED).count()) === 1 && (await holds(LINE)), 'from the box under it too');
+      await page.keyboard.press('Escape');
+      await till((opened) => !document.querySelector(opened), OPENED);
+      said((await cut(false)) && (await tip(undefined)), 'the next Esc closes the document, and the line is whole again');
+      await close();
+    }
+
+    // A name of 60 letters: the line keeps a finger's width beside it.
+    for (const finger of [true, false]) {
+      const { page, cut, open, look, close, till } = await opening({ finger, more: '&about&named' });
+      const isCut = await cut(true);
+      const long = await look();
+      said(isCut && long.titleCut && long.line.width >= 43.9 && long.head.height === 52 && long.presses.every((one) => one.right <= 400) && long.presses.every((one, k) => long.presses.slice(k + 1).every((other) => one.right <= other.left + 0.1)), `a name of 60 letters gives way, and the line keeps ${long.line.width.toFixed(1)} px${finger ? ' under a finger' : ''}`);
+      await (finger ? page.tap(LINE) : page.click(LINE));
+      await open(true);
+      const both = await look();
+      said(both.names === `#${LONG}` && both.reads === TOLD && inside(both, 400), 'and the pane says the name whole over the words');
+      await page.evaluate(() => window.moonglassDemo.about(''));
+      await cut(false);
+      const bare = await look();
+      said((await open(false)) && bare.line.width === 0 && bare.title.right > long.title.right + 40, `with no words the name has the room (${long.title.right.toFixed(0)} px, then ${bare.title.right.toFixed(0)})`);
+      await page.evaluate(() => (location.hash = '#/in/with-mina'));
+      await till(({ room, name }) => document.querySelector(`${room} .msg-title`)?.textContent === name, { room: ROOM, name: LONG });
+      const person = await cut(true);
+      await (finger ? page.tap(LINE) : page.click(LINE));
+      await open(true);
+      const mina = await look();
+      said(person && mina.reads === 'not here' && mina.names === LONG && inside(mina, 400), 'a talk with one person has its line opened the same');
+      await close();
+    }
   }
   said(wrong.length === 0, `nothing goes wrong meanwhile${wrong.length ? `: ${[...new Set(wrong)].join('; ')}` : ''}`);
 } finally {

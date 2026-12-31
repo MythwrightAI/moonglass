@@ -1,0 +1,80 @@
+/* What a conversation is for, beside its name (moonglass-437), and the whole of it where the line is cut short (about.tsx). */
+
+/* The name keeps its room, and what it is for gives way. It is there to be read: the dim ink a quarter of the way to the
+   words', 4.5 to 1 or more on the page's ground in every look. */
+.msg-about {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  color: color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim));
+  font-size: calc(13px * var(--mg-size));
+}
+
+.msg-about,
+.msg-about-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Beside a name of any length there is enough of it to be pressed. */
+.msg-about:not(:empty) {
+  min-width: 44px;
+}
+
+/* Cut short, it is pressed to be read whole, and looks as it does where it fits. */
+button.msg-about {
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  background: none;
+  font-family: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.msg-about:hover {
+  color: var(--mg-text);
+}
+
+.msg-about-words {
+  display: block;
+}
+
+.msg-about-whole {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 16px));
+  max-height: calc(100dvh - var(--msg-head) - 16px);
+  overflow: auto;
+}
+
+/* Marked and copied, in the desktop window's top too, where nothing else is. */
+.msg-about-in {
+  padding: 10px 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  cursor: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.msg-about-in > p {
+  margin: 0;
+}
+
+.msg-about-in > .msg-about-name {
+  margin-bottom: 4px;
+  font-weight: 650;
+}
+
+/* A finger. */
+@media (pointer: coarse) {
+  button.msg-about {
+    min-height: 44px;
+  }
+}

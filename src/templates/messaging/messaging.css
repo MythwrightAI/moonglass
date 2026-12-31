@@ -2,6 +2,8 @@
    read and what is opened, and nothing boxed but the small card of something made. The words stand in one column in the
    middle, as wide as the box under them. */
 
+@import './about.css';
+
 .tpl[data-bare] {
   height: var(--msg-tall, 100dvh);
 }
@@ -238,18 +240,6 @@
   overflow: hidden;
   font-size: calc(15px * var(--mg-size));
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The name keeps its room, and what it is for gives way. */
-.msg-about {
-  flex: 1 1 0;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--mg-faint);
-  font-size: calc(13px * var(--mg-size));
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -111,7 +111,7 @@ const rota = (): MessagingThing => ({
   by: taken && 'sol',
 });
 const beds: MessagingThing = { kind: 'document', id: 'beds', title: 'What grows where', text: '# Beds\n\nKale by the gate, beans along the fence.\n\nThe net stays on until April.' };
-const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() : id === 'beds' ? beds : null);
+const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() : id === 'beds' ? beds : told && id === 'digging' ? digging : null);
 
 let notes: Thread[] = [{ id: 'n1', anchor: { start: 0, end: 0, quote: 'The net stays on until April.', under: ['Beds'] }, resolved: false, said: [{ id: 'n1a', who: 'Mina', text: 'The pigeons say May.', at: '10:12' }] }];
 let noted = 0;
@@ -137,13 +137,20 @@ const why = press('See why');
 const long = press('Read everything the almanac answered when it was asked, word for word, from the first line to the last');
 const PRESSES: Record<string, MessagingQuiet['press']> = { empty: [], one: another, listed: [another], two: [another, why], long: [another, long, why] };
 
+// `?about` says more of the plots, of home and of a board than a phone's head has room for; `?named` gives the plots and Mina
+// names of 60 letters.
+const LONG_NAME = 'a-long-name-'.repeat(5);
+const told = asked.has('about');
+let about = told ? 'Nobody in this channel answers what is written here. Your cofounder is written to at home.' : 'What grows, and what does not';
+const digging: MessagingThing = { kind: 'tasks', id: 'digging', title: 'Digging', columns: [{ id: 'next', name: 'Next' }], tasks: [{ id: 'g1', title: 'Turn the bed by the gate', column: 'next' }] };
+
 let sent = 0;
 const source: MessagingSource = {
   stands: () => 'here',
   space: () => ({ id: 'allotments', name: 'Allotments' }),
   closed: () => closed,
   me: () => 'sol',
-  main: () => (closed ? { id: '', name: '' } : { id: 'almanac', name: 'Almanac', says: 'Knows what to do when' }),
+  main: () => (closed ? { id: '', name: '' } : { id: 'almanac', name: 'Almanac', says: told ? 'Knows what to do when, and asks the others only what the weather does not tell' : 'Knows what to do when' }),
   quiet: () => (closed ? null : quiet === null ? { says: 'Almanac answers.', then: 'It knows the weather until Sunday.' } : { says: 'Almanac cannot answer now.', press: PRESSES[quiet], then: did || 'It knows the weather until Sunday.' }),
   home: () => sourceOf({ at: 'home' }),
   people: () => [
@@ -153,10 +160,11 @@ const source: MessagingSource = {
     { id: 'mina', name: 'Mina', here: 'off', says: 'Plot 9', facts: [{ name: 'Waters', value: 'On Friday' }] },
   ],
   rooms: () => [
-    { id: 'plots', name: 'plots', kind: 'channel', about: 'What grows, and what does not', members: ['sol', 'ivo', 'mina'], unread: null, archived: archived.has('plots') },
+    { id: 'plots', name: asked.has('named') ? LONG_NAME : 'plots', kind: 'channel', about, members: ['sol', 'ivo', 'mina'], unread: null, archived: archived.has('plots') },
     { id: 'beans', name: 'beans', kind: 'channel', about: 'The beans of this year', members: ['sol', 'ivo'], archived: archived.has('beans') },
-    { id: 'with-mina', name: 'Mina', kind: 'direct', person: 'mina', unread: unread['with-mina'] ?? 0, lastRead: NOW - 60 * MINUTE },
+    { id: 'with-mina', name: asked.has('named') ? LONG_NAME : 'Mina', kind: 'direct', person: 'mina', unread: unread['with-mina'] ?? 0, lastRead: NOW - 60 * MINUTE },
   ],
+  boards: () => (told ? [{ id: 'digging', name: 'Digging', about: 'What is still to be dug before the frost comes back, and who has said yes to it' }] : []),
   waiting: () => (taken ? [] : [{ id: 'rota', says: 'Who waters on Tuesday', message: 'h2' }]),
   work: () => [],
   messages: (room) => sourceOf({ at: 'room', room }),
@@ -227,4 +235,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), quiet: (what: string) => ((quiet = what), tell()) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };

@@ -79,6 +79,25 @@ test('words said in a menu can be read on its ground in every look, dark and lig
   assert.deepEqual(failures, []);
 });
 
+test('what a conversation is for can be read on the page’s ground in every look, dark and light (moonglass-437)', () => {
+  const messaging = readFileSync(new URL('../src/templates/messaging/about.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const ink = /\n\.msg-about \{[^}]*?[\s;]color: ([^;]+);/.exec(messaging)?.[1];
+  const mix = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/.exec(ink ?? '');
+  const one = /^var\(--([\w-]+)\)$/.exec(ink ?? '');
+  assert.ok(mix || one, `about.css says the line’s ink: ${ink}`);
+  const failures: string[] = [];
+  for (const { name, of } of looks) {
+    const words = mix ? mixed(of(mix[1]!)!, of(mix[3]!)!, Number(mix[2]) / 100) : of(one![1]!)!;
+    // The page's ground is the look's own where it says one.
+    for (const ground of ['mg-bg', 'mg-page-ground']) {
+      if (!of(ground)) continue;
+      const ratio = against(words, of(ground)!);
+      if (ratio < LEAST) failures.push(`${name} on ${ground} ${ratio.toFixed(2)} to 1`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('a menu’s line that removes is lit as thin as that', () => {
   for (const file of ['menu.css', 'menulooks.css']) assert.match(sheet(file), new RegExp(`is-danger:not\\(\\[aria-disabled='true'\\]\\)\\[data-current\\] \\{[^}]* ${LIT * 100}%, transparent`), file);
 });

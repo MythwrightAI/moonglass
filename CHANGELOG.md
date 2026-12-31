@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.455.0 (2026-12-31)
+
+- In the `messaging` template, the line that says what a conversation or a board is for can be read whole where it is cut
+  short: pointed at or reached by Tab it says all of it in a tip, and a press, Enter or Space opens it whole under the line,
+  where it can be marked and copied. A press again or elsewhere closes it, and so does Esc, which then closes nothing else.
+  Where the line fits it is words alone, as before.
+- Beside a long name the line keeps 44 px, enough to be pressed, and the name ends in three dots. What the line opens then
+  says the name whole too.
+- The line is no longer in the faintest grey: it is 4.5 to 1 or more on the page in every look, dark and light. Pictures an
+  app keeps of its own messaging pages change there. An app has nothing else to do.
+
 ## 0.453.0 (2026-12-31)
 
 - In the `messaging` template, the line under the first screen's box can offer several things to press: `press` in what
