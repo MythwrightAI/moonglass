@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.452.0 (2026-12-31)
+
+- The words a menu says (a `heading` with `note`, and "Nothing here.") can be read: they are no longer in the faintest
+  grey, and are 4.5 to 1 or more against the menu in every look, dark and light.
+- They can be marked with the pointer and copied, and the menu stays open meanwhile. The lines that can be chosen are as
+  they were.
+
 ## 0.451.0 (2026-12-30)
 
 - The `messaging` template has empty space behind it: bright on the first screen, going forward once as the reader's

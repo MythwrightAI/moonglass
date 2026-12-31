@@ -1,0 +1,29 @@
+{
+  "version": "0.452.0",
+  "changes": [
+    {
+      "id": "a-menus-words-can-be-read",
+      "kind": "looks",
+      "says": "The words a menu says (a heading with note, and Nothing here.) are dark enough to read in every look and can be marked and copied, the menu staying open. An app that gave them an ink of its own may take it out.",
+      "kept": [
+        "kept/a-menus-note-ink.css",
+        "kept/a-menus-note.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            ".mg-menu-note",
+            "note: true"
+          ],
+          "in": [
+            "css",
+            "ts",
+            "tsx",
+            "js",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

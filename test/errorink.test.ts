@@ -57,6 +57,28 @@ test('white words can be read on the red ground of a button that deletes for goo
   }
 });
 
+test('words said in a menu can be read on its ground in every look, dark and light (moonglass-434)', () => {
+  const ink = /\.mg-menu-note \{[^}]*?[\s;]color: ([^;]+);/.exec(sheet('menu.css'))?.[1];
+  assert.ok(ink, 'menu.css says the note’s ink');
+  const failures: string[] = [];
+  for (const { name, body, of } of looks) {
+    const mix = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/.exec(ink);
+    const one = /^var\(--([\w-]+)\)$/.exec(ink);
+    const words = mix ? mixed(of(mix[1]!)!, of(mix[3]!)!, Number(mix[2]) / 100) : of(one![1]!)!;
+    const panel = of('mg-panel-solid')!;
+    // Moon's menu lets the page show through.
+    const rgba = /--look-palette: rgba\(([^)]+)\)/.exec(body)?.[1]?.split(',').map(Number);
+    const palette = rgba ? mixed(rgba, of('mg-bg')!, rgba[3]!) : of('look-palette');
+    // The menu's ground is the look's own at `full`, and its panel's below.
+    for (const [where, ground] of [['a menu', palette], ['a solid menu', panel]] as const) {
+      assert.ok(words && ground, `${name} says the note’s ink and its menu’s ground`);
+      const ratio = against(words, ground);
+      if (ratio < LEAST) failures.push(`${name} on ${where} ${ratio.toFixed(2)} to 1`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('a menu’s line that removes is lit as thin as that', () => {
   for (const file of ['menu.css', 'menulooks.css']) assert.match(sheet(file), new RegExp(`is-danger:not\\(\\[aria-disabled='true'\\]\\)\\[data-current\\] \\{[^}]* ${LIT * 100}%, transparent`), file);
 });

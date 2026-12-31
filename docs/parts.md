@@ -2875,7 +2875,8 @@ columnMenu={{ look: 'column', onMark: (field, from) => pickIcon(field, from), li
 
 - Decision 0151 (gap 226): `lines` is given the kit's lines by their ids and answers the lines drawn; `said` stands at a
   line's end in the faint ink at 12 px; `quiet` draws a line's words faint and wrapping with no mark's room; a `note`
-  heading is words said, never chosen; `onMark` makes the head's mark a button.
+  heading is words said, never chosen, in an ink that can be read, marked by a drag and copied with the menu open
+  (moonglass-434); `onMark` makes the head's mark a button.
 
 `test/columnlines.mjs` with the shot `column-lines`.
 

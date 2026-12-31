@@ -283,11 +283,12 @@
   overflow-wrap: anywhere;
 }
 
-/* Words said in a menu, never chosen (gap 226): the faint ink at 12 px, wrapping, 2 by 8 px in. */
+/* Words said in a menu, never chosen (gap 226), at 12 px, wrapping, 2 by 8 px in. They are read and may be copied
+   (moonglass-434): the dim ink a quarter of the way to the words', 4.5 to 1 or more on every look's menu. */
 .mg-menu-note {
   padding: 2px 8px 4px;
-  color: var(--mg-faint);
+  color: color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim));
   font-size: calc(12px * var(--mg-size));
   overflow-wrap: anywhere;
-  user-select: none;
+  user-select: text;
 }
