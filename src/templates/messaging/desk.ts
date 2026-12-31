@@ -10,6 +10,7 @@ import type { MessagingOpened, MessagingPlace, MessagingWay } from '../../core/m
 import { addressOfMessaging, keyOfWhere, markOf, MESSAGING_ONE, messagingBack, messagingClose, messagingLink, messagingRound, openedOf, placeOfMessaging, sameWhere, whereOf } from '../../core/messaging.ts';
 import type { MessagingBoard, MessagingRoom, MessagingSource, MessagingWhere } from '../../core/messagingsource.ts';
 import { hrefOf, type KeptWords } from '../../preact/index.ts';
+import { type Opener, openerAt } from './opener.ts';
 
 export const MESSAGES_VIEW = 'messages';
 const STARS_KEY = 'moonglass.messaging.stars';
@@ -35,7 +36,8 @@ export class MessagingDesk {
   /** Whether the sky behind the app is wanted (the setting Stars), and where that is kept between visits. */
   stars = true;
   private kept: KeptWords | undefined;
-  private opener: HTMLElement | null = null;
+  /** What opened each thing opened beside a conversation, by the two of them. */
+  private openers = new Map<string, Opener>();
   private heard = new Set<() => void>();
   private wrapped = new WeakMap<MessageSource, MessageSource>();
   readonly app: MoonGlass;
@@ -158,7 +160,12 @@ export class MessagingDesk {
     const now = this.opened;
     if (now?.kind === opened.kind && now.id === opened.id) return;
     const from = document.activeElement;
-    if (from instanceof HTMLElement && !from.closest('[data-messaging-opened]')) this.opener = from;
+    const at = from?.closest('[data-messaging-opened]') ? undefined : openerAt(from);
+    // Opened from what is open, it goes back to what opened that.
+    const opener = at ?? (now && this.openers.get(openedKey(this.where, now)));
+    const key = openedKey(this.where, opened);
+    if (opener) this.openers.set(key, opener);
+    else this.openers.delete(key);
     // The message asked for goes on being marked, so that closing this asks for nothing again.
     const mark = markOf(this.place);
     this.go({ ...this.where, opened, ...(mark ? { mark } : {}) });
@@ -182,11 +189,14 @@ export class MessagingDesk {
     this.way(messagingBack(steps, at));
   }
 
-  /** What opened the thing at the right, to give the keyboard back to; let go of as it is asked. */
-  openedFrom(): HTMLElement | null {
-    const from = this.opener;
-    this.opener = null;
-    return from?.isConnected ? from : null;
+  /** What opened something, by its key (`openedKey`); undefined where nothing here did, as by an address. */
+  openerOf(key: string): Opener | undefined {
+    return this.openers.get(key);
+  }
+
+  /** Nothing is open beside a conversation: whatever is next is opened by something else, or by nothing. */
+  allClosed(where: MessagingWhere): void {
+    for (const key of [...this.openers.keys()]) if (key.startsWith(openedKey(where))) this.openers.delete(key);
   }
 
   /** A conversation's messages with the template's own act beside the app's: a link to one, copied. */
@@ -276,7 +286,7 @@ export class MessagingDesk {
 
   /** Begun again at home, for another space: what was opened, read and marked is let go of, the words not sent kept with theirs. */
   begin(): void {
-    this.opener = null;
+    this.openers.clear();
     this.asksDay = false;
     this.last = HOME;
     this.hushed = false;
@@ -287,6 +297,9 @@ export class MessagingDesk {
     this.tell();
   }
 }
+
+/** One key for something opened beside a conversation; without it, what each of that conversation's begins with. */
+export const openedKey = (where: MessagingWhere, opened?: MessagingOpened): string => `${keyOfWhere(where)}/${opened ? `${opened.kind}/${opened.id}` : ''}`;
 
 /** The box some words are in: a space's conversation, or a thread in it. */
 export const draftKey = (space: string, where: MessagingWhere, thread = ''): string => `${space}/${keyOfWhere(where)}/${thread}`;

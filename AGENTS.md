@@ -345,7 +345,7 @@ others, at 1280 and 400, dark and light; `--pictures` takes them alone),
 `node test/messagingapp.mjs` (an app's own source in it, on its example page: none of the sample's words, a line and a card of its
 own, comments beside a document, a message refused and one that may have arrived, a day far up a channel, a message's link, the
 archive, nothing left once nobody is signed in, the line under the first screen's box with none, one and several things to press, and what a conversation is for read whole
-where its line is cut short; the shots `messaging-own`, `messaging-quiet-two` and `messaging-about`),
+where its line is cut short, and what was opened closed at three widths with the keyboard back on what it was opened from; the shots `messaging-own`, `messaging-quiet-two` and `messaging-about`),
 `node test/records.mjs` (the Records in grid iron: Open in a row's first cell as the row is pointed at, a row's
 properties as Mythwright's details list measured, a value a box only while written in, a count refused and put back by
 Esc then written, the stamps, a choice, a row opened by Enter; the shot `record-details`),

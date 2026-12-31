@@ -256,6 +256,26 @@ try {
       await close();
     }
 
+    // ---- To a thread and back by the keys, where what is opened takes the conversation's place or the list's (moonglass-440) ----
+    for (const width of [900, 400]) {
+      const { page, close } = await open({ width });
+      await begin(page);
+      await page.keyboard.press('Alt+Shift+m');
+      await page.keyboard.press('ArrowUp');
+      const from = await page.evaluate(() => document.activeElement.dataset.key);
+      await page.keyboard.press('Enter');
+      await holds(page, `${OPENED} .mg-composer-field`);
+      await page.keyboard.type('Leave the prices out for now.');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction((opened) => document.querySelectorAll(`${opened} .mg-message`).length === 3, OPENED);
+      await page.keyboard.press('Escape');
+      await shows(page, width === 400 ? 'room' : 'list room');
+      const back = await holds(page, `${ROOM} .mg-message[data-key="${from}"]`);
+      await page.waitForTimeout(100);
+      said(back && (await page.evaluate(() => document.activeElement.dataset.key)) === from, `at ${width} px a thread replied in is closed by Esc with the keyboard back on its message (${from}), and it stays there`);
+      await close();
+    }
+
     // ---- A phone ----
     {
       const { page, close } = await open({ width: 400, finger: true });

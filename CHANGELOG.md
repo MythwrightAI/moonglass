@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.458.0 (2026-12-31)
+
+- In the `messaging` template, closing what was opened gives the keyboard back to the card, link or message it was opened
+  from in a narrow window too, where it went to the message box. It is so by ×, ‹, Esc and Back, at any width, and where the
+  message was drawn anew meanwhile: then to its card, or to the message itself. The conversation stays where it was.
+- One thing opened from another gives it to the first one's card once both are closed. A message's Reply that is out of
+  sight by then gives it to the message; until now the keyboard was nowhere.
+- A thread opened by a link from outside or an address, which no message opened, ends in the message box as everything else
+  opened so does, and no longer on the message it is of. Under a finger nothing is given the keyboard there, so that no
+  phone's own comes up. An app has nothing to do.
+
 ## 0.457.0 (2026-12-31)
 
 - A menu that only has words to read, such as why something was refused, can open: say `toRead: true` where it is

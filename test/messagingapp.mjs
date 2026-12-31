@@ -6,7 +6,8 @@
 // it, a message's link; a channel put in the archive and taken out; signed out, nothing left of any of it at once; and the
 // line under the first screen's box with none, one and several things to press (moonglass-435), at 1280 and at 400 under a finger;
 // and what a conversation is for, read whole where its line is cut short: by a tap, the keys and the pointer, and as it was
-// where it fits (moonglass-437). Its shots `messaging-own`, `messaging-quiet-two` and `messaging-about`.
+// where it fits (moonglass-437); and what was opened, closed at 400, 900 and 1280 by each way out, with the keyboard back on
+// what it was opened from, drawn anew since or not, and in the box where nothing opened it (moonglass-440). Its shots `messaging-own`, `messaging-quiet-two` and `messaging-about`.
 //
 //   node test/messagingapp.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -563,6 +564,8 @@ try {
     const open = async () => {
       await press('[data-thing="beds"] button');
       await page.waitForSelector(`${OPENED}[data-made="document"] .mg-commented-line`);
+      // It is given the keyboard a frame later: an Esc pressed before that would find it on neither the box nor the document.
+      await till((opened) => document.activeElement?.closest(opened), OPENED);
     };
     const gone = () => till(() => !document.querySelector('[data-messaging-opened]'));
     // A phone has no × over what is opened: its way out is ‹.
@@ -685,6 +688,212 @@ try {
     const clean = (await page.locator(NEW).count()) === 0;
     await press(`${OPENED} .mg-commented-line`);
     said(clean && (await reads(REPLY, '')), `${width} px: signed out and in again, nothing half written or on its way is there`);
+    await own.close();
+  }
+  // ---- Closed, the keyboard is where it was opened from (moonglass-440) ----
+  for (const { width, finger } of [{ width: 400 }, { width: 900 }, { width: 1280 }, { width: 400, finger: true }, { width: 900, finger: true }]) {
+    const own = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce', hasTouch: Boolean(finger), isMobile: Boolean(finger) });
+    const page = await own.newPage();
+    heardOf(page);
+    const till = (what, given) => page.waitForFunction(what, given, { timeout: 5000 }).then(() => true, () => false);
+    const name = `${width} px${finger ? ', by a finger' : ''}`;
+    const press = (selector) => (finger ? page.tap(selector) : page.click(selector));
+    const enter = (selector) => page.focus(selector).then(() => page.keyboard.press('Enter'));
+    const opened = (kind) => page.waitForSelector(`${OPENED}${kind}`);
+    const gone = () => till(() => !document.querySelector('[data-messaging-opened]'));
+    const DOCUMENT = '[data-made="document"]';
+    const DAYS = '[data-made="app:rota"]';
+    const THREAD = '[data-messaging-opened="thread"]';
+    const WORK = '[data-messaging-opened="work"]';
+    const begin = async (hash = '') => {
+      // Another page between, so that an address that differs by its # alone is opened anew.
+      await page.goto('about:blank');
+      await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&nosky&long${hash}`);
+      await page.waitForSelector(hash ? OPENED : `${ROOM} .mg-message`);
+    };
+    /** Where the keyboard is, in a word, once nothing has moved it for some frames. */
+    const keyboard = () =>
+      page.evaluate(async () => {
+        const word = () => {
+          const at = document.activeElement;
+          if (!at || at === document.body) return 'nowhere';
+          const line = at.closest('.msg-room:not([hidden]) .mg-message')?.dataset.key;
+          const thing = at.closest('.msg-room:not([hidden]) [data-thing]')?.dataset.thing;
+          if (at.matches('.mg-composer-field')) return at.closest('[data-messaging-opened]') ? 'the box of what is opened' : 'the box';
+          if (thing) return `the card ${thing} in ${line}`;
+          if (at.matches('a') && line) return `the link in ${line}`;
+          return at.matches('.mg-message') ? `the message ${line}` : at.className || at.tagName;
+        };
+        let was = word();
+        for (let same = 0; same < 8; ) {
+          await new Promise((done) => requestAnimationFrame(done));
+          const now = word();
+          same = now === was ? same + 1 : 0;
+          was = now;
+        }
+        return was;
+      });
+    const top = (selector) => page.evaluate((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? null, selector);
+    /** Along a long conversation, until `selector` is in sight in its list. */
+    const into = async (selector) => {
+      for (let tries = 0; tries < 80; tries += 1) {
+        const there = await page.evaluate(async (selector) => {
+          const list = document.querySelector('.msg-room:not([hidden]) .mg-messages-list');
+          const box = list.getBoundingClientRect();
+          const one = document.querySelector(selector)?.getBoundingClientRect();
+          if (one && one.top >= box.top && one.bottom <= box.bottom) return true;
+          // The cards of today are at its foot; what is far up is above.
+          list.scrollTop += one ? one.top - box.top - 200 : /"h\d"/.test(selector) ? 300 : -300;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return false;
+        }, selector);
+        if (there) break;
+      }
+      await keyboard();
+    };
+
+    // The ways out there are at this width: ‹ over one thing alone is a phone's, × a wider window's.
+    const ways = {
+      ...(width === 400 ? { '‹': () => press(`${OPENED} .msg-back`) } : { '×': () => press(`${OPENED} .msg-shut`) }),
+      ...(finger ? {} : { Esc: () => page.keyboard.press('Escape') }),
+      Back: () => page.goBack(),
+    };
+    const all = Object.keys(ways).join(', ');
+    const shut = async (close = Object.values(ways)[0]) => {
+      await keyboard();
+      await close();
+      await gone();
+      return keyboard();
+    };
+    const CARD = `${ROOM} [data-key="h3"] [data-thing="beds"] button`;
+    const FAR = `${ROOM} [data-key="k6"] [data-thing="seeds"] button`;
+    const LINK = `${ROOM} [data-key="k9"] a`;
+    const MESSAGE = `${ROOM} .mg-message[data-key="h2"]`;
+    const ROTA = `${ROOM} [data-key="h2"] [data-thing="rota"] button`;
+    const openings = [
+      { what: 'a card', at: CARD, open: () => press(CARD), kind: DOCUMENT, is: 'the card beds in h3' },
+      { what: 'a card far up', at: FAR, open: () => press(FAR), kind: DOCUMENT, is: 'the card seeds in k6' },
+      { what: 'a link in a message', at: LINK, open: () => press(LINK), kind: DOCUMENT, is: 'the link in k9' },
+      ...(finger
+        ? []
+        : [
+            { what: 'a card, by Enter', at: CARD, open: () => enter(CARD), kind: DOCUMENT, is: 'the card beds in h3' },
+            { what: 'a message’s thread, by Enter', at: MESSAGE, open: () => enter(MESSAGE), kind: THREAD, is: 'the message h2' },
+          ]),
+      { what: 'who is at work', at: '.msg-at-work', open: () => press('.msg-at-work'), kind: WORK, is: 'msg-at-work' },
+    ];
+    await begin();
+    for (const { what, at, open, kind, is } of openings) {
+      const other = [];
+      for (const [way, close] of Object.entries(ways)) {
+        if (at !== '.msg-at-work') await into(at);
+        const before = await top(at);
+        await open();
+        await opened(kind);
+        const now = await shut(close);
+        const moved = Math.abs((await top(at)) - before);
+        if (now !== is || !(moved < 1.5)) other.push(`${way}: ${now}, ${moved} px from where it stood`);
+      }
+      said(other.length === 0, `${name}: ${what} opened and closed by ${all}, the keyboard is on it, and it is where it stood${other.length ? `; but ${other.join('; ')}` : ''}`);
+    }
+
+    // Drawn anew while something was opened from it.
+    const anew = async (id, at, open, kind) => {
+      await into(at);
+      await open(at);
+      await opened(kind);
+      await keyboard();
+      await page.evaluate((id) => {
+        window.stood = document.querySelector(`.msg-room .mg-message[data-key="${id}"]`);
+        return window.moonglassDemo.anew(id);
+      }, id);
+      const now = await shut();
+      return `${now}${await page.evaluate(() => (window.stood.isConnected ? ', the very one it was' : ''))}`;
+    };
+    const card = await anew('h3', CARD, press, DOCUMENT);
+    said(card === 'the card beds in h3', `${name}: its message drawn anew meanwhile, the keyboard is on the card there is now (${card})`);
+    const link = await anew('k9', LINK, press, DOCUMENT);
+    said(link === 'the message k9', `${name}: a link drawn anew gives it to its message (${link})`);
+    if (!finger) {
+      const thread = await anew('h2', MESSAGE, enter, THREAD);
+      said(thread === 'the message h2', `${name}: and a thread to its message drawn anew (${thread})`);
+      await into(MESSAGE);
+      await page.hover(MESSAGE);
+      await page.click(`${MESSAGE} [aria-label="Reply in a thread"]`);
+      await opened(THREAD);
+      await page.mouse.move(2, 790);
+      const reply = await shut(ways.Esc);
+      said(reply === 'the message h2', `${name}: its Reply, out of sight once nothing points at it, gives it to the message (${reply})`);
+    }
+
+    // One opened from the other.
+    const chain = [];
+    const steps = {
+      ...(ways['×'] ? { '×': ways['×'] } : {}),
+      ...(ways.Esc ? { Esc: ways.Esc } : {}),
+      '‹ twice, or ‹ and Back': () => press(`${OPENED} .msg-back`).then(() => opened(DAYS)).then(keyboard).then(ways['‹'] ?? ways.Back),
+      'Back twice': () => page.goBack().then(() => opened(DAYS)).then(keyboard).then(ways.Back),
+    };
+    for (const [way, close] of Object.entries(steps)) {
+      await into(ROTA);
+      await press(ROTA);
+      await opened(DAYS);
+      await press(`${OPENED} button:text("What grows where")`);
+      await opened(DOCUMENT);
+      const now = await shut(close);
+      if (now !== 'the card rota in h2') chain.push(`${way}: ${now}`);
+    }
+    said(chain.length === 0, `${name}: one thing opened from another and closed by ${Object.keys(steps).join(', ')}, the keyboard is on the first one’s card${chain.length ? `; but ${chain.join('; ')}` : ''}`);
+    if (width === 1280) {
+      await into(ROTA);
+      await press(ROTA);
+      await opened(DAYS);
+      await into(CARD);
+      await press(CARD);
+      await opened(DOCUMENT);
+      await press(`${OPENED} .msg-back`);
+      await opened(DAYS);
+      const first = await shut(ways.Back);
+      said(first === 'the card rota in h2', `${name}: two cards pressed one after the other, then a step back and closed, the keyboard is on the card of what was closed (${first})`);
+    }
+
+    // From who is at work to a channel, and back.
+    await press('.msg-at-work');
+    await opened(WORK);
+    await press(`${OPENED} .msg-work button:text("#plots")`);
+    await till((room) => document.querySelector(`${room} .msg-title`)?.textContent === '#plots', ROOM);
+    const came = await keyboard();
+    await page.goBack();
+    await opened(WORK);
+    const work = await shut();
+    const none = finger ? 'nowhere' : 'the box';
+    said(came === none && work === 'msg-at-work', `${name}: gone to a channel from who is at work, the keyboard is ${finger ? 'nowhere' : 'in its box'} (${came}); Back there and closed, on what opened it (${work})`);
+
+    // From nothing: an address, a document's and a thread's. Back needs somewhere to go back to, so it is gone to from home.
+    for (const [what, hash] of [['a document', '#/thing/beds'], ['a thread', '#/thread/h3']]) {
+      const other = [];
+      for (const [way, close] of Object.entries(ways)) {
+        await begin(way === 'Back' ? '' : hash);
+        if (way === 'Back') {
+          await keyboard();
+          await page.evaluate((hash) => (location.hash = hash), hash);
+          await opened('');
+        }
+        const now = await shut(close);
+        if (now !== none) other.push(`${way}: ${now}`);
+      }
+      said(other.length === 0, `${name}: ${what} opened by its address and closed by ${all}, the keyboard is ${finger ? 'nowhere' : 'in the box'}${other.length ? `; but ${other.join('; ')}` : ''}`);
+    }
+    // One a card opened before, and its address since.
+    await begin();
+    await into(CARD);
+    await press(CARD);
+    await opened(DOCUMENT);
+    await shut();
+    await page.evaluate(() => (document.activeElement.blur(), (location.hash = '#/thing/beds')));
+    await opened(DOCUMENT);
+    const later = await shut();
+    said(later === none, `${name}: opened by its card once and by its address later, it is as opened by the address (${later})`);
     await own.close();
   }
   said(wrong.length === 0, `nothing goes wrong meanwhile${wrong.length ? `: ${[...new Set(wrong)].join('; ')}` : ''}`);

@@ -9,7 +9,7 @@ import { holds } from '../../src/core/finding.ts';
 import type { Message, MessageSource } from '../../src/core/messages.ts';
 import { dayKey, mergeMessages } from '../../src/core/messages.ts';
 import { addressOfMessaging, keyOfWhere } from '../../src/core/messaging.ts';
-import type { MessagingClosed, MessagingLine, MessagingPress, MessagingQuiet, MessagingSource, MessagingThing, MessagingWhere } from '../../src/core/messagingsource.ts';
+import type { MessagingClosed, MessagingLine, MessagingPress, MessagingQuiet, MessagingSource, MessagingThing, MessagingWhere, MessagingWork } from '../../src/core/messagingsource.ts';
 import type { MessagingCode } from '../../src/templates/messaging/code.ts';
 import { messaging } from '../../src/templates/messaging/index.tsx';
 import { mountTemplate } from '../../src/templates/kit.tsx';
@@ -111,7 +111,7 @@ const rota = (): MessagingThing => ({
   by: taken && 'sol',
 });
 const beds: MessagingThing = { kind: 'document', id: 'beds', title: 'What grows where', text: '# Beds\n\nKale by the gate, beans along the fence.\n\nThe net stays on until April.' };
-const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() : id === 'beds' ? beds : told && id === 'digging' ? digging : null);
+const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() : id === 'beds' ? beds : told && id === 'digging' ? digging : far && id === 'seeds' ? seeds : null);
 
 let notes: Thread[] = [{ id: 'n1', anchor: { start: 0, end: 0, quote: 'The net stays on until April.', under: ['Beds'] }, resolved: false, said: [{ id: 'n1a', who: 'Mina', text: 'The pigeons say May.', at: '10:12' }] }];
 let noted = 0;
@@ -152,6 +152,23 @@ const told = asked.has('about');
 let about = told ? 'Nobody in this channel answers what is written here. Your cofounder is written to at home.' : 'What grows, and what does not';
 const digging: MessagingThing = { kind: 'tasks', id: 'digging', title: 'Digging', columns: [{ id: 'next', name: 'Next' }], tasks: [{ id: 'g1', title: 'Turn the bed by the gate', column: 'next' }] };
 
+// `?long` has forty messages before the others in home, a card and a link far up among them, and Ivo at work in the plots.
+// `moonglassDemo.anew('h3')` takes a message away and gives it back, so that its line is drawn anew.
+const far = asked.has('long');
+const seeds: MessagingThing = { kind: 'document', id: 'seeds', title: 'Seeds kept from last year', text: '# Seeds\n\nBeans, kale and two kinds of squash.' };
+const talk = (_: unknown, i: number): Message => ({ id: `k${i + 1}`, author: 'almanac', name: 'Almanac', kind: 'agent', faceKind: 'agent', at: NOW - (200 - i) * MINUTE, text: i === 8 ? 'Before that, read [where the beds are](#/thing/beds).' : `Line ${i + 1} of a long talk about the year.` });
+if (far) lists.set('home', [...Array.from({ length: 40 }, talk), ...listOf({ at: 'home' })]);
+const atWork: readonly MessagingWork[] = [{ agent: 'ivo', where: { at: 'room', room: 'plots' }, steps: [{ id: 'dig', text: 'Digging the last bed', state: 'doing' }] }];
+const NO_WORK: readonly MessagingWork[] = [];
+const anew = async (id: string) => {
+  const all = listOf({ at: 'home' });
+  for (const some of [all.filter((one) => one.id !== id), all]) {
+    lists.set('home', some);
+    tell();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }
+};
+
 let sent = 0;
 const source: MessagingSource = {
   stands: () => 'here',
@@ -174,7 +191,7 @@ const source: MessagingSource = {
   ],
   boards: () => (told ? [{ id: 'digging', name: 'Digging', about: 'What is still to be dug before the frost comes back, and who has said yes to it' }] : []),
   waiting: () => (taken ? [] : [{ id: 'rota', says: 'Who waters on Tuesday', message: 'h2' }]),
-  work: () => [],
+  work: () => (far ? atWork : NO_WORK),
   messages: (room) => sourceOf({ at: 'room', room }),
   thread: threadOf,
   lines: (where) => (where.at === 'home' ? ownLines : NO_LINES),
@@ -186,7 +203,7 @@ const source: MessagingSource = {
     tell();
     return true;
   },
-  made: (message) => (message.id === 'h2' ? [rota()] : message.id === 'h3' ? [beds] : []),
+  made: (message) => (message.id === 'h2' ? [rota()] : message.id === 'h3' ? [beds] : message.id === 'k6' ? [seeds] : []),
   thing: thingOf,
   answer: (_, act) => {
     if (act === 'leave') return 'Somebody has to say yes first: ask Mina.';
@@ -243,4 +260,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew,comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };

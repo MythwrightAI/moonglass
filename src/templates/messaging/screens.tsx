@@ -5,18 +5,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../../core/keyboard.ts';
 import type { MessagingOpened } from '../../core/messaging.ts';
-import { keyOfWhere, MESSAGING_PATHS, messagingScreens, messagingStage } from '../../core/messaging.ts';
+import { keyOfWhere, MESSAGING_PATHS, messagingScreens, messagingStage, whereOf } from '../../core/messaging.ts';
 import type { MessagingWhere } from '../../core/messagingsource.ts';
 import { msOf } from '../../core/presence.ts';
 import { listShows } from '../../core/stands.ts';
 import { IconButton, ListStanding, motionNow, Presence, SearchEverything, SettingsPage, useHeard } from '../../preact/index.ts';
 import type { MessagingDesk } from './desk.ts';
-import { MESSAGES_VIEW } from './desk.ts';
+import { MESSAGES_VIEW, openedKey } from './desk.ts';
 import type { MessagingOptions } from './info.ts';
 import type { Kinds } from './kinds.tsx';
 import { byFinger, List } from './list.tsx';
 import { BoardWhole, Conversation } from './middle.tsx';
 import { Opened } from './opened.tsx';
+import { openerNow } from './opener.ts';
 
 export interface ScreensProps {
   desk: MessagingDesk;
@@ -99,10 +100,10 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
   const where: MessagingWhere = first ? { at: 'home' } : desk.where;
   const visited = useVisited(where, stage !== 'reading' && sight.middle);
   const opened = stage === 'app' ? desk.opened : undefined;
-  const openedKey = opened ? `${opened.kind}/${opened.id}` : null;
+  const openKey = opened ? openedKey(where, opened) : null;
   // Drawn as it was while it leaves.
   const lastOpened = useRef<{ key: string; where: MessagingWhere; opened: MessagingOpened } | null>(null);
-  if (opened) lastOpened.current = { key: `${keyOfWhere(where)}/${openedKey}`, where, opened };
+  if (opened) lastOpened.current = { key: openKey!, where, opened };
 
   // From the middle to the foot: where the box stood on the first screen is kept, and it glides from there.
   const stood = useRef<DOMRect | null>(null);
@@ -133,22 +134,22 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
     source.read?.(reading === null ? null : where);
   }, [reading]);
 
-  // The keyboard goes to what is opened, and back to what opened it.
+  // The keyboard goes to what is opened, and back to what opened it; to the box where nothing here did, as by an address.
   const inSight = (selector: string) => root.current?.querySelector<HTMLElement>(`.msg-room:not([hidden]) ${selector}`);
   const wasOpened = useRef<string | null>(null);
+  // Closed to the conversation it stood beside, and not left for the settings, the list or another conversation.
+  const beside = stage === 'app' && !opened && whereOf(place) !== null;
+  const closed = beside && wasOpened.current?.startsWith(openedKey(where)) ? wasOpened.current : null;
   useLayoutEffect(() => {
-    const before = wasOpened.current;
-    wasOpened.current = openedKey;
-    if (openedKey === before || stage !== 'app') return;
-    if (openedKey === null) {
-      const from = desk.openedFrom();
-      const id = before?.startsWith('thread/') ? before.slice('thread/'.length) : null;
-      focusLater(() => (from?.isConnected && from.getClientRects().length ? from : ((id && inSight(`.mg-message[data-key="${CSS.escape(id)}"]`)) || (byFinger() ? null : inSight(FIELD)))), { still: true });
+    if (stage !== 'app' || openKey === wasOpened.current) return;
+    if (openKey === null) {
+      const from = closed === null ? undefined : desk.openerOf(closed);
+      focusLater(() => (from && openerNow(from, inSight(''), byFinger())) ?? (byFinger() ? null : inSight(FIELD)), { still: true });
     } else {
       const at = '[data-messaging-opened]:not([data-presence="leaving"])';
       focusLater(() => root.current?.querySelector<HTMLElement>(opened!.kind === 'thread' && !byFinger() ? `${at} ${FIELD}` : `${at} :is(.msg-opened-body, .mg-messages-list)`), { still: true, opened: true });
     }
-  }, [openedKey]);
+  }, [openKey]);
 
   // The settings have it on their section, whose list the arrows go along.
   const inSettings = place.at === 'settings';
@@ -157,9 +158,15 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
   }, [inSettings]);
 
   // The first screen has nothing but its box; and the keyboard is in a conversation's as it is opened, but not a phone's own.
+  // One in sight again since what lay over it is closed was not come to: there the keyboard goes back, as above.
   useLayoutEffect(() => {
-    if (first || (reading && !desk.mark && !openedKey && !byFinger() && !root.current?.querySelector('.msg-list')?.contains(document.activeElement))) focusLater(() => inSight(FIELD), { still: true });
+    if (first || (reading && !closed && !desk.mark && !opened && !byFinger() && !root.current?.querySelector('.msg-list')?.contains(document.activeElement))) focusLater(() => inSight(FIELD), { still: true });
   }, [reading, first]);
+
+  useLayoutEffect(() => {
+    wasOpened.current = openKey;
+    if (beside) desk.allClosed(where);
+  });
 
   // Esc in a box with nothing in it closes what is opened; with words in it, it lets the box go first, as ever.
   const onEscape = (event: KeyboardEvent) => {
