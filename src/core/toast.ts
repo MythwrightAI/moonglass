@@ -1,11 +1,15 @@
 // Toasts (decision 0027), pure: a short word in a corner that leaves by itself, with one action at most (Undo). How long
-// each stays (longer for an error or one with an action), held while the pointer or the keyboard is on the stack, the
+// each stays (long enough for its words to be read, and never less than the least of its kind, which is more for an error or
+// one with an action; moonglass-442), held while the pointer or the keyboard is on the stack, the
 // few shown at once (the oldest leaves for a new one), and a whole-page "waiting" state for when the server is not
-// answering. Time is the caller's clock, so tests drive it; the binding (`src/preact/toast.tsx`) draws it.
+// answering. Time is the caller's clock, so tests drive it; the binding (`src/preact/toast.tsx`) draws it. The line at the
+// foot of a template (`kit.say`) stays by the same rule, `lifeOf`.
 
-/** How long a toast stays, in milliseconds: a word, and an error or one with an action to take. */
+/** The least a toast stays, in milliseconds: a word, and an error or one with an action to take. */
 export const TOAST_MS = 3500;
 export const TOAST_LONG_MS = 7000;
+/** How long it stays for each of its words, where that comes to more: a third of a second. */
+export const TOAST_WORD_MS = 1000 / 3;
 /** The most shown at once. */
 export const MOST_TOASTS = 4;
 
@@ -20,7 +24,7 @@ export interface ToastAsk {
   kind?: 'info' | 'error' | 'done';
   /** One action (Undo); a toast with one stays longer. */
   action?: ToastAction;
-  /** How long it stays, where its kind's time is not wanted; 0 for until dismissed. */
+  /** How long it stays, where the time its kind and its words give it is not wanted; 0 for until dismissed. */
   ms?: number;
 }
 
@@ -35,10 +39,26 @@ export interface Toast {
   spent: number;
 }
 
-/** How long a toast stays: its own time, else long for an error or one with an action, else short. */
-export function lifeOf(ask: ToastAsk): number {
+/** Tells words apart, made as the first notice is said; null where the browser has none. */
+let segmenter: Intl.Segmenter | null | undefined;
+
+/** How many words there are to read, also where they are written without spaces. */
+function wordsIn(text: string): number {
+  if (segmenter === undefined) segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
+  if (!segmenter) return text.split(/\s+/).filter(Boolean).length;
+  let many = 0;
+  for (const one of segmenter.segment(text)) if (one.isWordLike) many += 1;
+  return many;
+}
+
+/**
+ * How long a toast stays: its own time, else a third of a second for each word of `text`, and at least long for an error or
+ * one with an action, short for another. Without `text`, that least.
+ */
+export function lifeOf(ask: ToastAsk, text = ''): number {
   if (ask.ms !== undefined) return Math.max(0, ask.ms);
-  return ask.kind === 'error' || ask.action ? TOAST_LONG_MS : TOAST_MS;
+  const least = ask.kind === 'error' || ask.action ? TOAST_LONG_MS : TOAST_MS;
+  return Math.max(least, Math.round(wordsIn(text) * TOAST_WORD_MS));
 }
 
 type Heard = () => void;
@@ -61,7 +81,7 @@ export class Toasts {
   /** Shows a toast; its id. The oldest leaves where there are more than MOST_TOASTS. */
   add(text: string, ask: ToastAsk = {}): number {
     this.tick();
-    const toast: Toast = { id: this.next++, text, tip: ask.tip, kind: ask.kind ?? 'info', action: ask.action, life: lifeOf(ask), spent: 0 };
+    const toast: Toast = { id: this.next++, text, tip: ask.tip, kind: ask.kind ?? 'info', action: ask.action, life: lifeOf(ask, text), spent: 0 };
     this.list = [...this.list, toast].slice(-MOST_TOASTS);
     this.tell();
     return toast.id;

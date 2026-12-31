@@ -268,8 +268,12 @@ app.toasts.add('Could not save: the disk is full', { kind: 'error' });          
 app.toasts.wait('Waiting for the server…');   app.toasts.wait(null);
 ```
 
+- Each stays long enough to be read: a third of a second for each word of its text (`TOAST_WORD_MS`), and at least the
+  times above. So 18 words stay 6 s, and an error is longer than 7 s from 22 words on. The tip and the button's words are not
+  counted. A time of your own wins: `{ ms: 1200 }`, or `{ ms: 0 }` for until it is dismissed.
 - A stack in the bottom-right corner by presence, four at most (the oldest leaves), `role="status"`; held while the
-  pointer or the keyboard is on it. `lifeOf`, `Toasts` (with a clock of its own, for tests) are the pure part.
+  pointer or the keyboard is on it. `lifeOf(ask, text)`, `Toasts` (with a clock of its own, for tests) are the pure part.
+- The line at the foot of a template (`kit.say`) stays by the same rule, 3.5 s at the least. It takes no time of its own.
 - `wait(words)` dims the page with a word while it waits for its server, said as a status.
 
 `test/toast.test.ts`; `test/menus.mjs`. In the demo, Remove a station (Alt+-) and its Undo; `server.wait` in the

@@ -312,7 +312,7 @@ export type { SeenColour, TypedWords } from '../core/field.ts';
 export type { Day, Hsv, Rgb } from '../core/field.ts';
 export { choosable, headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../core/menu.ts';
 export type { MenuHead, MenuItem, MenuLook, MenuSpec, Opened } from '../core/menu.ts';
-export { lifeOf, MOST_TOASTS, TOAST_LONG_MS, TOAST_MS, Toasts } from '../core/toast.ts';
+export { lifeOf, MOST_TOASTS, TOAST_LONG_MS, TOAST_MS, TOAST_WORD_MS, Toasts } from '../core/toast.ts';
 export type { Toast, ToastAction, ToastAsk } from '../core/toast.ts';
 export type { SlideStageProps } from './stage.tsx';
 export { fitNext, navOf, placeOf, SLIDE_DRIFT, SLIDE_EASE, SLIDE_MS, slideKey, slideKeyOf, slideLook } from '../core/stage.ts';
