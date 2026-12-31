@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.462.0 (2026-12-31)
+
+- With comments under their words (`CommentedProse layout="under"`), the text being read stands still as another comment
+  is begun, written in, sent or cancelled, and as somebody else's arrives. The page went on holding the last comment line
+  pressed, long after it was closed, and a new box opening over that line pushed everything above it up. A line or marked
+  words pressed are now held only while what they were pressed for is drawn; a new comment holds the words it is about;
+  and where what stood first in sight goes (its line resolved, its thread folded), what is under it stays. An app has
+  nothing to do.
+
 ## 0.461.0 (2026-12-31)
 
 - Ctrl+A (Cmd+A on a Mac) marks the words one is reading, and not the whole page behind them: a menu's words, a code

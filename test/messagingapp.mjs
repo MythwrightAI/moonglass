@@ -82,6 +82,57 @@ try {
   await page.click(`${OPENED} .msg-back`);
   said(await there(`${OPENED}[data-made="app:rota"]`), 'and ‹ goes back to what it was opened from');
 
+  // What is read stands still as a second comment is begun and sent, in a window short enough to scroll (moonglass-444).
+  {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 400, height: 260 });
+    await page.click(`${OPENED} button:text("What grows where")`);
+    await there(`${OPENED}[data-made="document"]`);
+    const comment = async (words) => {
+      await page.evaluate(({ opened, words }) => {
+        const node = [...document.querySelectorAll(`${opened} .mg-prose p`)].find((one) => one.textContent.startsWith('Kale by')).firstChild;
+        const range = document.createRange();
+        range.setStart(node, node.data.indexOf(words));
+        range.setEnd(node, node.data.indexOf(words) + words.length);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        document.querySelector(`${opened} .mg-commented-page`).focus({ preventScroll: true });
+      }, { opened: OPENED, words });
+      await page.keyboard.press('Control+Alt+m');
+      await there(`${OPENED} [data-under="new"] textarea`);
+    };
+    const send = async (words) => {
+      await page.fill(`${OPENED} [data-under="new"] textarea`, words);
+      await page.focus(`${OPENED} [data-under="new"] textarea`);
+      await page.keyboard.press('Enter');
+      await until(() => !document.querySelector('[data-under="new"]'));
+    };
+    await comment('beans');
+    await send('Which beans?');
+    const line = `${OPENED} .mg-commented-folded[aria-label*="beans"]`;
+    // The document is to be taller than its room, or there would be nothing to move: the reader is a little way down it.
+    const scrolled = await page.$eval(line, (one) => {
+      let box = one;
+      while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      if (box) box.scrollTop = 30;
+      return box?.scrollTop ?? 0;
+    });
+    await page.click(line);
+    await there(`${OPENED} .mg-commented-opened`);
+    await page.keyboard.press('Escape');
+    await until(() => !document.querySelector('.mg-commented-opened'));
+    const top = () => page.evaluate((opened) => new Promise((done) => setTimeout(() => done(document.querySelector(`${opened} .mg-prose h1`).getBoundingClientRect().top), 300)), OPENED);
+    const tops = [await top()];
+    await comment('Kale');
+    tops.push(await top());
+    await send('Netted?');
+    tops.push(await top());
+    said(scrolled > 0 && tops.every((one) => Math.abs(one - tops[0]) <= 1),`400 px: in a document, what is read stands still as a second comment is begun and sent (${tops.map((one) => one.toFixed(0)).join(' ')})`);
+    await page.setViewportSize(size);
+    await page.click(`${OPENED} .msg-back`);
+    await there(`${OPENED}[data-made="app:rota"]`);
+  }
+
   // ---- Answers ----
   await page.click(`${OPENED} .msg-opened-foot button:text("Not me")`);
   said((await reads(OPENED, 'ask Mina')) && (await page.locator(`${OPENED} .msg-opened-foot button:text("Take Tuesday")`).isEnabled()), 'an answer refused gives the presses back, with why');

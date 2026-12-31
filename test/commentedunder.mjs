@@ -63,7 +63,7 @@ const source = {
   takesFiles: true,
   threads: () => threads,
   listen: (one) => (heard.add(one), () => heard.delete(one)),
-  start: () => {},
+  start: (anchor, said) => { threads = [...threads, { id: 'sent' + threads.length, anchor, resolved: false, said: [{ id: 'said' + threads.length, who: 'Sol', text: said, at: '11:00' }] }]; tell(); },
   reply: () => {},
   resolve: () => {},
 };
@@ -71,6 +71,8 @@ const file = { name: 'beds.txt', type: 'text/plain', size: 3 };
 let now;
 window.thread = (id, quote, count = 1, more = {}) => ({ id, anchor: { start: 0, end: quote.length, quote }, resolved: false, said: Array.from({ length: count }, (_, n) => ({ id: id + '-' + n, who: 'Ada', text: 'Comment ' + n + ' on the beds, long enough to stand on a line or two of a phone.', at: '09:00', ...(n === 0 && more.file ? { files: [file] } : {}) })), ...(more.resolved ? { resolved: true } : {}) });
 window.arrive = (id) => { threads = threads.map((one) => (one.id === id ? { ...one, said: [...one.said, { id: id + '-late', who: 'Lin', text: 'One more from somebody else.', at: '10:00' }] } : one)); tell(); };
+window.add = (id, quote) => { threads = [...threads, window.thread(id, quote)]; tell(); };
+window.settle = (id) => { threads = threads.map((one) => (one.id === id ? { ...one, resolved: true } : one)); tell(); };
 const stage = () => document.getElementById('stage');
 window.show = (ask) => {
   now = ask;
@@ -265,6 +267,8 @@ async function onItsOwn() {
     await page.context().close();
   });
 
+  await heldStill(own);
+
   await step('the browser’s anchoring is given back', async () => {
     const page = await own({}, { bare: true });
     await page.evaluate(() => window.show({ text: 'The kale by the gate is netted.', threads: [window.thread('t', 'netted')] }));
@@ -382,6 +386,207 @@ async function onItsOwn() {
     said(with_ === alone && alone.length > 100, `with no comments the page stands as Prose alone draws it beside it, at the same width (${alone.split(';')[0]})`);
     await page.context().close();
   });
+}
+
+/**
+ * What is read stands still as a second comment is begun, written, sent or cancelled (moonglass-444): a line pressed
+ * earlier, or marked words, are held only for the change they were pressed for.
+ */
+async function heldStill(own) {
+  const filler = (from) => Array.from({ length: 10 }, (_, n) => `Paragraph ${from + n} of the page about the beds.`).join('\n\n');
+  const TEXT = `${filler(0)}\n\nFar over the beds hangs a net.\n\n${filler(10)}\n\nBefore the beds, the gate is latched.\n\nThe kale by the gate is netted and the beans are watered at dusk.\n\nA line on the fence.\n\nThe hose is coiled and put away.\n\nBetween the lists.\n\n- The first bed is for the kale and the chard.\n- The second bed is for beans.\n    - The poles stand by the shed all winter.\n\n${filler(20)}\n\n${filler(30)}\n\n${filler(40)}`;
+  const BEFORE = 'Before the beds';
+  const WORDS = 'The kale by';
+  const under = (id) => `[data-under="${id}"]`;
+  const lineOf = (id) => `${under(id)} > .mg-commented-folded`;
+  const settle = (page) => page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  /** The top of the block that begins so, of a thread's line, or of the box being written in. */
+  const topOf = (page, what) => page.evaluate((what) => {
+    const one = what.startsWith('[') ? document.querySelector(what) : [...document.querySelectorAll('.mg-prose :is(p, li)')].find((each) => !each.closest('.mg-prose-place') && each.textContent.startsWith(what));
+    return one.getBoundingClientRect().top;
+  }, what);
+  /** Scrolls, as a reader does, so that the block that begins so stands `at` px from the top. */
+  const readAt = async (page, what, at) => {
+    const top = await topOf(page, what);
+    await page.$eval('.mg-commented', (box, by) => (box.scrollTop += by), top - at);
+    await settle(page);
+  };
+  const choose = (page, words) => page.evaluate((words) => {
+    const walker = document.createTreeWalker(document.querySelector('.mg-prose'), NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const from = node.data.indexOf(words);
+      if (from < 0 || node.parentElement.closest('.mg-prose-place')) continue;
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, from + words.length);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      return;
+    }
+    throw new Error(`no words "${words}"`);
+  }, words);
+  /** A line pressed: by the pointer, or by Enter with the keyboard on it. */
+  const press = async (page, keys, id) => {
+    if (!keys) await page.click(lineOf(id));
+    else {
+      await page.$eval(lineOf(id), (line) => line.focus({ preventScroll: true }));
+      await page.keyboard.press('Enter');
+    }
+    await settle(page);
+  };
+  const escape = async (page) => {
+    await page.keyboard.press('Escape');
+    await settle(page);
+  };
+  const begin = async (page, keys, words) => {
+    await choose(page, words);
+    if (keys) {
+      await page.$eval('.mg-commented-page', (one) => one.focus({ preventScroll: true }));
+      await page.keyboard.press('Control+Alt+m');
+    } else {
+      await page.$eval('.mg-commented-page', (one) => one.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })));
+      await page.click('.mg-commented-ask');
+    }
+    await page.waitForSelector(`${under('new')} textarea`);
+    await settle(page);
+  };
+  /** Four lines written in the new box, then sent, or cancelled. Answers the top of `what` after each. */
+  const write = async (page, keys, what, end) => {
+    const box = `${under('new')} textarea`;
+    if (keys) await page.$eval(box, (one) => one.focus({ preventScroll: true }));
+    else await page.click(box);
+    for (const [at, line] of ['one', 'two', 'three', 'four'].entries()) {
+      if (at) await page.keyboard.press('Shift+Enter');
+      await page.keyboard.type(line);
+    }
+    await settle(page);
+    const typed = await topOf(page, what);
+    if (end === 'sent') {
+      if (keys) await page.keyboard.press('Enter');
+      else await page.click(`${under('new')} .mg-composer-send`);
+    } else if (keys) {
+      await page.$eval(`${under('new')} button.mg-thread-quiet`, (one) => one.focus({ preventScroll: true }));
+      await page.keyboard.press('Enter');
+    } else await page.click(`${under('new')} button.mg-thread-quiet`);
+    await page.waitForSelector(`${under('new')}`, { state: 'detached' });
+    await settle(page);
+    return [typed, await topOf(page, what)];
+  };
+  const still = (name, what, tops) => said(tops.every((top) => Math.abs(top - tops[0]) <= 1), `${name}: “${what}” stands still (${tops.map((top) => top.toFixed(0)).join(' ')})`);
+
+  for (const width of [1280, 400]) {
+    for (const keys of [false, true]) {
+      const how = `${width} px by ${keys ? 'the keys' : 'the pointer'}`;
+      const start = async (threads, what = BEFORE, at = 120) => {
+        const page = await own({ viewport: { width, height: width > 500 ? 800 : 700 } });
+        await page.evaluate(({ text, threads }) => window.show({ text, threads: threads.map((one) => window.thread(...one)) }), { text: TEXT, threads });
+        await settle(page);
+        await readAt(page, what, at);
+        return page;
+      };
+      /** One case: what is done first, then a comment begun on `words`, read at `what` all the while. */
+      const one = (name, { threads, first, words, what = BEFORE, read, at, end = 'sent', meanwhile }) =>
+        step(`${how}, ${name}`, async () => {
+          const page = await start(threads, read ?? what, at);
+          await first(page);
+          const before = await topOf(page, what);
+          await begin(page, keys, words);
+          const tops = [before, await topOf(page, what)];
+          if (meanwhile) {
+            await meanwhile(page);
+            await settle(page);
+            tops.push(await topOf(page, what));
+          }
+          tops.push(...(await write(page, keys, what, end)));
+          still(`${how}, ${name}, ${end}`, what, tops);
+          said(page.errors.length === 0, `${how}, ${name}: no page errors (${page.errors.join('; ') || 'none'})`);
+          await page.context().close();
+        });
+      const pressedAndShut = async (page) => {
+        await press(page, keys, 't');
+        await escape(page);
+      };
+
+      for (const end of ['sent', 'cancelled']) {
+        await one('a line pressed and folded by Esc, then a comment on earlier words', { threads: [['t', 'watered']], first: pressedAndShut, words: 'netted', end });
+      }
+      await one('the same on later words', { threads: [['t', 'netted']], first: pressedAndShut, words: 'watered' });
+      await one('a line folded by a press', {
+        threads: [['t', 'watered']],
+        first: async (page) => {
+          await press(page, keys, 't');
+          await press(page, keys, 't');
+        },
+        words: 'netted',
+      });
+      await one('a line pressed further down, then a comment further up', { threads: [['t', 'hose']], first: pressedAndShut, words: 'netted' });
+      // The words stay, whatever folds over them.
+      await one('another thread standing open over the words', { threads: [['o', 'latched', 2]], first: (page) => press(page, keys, 'o'), words: 'netted', what: WORDS, read: BEFORE });
+      await one('in a list item', { threads: [['t', 'chard']], first: pressedAndShut, words: 'first bed', what: 'Between the lists' });
+      await one('in a list in a list', { threads: [['t', 'winter']], first: pressedAndShut, words: 'poles', what: 'Between the lists' });
+      await one('a comment arriving in the same place', { threads: [['t', 'watered']], first: pressedAndShut, words: 'netted', meanwhile: (page) => page.evaluate(() => window.add('late', 'The kale')) });
+      await one('a comment arriving further up', { threads: [['t', 'watered']], first: pressedAndShut, words: 'netted', meanwhile: (page) => page.evaluate(() => window.add('late', 'hangs a net')) });
+      await one('marked words pressed, then a comment over them', {
+        threads: [['t', 'watered']],
+        first: async (page) => {
+          await choose(page, 'watered');
+          const at = await page.evaluate(() => {
+            const box = getSelection().getRangeAt(0).getBoundingClientRect();
+            getSelection().removeAllRanges();
+            return [box.x + box.width / 2, box.y + box.height / 2];
+          });
+          await page.mouse.click(...at);
+          await page.waitForSelector(`${under('t')} textarea`);
+          await settle(page);
+        },
+        words: 'netted and the beans are watered',
+        what: WORDS,
+        read: BEFORE,
+      });
+      await one('the reader scrolling between the two', {
+        threads: [['t', 'watered']],
+        first: async (page) => {
+          await pressedAndShut(page);
+          await page.$eval('.mg-commented', (box) => (box.scrollTop += 60));
+          await settle(page);
+        },
+        words: 'netted',
+      });
+
+      // A list item with the new box in it is not held by its top: what arrives in it over the box moves nothing read.
+      await step(`${how}, a new box in a list item first in sight`, async () => {
+        const page = await start([], 'Between the lists', 120);
+        await begin(page, keys, 'chard');
+        await readAt(page, 'The first bed', 4);
+        const was = await topOf(page, `${under('new')} textarea`);
+        await page.evaluate(() => window.add('late', 'first bed'));
+        await settle(page);
+        still(`${how}, a line arriving in the item over the new box first in sight`, 'the box', [was, await topOf(page, `${under('new')} textarea`)]);
+        await page.context().close();
+      });
+
+      // Holding the words undoes nothing of the box being brought into sight, and it is moved no further than needed.
+      await step(`${how}, a new box with no room for it`, async () => {
+        const page = await start([], 'The kale by', width > 500 ? 740 : 640);
+        await begin(page, keys, 'netted');
+        const gap = await page.$eval(under('new'), (one) => innerHeight - one.getBoundingClientRect().bottom);
+        said(Math.abs(gap) <= 1.5, `${how}, a new box with no room for it is brought to the foot and no further (${gap.toFixed(1)} px from it)`);
+        await page.context().close();
+      });
+
+      // What stood first in sight goes with the change: what is under it stays.
+      await step(`${how}, the first in sight resolved`, async () => {
+        const page = await start([['t', 'watered']], BEFORE, 120);
+        await readAt(page, lineOf('t'), 0);
+        const was = await topOf(page, 'A line on the fence');
+        await page.evaluate(() => window.settle('t'));
+        await page.waitForSelector(lineOf('t'), { state: 'detached' });
+        await settle(page);
+        still(`${how}, a resolved line that stood first in sight`, 'A line on the fence', [was, await topOf(page, 'A line on the fence')]);
+        await page.context().close();
+      });
+    }
+  }
 }
 
 try {

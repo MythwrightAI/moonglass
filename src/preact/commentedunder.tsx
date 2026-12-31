@@ -186,16 +186,21 @@ function scrollerOf(from: Element): Element {
 }
 
 interface Kept {
-  element: Element;
   scroller: Element;
-  top: number;
   scroll: number;
+  /** What is held where it is, the first that is still in the page: any after it stand by should it go. */
+  held: { element: Element; top: number }[];
 }
 
 /**
- * What is read kept still as the page grows or shrinks over it: the line just pressed, or else what stands first in sight.
- * The browser's own anchoring is turned off meanwhile, so that only one of the two moves the page. Answers what a line
- * pressed is told to (`press`: it is brought into sight where it is not, and held there), and what holds a thing where it is.
+ * What is read kept still as the page grows or shrinks over it. That is what stands first in sight, taken anew after a
+ * scroll of the reader's. A line just pressed (`press`: it is brought into sight where it is not), marked words pressed
+ * or the words a new comment is begun on (`hold`) are held instead, but only for that change: once it is drawn and laid
+ * out, what stands first in sight is held again. Were they held longer, a later change over them would move the page to
+ * keep in place a line nobody is reading any more (moonglass-444).
+ *
+ * The first in sight may go with a change itself (its line resolved, its thread folded), so the first block of the page
+ * in sight stands by. The browser's own anchoring is turned off meanwhile, so that only one of the two moves the page.
  */
 export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HTMLElement | null>, on: boolean): { press: (line: Element) => void; hold: (element: Element) => void } {
   const kept = useRef<Kept | null>(null);
@@ -206,14 +211,14 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       if (off) off.box.style.overflowAnchor = off.was;
       off = null;
     };
-    const hold = (element: Element) => {
+    const keep = (elements: Element[]) => {
       const scroller = scrollerOf(root.current!) as HTMLElement;
       if (off?.box !== scroller) {
         giveBack();
         off = { box: scroller, was: scroller.style.overflowAnchor };
         scroller.style.overflowAnchor = 'none';
       }
-      kept.current = { element, scroller, top: element.getBoundingClientRect().top, scroll: scroller.scrollTop };
+      kept.current = { scroller, scroll: scroller.scrollTop, held: elements.map((element) => ({ element, top: element.getBoundingClientRect().top })) };
     };
     const pick = () => {
       const at = page.current;
@@ -221,12 +226,25 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       const scroller = scrollerOf(root.current!);
       const box = at.getBoundingClientRect();
       const view = scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
+      const found: Element[] = [];
       for (let y = Math.max(view.top, box.top) + 4; y < Math.min(view.bottom, box.bottom, innerHeight); y += 12) {
-        // A comment of an open thread, or a block of the page. One with an open thread in it is not held by its top, since
-        // what grows in it would move what is read.
-        const found = document.elementFromPoint(box.left + Math.min(40, box.width / 2), y)?.closest('.mg-said, p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded');
-        if (found && at.contains(found) && !found.querySelector('.mg-commented-opened')) return hold(found);
+        // A comment of an open thread, or a block of the page. One with an open thread or a new comment's box in it is not
+        // held by its top, since what grows in it would move what is read.
+        const one = document.elementFromPoint(box.left + Math.min(40, box.width / 2), y)?.closest('.mg-said, p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded');
+        if (!one || one === found[0] || !at.contains(one) || one.querySelector('.mg-commented-opened, [data-under="new"]')) continue;
+        // Behind the first, only a block of the page's own stands by: nothing of a thread's.
+        const own = !one.closest('[data-under]');
+        if (!found.length || own) found.push(one);
+        if (found.length > 1) break;
       }
+      if (found.length) keep(found);
+    };
+    let frame = 0;
+    // Preact draws a change before the next frame, and that frame lays it out: at the one after, it is done.
+    const hold = (element: Element) => {
+      keep([element]);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => (restore(), pick()))));
     };
     // A line out of sight is brought to the edge by the box that scrolls alone, never the boxes round it.
     const inSight = (element: Element) => {
@@ -238,18 +256,25 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
     };
     const restore = () => {
       const one = kept.current;
-      if (!one?.element.isConnected) return pick();
+      const there = one?.held.find((each) => each.element.isConnected);
+      if (!one || !there) return pick();
       // Only what moved by the page's own layout: a scroll since is left as it is.
-      const moved = one.element.getBoundingClientRect().top + (one.scroller.scrollTop - one.scroll) - one.top;
+      const moved = there.element.getBoundingClientRect().top + (one.scroller.scrollTop - one.scroll) - there.top;
       if (Math.abs(moved) > 0.5) one.scroller.scrollTop += moved;
-      hold(one.element);
+      // Where the first has gone, what is first in sight now is taken.
+      if (there !== one.held[0]) return pick();
+      keep(one.held.filter((each) => each.element.isConnected).map((each) => each.element));
     };
     const scrolled = () => {
       const one = kept.current;
       if (!one || Math.abs(one.scroller.scrollTop - one.scroll) > 0.5) pick();
     };
     const press = (line: Element) => (inSight(line), hold(line));
-    return { press, hold, restore, scrolled, giveBack };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      giveBack();
+    };
+    return { press, hold, restore, scrolled, stop };
   }, []);
   useEffect(() => {
     if (!on) return;
@@ -262,7 +287,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       sized.disconnect();
       changed.disconnect();
       document.removeEventListener('scroll', still.scrolled, true);
-      still.giveBack();
+      still.stop();
     };
   }, [on]);
   return still;

@@ -204,7 +204,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   const margin = useRef<HTMLDivElement>(null);
   const writing = useWriting(drafts);
   const { chosen, drafting, outgoing, setChosen, setOutgoing } = writing;
-  const [asking, setAsking] = useState<{ anchor: Anchor; left: number; top: number } | null>(null);
+  const [asking, setAsking] = useState<{ anchor: Anchor; end: Node; left: number; top: number } | null>(null);
   const [resolvedToo, setResolvedToo] = useState(false);
   const [read, setRead] = useState<Read>({ blocks: [], at: [] });
   const [laid, setLaid] = useState(0);
@@ -325,8 +325,8 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   });
   void laid;
 
-  /** The words chosen in the page, as what a comment on them is about, and where Comment stands beside them. */
-  const choice = (): { anchor: Anchor; left: number; top: number } | null => {
+  /** The words chosen in the page, as what a comment on them is about, their last, and where Comment stands beside them. */
+  const choice = (): { anchor: Anchor; end: Node; left: number; top: number } | null => {
     const at = page.current;
     const box = body.current;
     const chosenNow = getSelection();
@@ -346,16 +346,19 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     const rects = range.getClientRects();
     const last = rects[rects.length - 1];
     const outer = box.getBoundingClientRect();
-    return { anchor, left: last ? Math.min(outer.width - 90, last.right - outer.left + 6) : 0, top: last ? last.top - outer.top - 2 : 0 };
+    return { anchor, end: now.at[to!.block]![to!.index - 1]!.node, left:last ? Math.min(outer.width - 90, last.right - outer.left + 6) : 0, top: last ? last.top - outer.top - 2 : 0 };
   };
   const lookAtChoice = () => setAsking(choice());
   const begin = (): boolean => {
-    const anchor = choice()?.anchor ?? asking?.anchor;
-    if (!anchor) return false;
+    const on = choice() ?? asking;
+    if (!on) return false;
+    // The words it is about stay where they are while its box comes in and an open thread folds (moonglass-444).
+    const words = under ? on.end.parentElement?.closest('p,li,h1,h2,h3,h4,h5,h6,pre,table') : null;
+    if (words?.isConnected) hold(words);
     setAsking(null);
     setChosen(null);
     begun.current = true;
-    writing.begin(anchor);
+    writing.begin(on.anchor);
     return true;
   };
   // The app's handle calls the begin of the latest drawing, whose words chosen and offer are now's.
