@@ -1,0 +1,4 @@
+.mg-menu .mg-menu-hint { color: var(--mg-dim); } /* asks a-menus-small-words-can-be-read: person */
+.mg-menu .mg-menu-said { color: var(--mg-dim); } /* asks a-menus-small-words-can-be-read: person */
+.mg-menu kbd { color: var(--mg-dim); } /* asks a-menus-small-words-can-be-read: person */
+.mg-menu .mg-menu-heading { color: var(--mg-dim); }

@@ -30,6 +30,9 @@
   font-size: calc(13px * var(--mg-size));
   outline: none;
   pointer-events: auto;
+  /* The ink of its small words (moonglass-434, 436): a line's hint, the words and keys at its end and a sentence said. The
+     dim ink a quarter of the way to the words', 4.5 to 1 or more on every look's menu. */
+  --mg-menu-small: color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim));
 }
 
 .mg-menu:focus,
@@ -50,10 +53,14 @@
 
 .mg-menu-item[data-current] {
   background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 16%, transparent);
+  /* The lit ground takes more of the words' ink to be read on. */
+  --mg-menu-small: color-mix(in srgb, var(--mg-text) 75%, var(--mg-dim));
 }
 
+/* Its small words as faint as its name, never standing out more. */
 .mg-menu-item[aria-disabled='true'] {
   color: var(--mg-faint);
+  --mg-menu-small: var(--mg-faint);
 }
 
 .mg-menu-item.is-danger:not([aria-disabled='true']) {
@@ -82,7 +89,7 @@
 }
 
 .mg-menu kbd {
-  color: var(--mg-faint);
+  color: var(--mg-menu-small);
   font-family: var(--mg-mono);
   font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   background: none;
@@ -95,7 +102,7 @@
   background: var(--mg-line);
 }
 
-/* A quiet heading over the items under it (gap 62), and an item with a faint line of words under its label. */
+/* A quiet heading over the items under it (gap 62), and an item with a small line of words under its label. */
 .mg-menu-heading {
   padding: calc(6px * var(--mg-density)) calc(10px * var(--mg-density)) calc(2px * var(--mg-density)) calc(6px * var(--mg-density) + 22px);
   color: var(--mg-faint);
@@ -149,7 +156,7 @@
 
 .mg-menu-hint {
   overflow: hidden;
-  color: var(--mg-faint);
+  color: var(--mg-menu-small);
   font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -259,10 +266,10 @@
   color: var(--mg-dim);
 }
 
-/* Words at a line's end (gap 226): what it holds now, in the faint ink at 12 px, before a › where it opens more. */
+/* Words at a line's end (gap 226): what it holds now, in the small words' ink at 12 px, before a › where it opens more. */
 .mg-menu-said {
   flex: none;
-  color: var(--mg-faint);
+  color: var(--mg-menu-small);
   font-size: calc(12px * var(--mg-size));
   white-space: nowrap;
 }
@@ -275,6 +282,7 @@
   padding: 2px 8px;
   color: var(--mg-faint);
   font-size: calc(12px * var(--mg-size));
+  --mg-menu-small: var(--mg-faint);
 }
 
 .mg-menu-item.is-quiet .mg-menu-label {
@@ -284,10 +292,10 @@
 }
 
 /* Words said in a menu, never chosen (gap 226), at 12 px, wrapping, 2 by 8 px in. They are read and may be copied
-   (moonglass-434): the dim ink a quarter of the way to the words', 4.5 to 1 or more on every look's menu. */
+   (moonglass-434), in the small words' ink. */
 .mg-menu-note {
   padding: 2px 8px 4px;
-  color: color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim));
+  color: var(--mg-menu-small);
   font-size: calc(12px * var(--mg-size));
   overflow-wrap: anywhere;
   user-select: text;

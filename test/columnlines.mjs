@@ -51,6 +51,8 @@ try {
     const faint = getComputedStyle(probe).color;
     probe.style.color = 'color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim))';
     const readable = getComputedStyle(probe).color;
+    probe.style.color = 'color-mix(in srgb, var(--mg-text) 75%, var(--mg-dim))';
+    const strong = getComputedStyle(probe).color;
     probe.remove();
     const lines = [...root.querySelectorAll('.mg-menu-item, .mg-menu-note, .mg-menu-line')].map((one) =>
       one.classList.contains('mg-menu-line') ? '—' : one.classList.contains('mg-menu-note') ? `note:${one.textContent}` : one.querySelector('.mg-menu-label').textContent,
@@ -67,6 +69,7 @@ try {
     return {
       faint,
       readable,
+      strong,
       lines,
       said: [said.textContent, getComputedStyle(said).color, getComputedStyle(said).fontSize, f.right - s.right, more ? more.getBoundingClientRect().left - s.right : null],
       quiet: quiet ? [getComputedStyle(quiet).color, getComputedStyle(quiet).fontSize] : null,
@@ -80,7 +83,7 @@ try {
     order.startsWith('— | Change type | — | Filter by Carts… | Sort ascending | Sort descending | Group by Carts | Calculate | Freeze up to here | Hide Carts | — | Move left | Move right | Insert left | Insert right | Duplicate column | — | Delete column | — | What filling it takes | Declared by'),
     `the kit's lines among the app's in its order (${order})`,
   );
-  said(menu.said[0] === 'Nothing' && menu.said[1] === menu.faint && menu.said[2] === '12px' && menu.said[4] !== null && menu.said[4] >= 0, `what Calculate holds now at its end, "${menu.said[0]}" in the faint ink at ${menu.said[2]}, before its ›`);
+  said(menu.said[0] === 'Nothing' && menu.said[1] === menu.readable && menu.said[2] === '12px' && menu.said[4] !== null && menu.said[4] >= 0, `what Calculate holds now at its end, "${menu.said[0]}" in an ink that can be read at ${menu.said[2]}, before its ›`);
   said(menu.quiet?.[0] === menu.faint && menu.quiet?.[1] === '12px', `a quiet line at the foot in the faint ink at ${menu.quiet?.[1]}`);
   said(menu.note?.[0] === menu.readable && menu.note?.[0] !== menu.faint && menu.note?.[1] === '12px' && menu.note?.[2] === 'presentation', `words said at the foot in an ink that can be read (${menu.note?.[0]}) at 12 px, never a line`);
   said(menu.mark && near(menu.mark[0], 28) && near(menu.mark[1], 28) && menu.mark[2] === 'Icon of Carts', `the head's mark a button, ${menu.mark?.[0]} px, "${menu.mark?.[2]}"`);
@@ -94,6 +97,8 @@ try {
   await page.keyboard.press('End');
   const last = await page.evaluate((open) => document.querySelector(`${open} .mg-menu-item[data-current] .mg-menu-label`)?.textContent, open);
   said(last?.startsWith('Declared by'), `End to the quiet line, the words under it passed by (${last})`);
+  const quietLit = await page.evaluate((open) => getComputedStyle(document.querySelector(`${open} .mg-menu-item.is-quiet[data-current]`)).color, open);
+  said(quietLit === menu.faint, `the quiet line stays in the faint ink while lit (${quietLit})`);
   const lit = () => page.evaluate((open) => document.querySelector(`${open} .mg-menu-item[data-current] .mg-menu-label`)?.textContent, open);
   await page.keyboard.press('ArrowDown');
   const first = await lit();
@@ -145,6 +150,8 @@ try {
     if (now === 'Calculate') break;
     await page.keyboard.press('ArrowDown');
   }
+  const saidLit = await page.evaluate((open) => getComputedStyle(document.querySelector(`${open} .mg-menu-item[data-current] .mg-menu-said`)).color, open);
+  said(saidLit === menu.strong && saidLit !== menu.readable, `what Calculate holds is stronger on the lit line (${saidLit})`);
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(() => document.querySelectorAll('.mg-menu-layer .mg-menu').length > 1, null, { timeout: 3000 }).catch(() => {});
   await page.keyboard.press('ArrowDown');

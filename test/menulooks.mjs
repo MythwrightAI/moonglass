@@ -51,6 +51,8 @@ try {
     document.body.append(probe);
     const of = (ink) => ((probe.style.color = `var(${ink})`), getComputedStyle(probe).color);
     const all = { dim: of('--mg-dim'), faint: of('--mg-faint'), text: of('--mg-text') };
+    const mix = (share) => ((probe.style.color = `color-mix(in srgb, var(--mg-text) ${share}%, var(--mg-dim))`), getComputedStyle(probe).color);
+    Object.assign(all, { small: mix(25), strong: mix(75) });
     probe.remove();
     return all;
   });
@@ -113,11 +115,14 @@ try {
   const faces = await page.evaluate((open) => [...document.querySelectorAll(`${open} .mg-avatar`)].map((one) => one.textContent), open);
   const add = await measure('.mg-menu-item:not(.has-hint)');
   said(near(people.width, 280), `who takes part ${people.width} px wide`);
-  said(name.size === '13px' && name.weight === '700' && kind.size === '12px' && kind.line === '17.4px' && kind.colour === inks.faint, `a name at ${name.size} and ${name.weight} over what they are at ${kind.size} on ${kind.line} in the faint ink`);
+  said(name.size === '13px' && name.weight === '700' && kind.size === '12px' && kind.line === '17.4px' && kind.colour === inks.small, `a name at ${name.size} and ${name.weight} over what they are at ${kind.size} on ${kind.line} in an ink that can be read`);
   said(near(person.height, 49.2), `a line ${person.height} px tall`);
   said(faces.join(' ') === 'AM LA LW LB', `the app's letters on the faces (${faces.join(' ')})`);
   said(near(add.height, 51.7), `the line adding somebody wrapping whole, ${add.height} px over two lines`);
   await shot('menu-people');
+  await page.keyboard.press('ArrowDown');
+  const lit = await measure('.mg-menu-item[data-current] .mg-menu-hint');
+  said(lit?.colour === inks.strong && inks.strong !== inks.small, `what they are stronger on the lit line (${lit?.colour})`);
   await page.keyboard.press('Escape');
   await closed();
 

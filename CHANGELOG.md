@@ -15,6 +15,13 @@ checked with, and its own check says when the moon glass beside it is another.
 - The line is no longer in the faintest grey: it is 4.5 to 1 or more on the page in every look, dark and light. Pictures an
   app keeps of its own messaging pages change there. An app has nothing else to do.
 
+## 0.454.0 (2026-12-31)
+
+- Menus look different, in every look, dark and light: the small words under a line's name, the words at its end and the
+  keys there are stronger, so that they can be read, and stronger again on the line that is lit. Headings, quiet lines and
+  lines that cannot be pressed are as they were, the names of the lines stay the strongest, and nothing changes its size or
+  place. An app has nothing to do.
+
 ## 0.453.0 (2026-12-31)
 
 - In the `messaging` template, the line under the first screen's box can offer several things to press: `press` in what
