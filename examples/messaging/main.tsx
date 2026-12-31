@@ -260,4 +260,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew,comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew, comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };

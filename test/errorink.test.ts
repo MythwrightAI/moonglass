@@ -57,6 +57,20 @@ test('white words can be read on the red ground of a button that deletes for goo
   }
 });
 
+test('a folded comment’s line can be read on the page and on a panel in every look (decision 0234)', () => {
+  assert.match(sheet('comments.css'), /\.mg-commented-folded \{[^}]*color: color-mix\(in srgb, var\(--mg-text\) 25%, var\(--mg-dim\)\);/);
+  const failures: string[] = [];
+  for (const { name, of } of looks) {
+    for (const where of ['mg-bg', 'mg-panel-solid']) {
+      const [text, dim, ground] = [of('mg-text'), of('mg-dim'), of(where)];
+      if (!text || !dim || !ground) continue;
+      const ratio = against(mixed(text, dim, 0.25), ground);
+      if (ratio < LEAST) failures.push(`${name} on ${where} ${ratio.toFixed(2)} to 1`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 // The small words of a menu (moonglass-434, 436): a sentence said, a line's hint, the words and keys at its end. Each takes
 // one ink the sheets say once, stronger on the line that is lit.
 const inMenus = () => sheet('menu.css') + sheet('menulooks.css');

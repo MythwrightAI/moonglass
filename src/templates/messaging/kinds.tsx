@@ -168,7 +168,7 @@ function Document({ desk, thing }: { desk: MessagingDesk; thing: MessagingDocume
   if (!comments) return page;
   const people = desk.source.people();
   return (
-    <CommentedProse source={comments} drafts={desk.commentDrafts(thing.id)} label={thing.title} layout="list" listHeading="Comments" people={people.map((one) => one.name)} me={personOf(desk, desk.source.me())?.name ?? 'You'}>
+    <CommentedProse source={comments} drafts={desk.commentDrafts(thing.id)} label={thing.title} layout="under" people={people.map((one) => one.name)} me={personOf(desk, desk.source.me())?.name ?? 'You'}>
       {page}
     </CommentedProse>
   );

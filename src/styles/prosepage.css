@@ -60,7 +60,8 @@
   margin: 0 auto;
 }
 
-.mg-prose[data-look='page'] :is(h1, h2, h3, h4, h5, h6) {
+/* As prose.css has it, what a part stands among the words (`.mg-prose-place`) is passed by. */
+.mg-prose[data-look='page'] :is(h1, h2, h3, h4, h5, h6):where(:not(.mg-prose-place *)) {
   margin: 1.6em 0 0.5em;
   padding: 0;
   border: 0;
@@ -70,50 +71,50 @@
   text-transform: none;
 }
 
-.mg-prose[data-look='page'] h1 {
+.mg-prose[data-look='page'] h1:where(:not(.mg-prose-place *)) {
   margin-top: 0.4em;
   font-size: 2em;
   letter-spacing: -0.01em;
 }
 
-.mg-prose[data-look='page'] h2 {
+.mg-prose[data-look='page'] h2:where(:not(.mg-prose-place *)) {
   font-size: 1.45em;
 }
 
-.mg-prose[data-look='page'] h3 {
+.mg-prose[data-look='page'] h3:where(:not(.mg-prose-place *)) {
   font-size: 1.18em;
 }
 
-.mg-prose[data-look='page'] :is(h4, h5, h6) {
+.mg-prose[data-look='page'] :is(h4, h5, h6):where(:not(.mg-prose-place *)) {
   font-size: 1em;
 }
 
-.mg-prose[data-look='page'] p {
+.mg-prose[data-look='page'] p:where(:not(.mg-prose-place *)) {
   margin: 0.7em 0;
 }
 
-.mg-prose[data-look='page'] :is(ul, ol) {
+.mg-prose[data-look='page'] :is(ul, ol):where(:not(.mg-prose-place *)) {
   margin: 0.7em 0;
   padding-left: 1.5em;
 }
 
-.mg-prose[data-look='page'] li,
-.mg-prose[data-look='page'] li + li {
+.mg-prose[data-look='page'] li:where(:not(.mg-prose-place *)),
+.mg-prose[data-look='page'] li + li:where(:not(.mg-prose-place *)) {
   margin: 0.2em 0;
 }
 
-.mg-prose[data-look='page'] li > p {
+.mg-prose[data-look='page'] li > p:where(:not(.mg-prose-place *)) {
   margin: 0.2em 0;
 }
 
-.mg-prose[data-look='page'] a {
+.mg-prose[data-look='page'] a:where(:not(.mg-prose-place *)) {
   color: var(--mg-page-link);
   text-decoration: underline;
   text-decoration-color: currentColor;
   text-underline-offset: 2px;
 }
 
-.mg-prose[data-look='page'] blockquote {
+.mg-prose[data-look='page'] blockquote:where(:not(.mg-prose-place *)) {
   margin: 1em 0;
   padding: 0.1em 0 0.1em 1em;
   border: 0;
@@ -121,7 +122,7 @@
   color: var(--mg-page-quiet);
 }
 
-.mg-prose[data-look='page'] hr {
+.mg-prose[data-look='page'] hr:where(:not(.mg-prose-place *)) {
   height: 0;
   margin: 2em 0;
   border: 0;
@@ -129,7 +130,7 @@
   background: none;
 }
 
-.mg-prose[data-look='page'] code {
+.mg-prose[data-look='page'] code:where(:not(.mg-prose-place *)) {
   padding: 0.1em 0.35em;
   border-radius: var(--mg-radius-page-code);
   background: var(--mg-page-tint);
@@ -175,13 +176,13 @@
   width: 100%;
 }
 
-.mg-prose[data-look='page'] table {
+.mg-prose[data-look='page'] table:where(:not(.mg-prose-place *)) {
   width: 100%;
   font-size: max(var(--mg-least, 12px), 0.95em);
   font-variant-numeric: normal;
 }
 
-.mg-prose[data-look='page'] :is(th, td) {
+.mg-prose[data-look='page'] :is(th, td):where(:not(.mg-prose-place *)) {
   padding: 6px 10px;
   border: 1px solid var(--mg-page-rule);
   line-height: inherit;
@@ -190,11 +191,11 @@
   overflow-wrap: break-word;
 }
 
-.mg-prose[data-look='page'] th {
+.mg-prose[data-look='page'] th:where(:not(.mg-prose-place *)) {
   background: var(--mg-page-tint);
   font-weight: 600;
 }
 
-.mg-prose[data-look='page'] del {
+.mg-prose[data-look='page'] del:where(:not(.mg-prose-place *)) {
   color: var(--mg-page-quiet);
 }
