@@ -608,6 +608,8 @@ nothing while a field has the keyboard, no backdrop or motion off said and turne
 `node test/commentfiles.mjs` (files with a comment: a picture pasted into a reply and a file alone drawn in the thread, none
 offered and one refused in a sentence where the source takes none; a thread opened by its id from the app's own list,
 in view, its words lit and the keyboard in its reply, a resolved one shown again),
+`node test/commentstores.mjs` (comments given another store while they stay drawn, on a page of its own: nothing written
+or on its way for the last shown under the new one, and the first given back has its words; it needs `./build` and no server),
 `node test/storage.mjs` (the Storage: a bar in parts named in its own order, nearly full and full said in words, the
 breakdown opened and walked by the keys with its sizes lined up, what is ticked summed and freed, going, done and refused,
 counted, counting, never and failed, in a narrow room and at flat; the shots `storage-section` and `storage-free`),
@@ -782,7 +784,7 @@ every key's reach while hidden; at 390 px the browser's undo going on in it, its
 `node test/newline.mjs` (a new line of code under the one before, on a page of its own: a Python function written by the keys
 with no space typed, each new line and step back one Ctrl+Z, with room below and without; a new line with no key, a word
 being put together, an app's offers, Tab, and a box with no step as before; it needs no server).
-All two hundred and sixty use `src/check/browser.mjs`.
+All two hundred and sixty-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

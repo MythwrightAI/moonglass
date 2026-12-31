@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.456.0 (2026-12-31)
+
+- A comment half written is no longer lost. In `CommentedProse` and `CommentedText`, going from thread to thread keeps
+  what is written in each box, and a new comment keeps its words as a thread is opened, from the page or by the app's own
+  list. Beginning a new comment on other words takes its words along, as before. Cancel lets them go. Words sent and
+  refused come back, though the box was gone by then. An app has nothing to do.
+- New option `drafts` on both: give each text a store of its own, `commentDrafts()`, and what is half written, and the
+  thread that was open with words in it, are there again after the comments are closed and drawn anew. A new store in its
+  place lets go of everything, as when somebody signs out. Words only: files added and not sent are not kept, and nothing
+  is kept over a reload.
+- `Composer` has `returned`, by which refused words are put back into the box drawn in place of the one that sent them.
+- In the `messaging` template, comments on a document keep what is half written: closed by ×, Esc or Back, with another
+  channel read in between, and all of it let go of when nobody is signed in any more.
+
 ## 0.455.0 (2026-12-31)
 
 - In the `messaging` template, the line that says what a conversation or a board is for can be read whole where it is cut

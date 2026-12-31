@@ -549,6 +549,144 @@ try {
       await close();
     }
   }
+  // ---- A comment half written, after what it was in was closed (moonglass-438) ----
+  for (const width of [1280, 400]) {
+    const finger = width === 400;
+    const own = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce', hasTouch: finger, isMobile: finger });
+    const page = await own.newPage();
+    heardOf(page);
+    const till = (what, given) => page.waitForFunction(what, given, { timeout: 5000 }).then(() => true, () => false);
+    const press = (selector) => (finger ? page.tap(selector) : page.click(selector));
+    const REPLY = `${OPENED} .mg-thread-reply textarea`;
+    const NEW = `${OPENED} [data-thread="new"] textarea`;
+    const reads = (selector, words) => till(({ selector, words }) => document.querySelector(selector)?.value === words, { selector, words });
+    const open = async () => {
+      await press('[data-thing="beds"] button');
+      await page.waitForSelector(`${OPENED}[data-made="document"] .mg-commented-line`);
+    };
+    const gone = () => till(() => !document.querySelector('[data-messaging-opened]'));
+    // A phone has no × over what is opened: its way out is ‹.
+    const way = `${OPENED} ${finger ? '.msg-back' : '.msg-shut'}`;
+    const shut = async () => {
+      await press(way);
+      await gone();
+    };
+    const begin = async () => {
+      await page.evaluate((opened) => {
+        const words = [...document.querySelectorAll(`${opened} .mg-commented-page p`)][0].firstChild;
+        const range = document.createRange();
+        range.setStart(words, 0);
+        range.setEnd(words, 'Kale by the gate'.length);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+      }, OPENED);
+      await page.focus(`${OPENED} .mg-commented-page`);
+      await page.keyboard.press('Control+Alt+m');
+      await page.waitForSelector(NEW);
+    };
+    const send = async (box) => {
+      await page.focus(box);
+      await page.keyboard.press('Enter');
+    };
+    const hold = () => page.evaluate(() => window.moonglassDemo.comments.hold());
+    const answer = (why) => page.evaluate(async (why) => {
+      window.moonglassDemo.comments.answer(why ?? undefined);
+      await new Promise((done) => setTimeout(done, 50));
+    }, why ?? null);
+
+    await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&nosky`);
+    await open();
+    await press(`${OPENED} .mg-commented-line`);
+    await page.fill(REPLY, 'Not before May');
+    if (!finger) await page.screenshot({ path: 'test/out/comment-half-written.png' });
+    await shut();
+    await open();
+    said(await reads(REPLY, 'Not before May'), `${width} px: a reply half written is there after the document was closed by ${finger ? '‹' : '×'}`);
+    if (!finger) await page.screenshot({ path: 'test/out/comment-opened-again.png' });
+    said(await page.evaluate(() => !(document.activeElement instanceof HTMLTextAreaElement && document.activeElement.closest('[data-messaging-opened]'))), `${width} px: and the keyboard is not put in it`);
+    await page.focus(REPLY);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    const escaped = await gone();
+    await open();
+    said(escaped && (await reads(REPLY, 'Not before May')), `${width} px: and after Esc twice`);
+    await page.goBack();
+    const back = await gone();
+    await open();
+    said(back && (await reads(REPLY, 'Not before May')), `${width} px: and after Back`);
+
+    await begin();
+    await page.fill(NEW, 'Which kale');
+    await shut();
+    await page.evaluate(() => (location.hash = '#/in/plots'));
+    await till(() => document.querySelector('.msg-room:not([hidden]) .msg-title')?.textContent === '#plots');
+    await page.evaluate(() => (location.hash = '#/'));
+    await till(() => document.querySelector('.msg-room:not([hidden]) .msg-title')?.textContent === 'Almanac');
+    await open();
+    const quote = await page.textContent(`${OPENED} [data-thread="new"] .mg-thread-quote`);
+    // Beginning it closed the thread that was open, as ever: its words are there as it is pressed again.
+    await press(`${OPENED} .mg-commented-line`);
+    said((await reads(NEW, 'Which kale')) && quote === 'Kale by the gate' && (await reads(REPLY, 'Not before May')), `${width} px: with another channel read in between, a new comment stands open on its words, and the reply’s are in its box (${quote})`);
+    if (finger) await page.screenshot({ path: 'test/out/comment-opened-again-400.png' });
+
+    // Refused after the document was closed.
+    await hold();
+    await send(REPLY);
+    await send(NEW);
+    await shut();
+    await answer('The shed is shut.');
+    await open();
+    said((await reads(REPLY, 'Not before May')) && (await reads(NEW, 'Which kale')), `${width} px: refused with the document closed, the words of both are back in their boxes`);
+
+    // Refused with it opened again before the answer: before what was typed since.
+    await hold();
+    await send(REPLY);
+    await shut();
+    await open();
+    await press(`${OPENED} .mg-commented-line`);
+    await page.fill(REPLY, 'or June');
+    await answer('The shed is shut.');
+    said(await reads(REPLY, 'Not before May\nor June'), `${width} px: refused once it was opened again, they come before what was typed since`);
+
+    // Taken after the document was closed.
+    await hold();
+    await send(REPLY);
+    await send(NEW);
+    await shut();
+    await answer();
+    await open();
+    const taken = await till(({ opened }) => !document.querySelector(`${opened} [data-thread="new"]`), { opened: OPENED });
+    await press(`${OPENED} .mg-commented-line`);
+    said(taken && (await reads(REPLY, '')), `${width} px: taken with the document closed, nothing comes back`);
+
+    // Cancel.
+    await begin();
+    await page.fill(NEW, 'Never mind');
+    await press(`${OPENED} [data-thread="new"] button:text-is("Cancel")`);
+    await shut();
+    await open();
+    said((await page.locator(NEW).count()) === 0, `${width} px: a comment cancelled is gone`);
+
+    // Signed out, with words in one box and another on its way.
+    await press(`${OPENED} .mg-commented-line`);
+    await page.fill(REPLY, 'On its way');
+    await hold();
+    await send(REPLY);
+    await begin();
+    await page.fill(NEW, 'Only half');
+    if (!finger) await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await press(way);
+    await page.evaluate(() => window.moonglassDemo.signOut());
+    await page.waitForSelector('button:text("Sign in")');
+    await press('button:text("Sign in")');
+    await page.waitForSelector('[data-thing="beds"]');
+    await answer('The shed is shut.');
+    await open();
+    const clean = (await page.locator(NEW).count()) === 0;
+    await press(`${OPENED} .mg-commented-line`);
+    said(clean && (await reads(REPLY, '')), `${width} px: signed out and in again, nothing half written or on its way is there`);
+    await own.close();
+  }
   said(wrong.length === 0, `nothing goes wrong meanwhile${wrong.length ? `: ${[...new Set(wrong)].join('; ')}` : ''}`);
 } finally {
   await browser.close();

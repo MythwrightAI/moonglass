@@ -120,6 +120,11 @@ export interface ComposerProps {
    */
   onTaken?: (left: boolean) => void;
   /**
+   * Handed, while it is drawn, what puts back words another box sent from here and had refused after it was gone
+   * (moonglass-438): before what is written now, with the sentence under the field.
+   */
+  returned?: (put: (words: string, why: string) => void) => () => void;
+  /**
    * How it is laid out (gap 100): `inline` (the + and Send in the field's row, the tools over it) or `bar`, as
    * Mythwright's channels draw it: one bar over the words with attaching, the emoji, the tools, Widen, a second send and
    * Send, folding under "…" in Mythwright's order as it narrows, the words under it; `tools: true` is then Mythwright's
@@ -162,7 +167,7 @@ let offerLists = 0;
  * @also chat input, message box, reply, comment box, attach a photo, send
  * @not for a message that is sent; not an editor of a document that is kept.
  */
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, wideLabel, second, onFiles, noFiles, spellcheck = false, onTaken }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, wideLabel, second, onFiles, noFiles, spellcheck = false, onTaken, returned }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
   const emojiGiven: BarEmoji | null = emoji === true ? {} : emoji || null;
@@ -369,19 +374,27 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     const change = (now: Held) => (refused ? (clearAtOnce ? wordsRefused(words, now) : null) : clearAtOnce ? null : wordsTaken(words, now));
     const typed = written.current !== (clearAtOnce ? '' : words);
     settling.settle(typed && change(heldNow(field.current, written.current)) !== null, !refused, () => {
-      const next = change(heldNow(field.current, written.current));
-      if (next) {
-        // Not by `write`, which would take away the sentence a refusal has just said.
-        putHeld(field.current, next);
-        settling.wrote();
-        written.current = next.text;
-        setText(next.text);
-        onText?.(next.text);
-        setCaret(next.start);
-      }
+      hold(change(heldNow(field.current, written.current)));
       if (!refused) onTaken?.(written.current.trim() !== '' || filed.current.length > 0);
     });
   };
+  // Words changed by an answer, not by `write`, which would take away the sentence a refusal has just said.
+  const hold = (next: Held | null) => {
+    if (!next) return;
+    putHeld(field.current, next);
+    settling.wrote();
+    written.current = next.text;
+    setText(next.text);
+    onText?.(next.text);
+    setCaret(next.start);
+  };
+  const putBack = useRef<(words: string, why: string) => void>(() => {});
+  putBack.current = (words, why) => {
+    setNote(why);
+    setRefused(true);
+    settling.settle(written.current !== '', false, () => hold(wordsRefused(words, heldNow(field.current, written.current))));
+  };
+  useLayoutEffect(() => returned?.((words, why) => putBack.current(words, why)), []);
   const take = (offer: Offer) => {
     if (!asked) return;
     const done = completeWith(text, asked.start, caret, offer.insert);

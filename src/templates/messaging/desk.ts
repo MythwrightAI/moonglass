@@ -4,6 +4,7 @@
 // right. All of it is let go of once nobody is signed in any more.
 
 import type { MoonGlass } from '../../core/app.ts';
+import { commentDrafts, type CommentDrafts } from '../../core/comments.ts';
 import type { MessageSource } from '../../core/messages.ts';
 import type { MessagingOpened, MessagingPlace, MessagingWay } from '../../core/messaging.ts';
 import { addressOfMessaging, keyOfWhere, markOf, MESSAGING_ONE, messagingBack, messagingClose, messagingLink, messagingRound, openedOf, placeOfMessaging, sameWhere, whereOf } from '../../core/messaging.ts';
@@ -20,6 +21,8 @@ const HOME: MessagingWhere = { at: 'home' };
 export class MessagingDesk {
   /** The words not sent yet, by the box they are in: a conversation's, or a thread's. */
   readonly drafts = new Map<string, string>();
+  /** And those half written on each thing's comments, by its space. */
+  private readonly commented = new Map<string, CommentDrafts>();
   /** The width the view has, as it was last measured. */
   width: number;
   /** One more each time all is let go of, so that nothing drawn before is drawn again. */
@@ -251,9 +254,21 @@ export class MessagingDesk {
     }
   }
 
+  /** Where what is half written on a thing's comments is kept while it is closed. */
+  commentDrafts(thing: string): CommentDrafts {
+    const key = `${this.source.space().id}/${thing}`;
+    const had = this.commented.get(key);
+    if (had) return had;
+    const made = commentDrafts();
+    this.commented.set(key, made);
+    return made;
+  }
+
   /** Nobody is signed in any more: everything a reader had in hand is let go of at once, and nothing is behind Back here. */
   empty(): void {
     this.drafts.clear();
+    // New stores in place of the old: an answer still on its way, or a box still leaving, writes to what nobody reads.
+    this.commented.clear();
     // What a notice says may be the app's.
     for (const one of this.app.toasts.list) this.app.toasts.dismiss(one.id);
     this.begin();

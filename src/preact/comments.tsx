@@ -8,11 +8,12 @@
 
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Anchor, CommentSource, Said, Thread } from '../core/comments.ts';
+import type { Anchor, CommentDrafts, CommentSource, Said, Thread } from '../core/comments.ts';
 import { anchorNow, anchorOf, filesRefused, folded, foldSaid, marginTops, mentionsIn, stretchesOf } from '../core/comments.ts';
 import { ask } from '../core/cells.ts';
 import type { Offer } from '../core/compose.ts';
 import { Attachments } from './attachments.tsx';
+import { DraftedComposer, useWriting } from './commentdrafts.tsx';
 import { Composer, Sending } from './composer.tsx';
 import { motionNow } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
@@ -29,6 +30,11 @@ export interface CommentedTextProps {
   me: string;
   /** Handed, once, what opens a thread by its id, for an app's own list of them (moonglass-148). */
   onOpens?: (open: OpenThread) => void;
+  /**
+   * Where words half written are kept, and which thread was open (moonglass-438): one for each text, held by the app
+   * (`commentDrafts()`), and they are there again when this is drawn again. Left out, they last as long as it is drawn.
+   */
+  drafts?: CommentDrafts;
   /** The browser's own spell check in the comments' boxes; off until an app asks for it. */
   spellcheck?: boolean;
 }
@@ -92,25 +98,26 @@ function chosenIn(root: HTMLElement): { start: number; end: number } | null {
  * @panel
  * @also review, annotate, feedback, notes in the margin
  */
-export function CommentedText({ text, source, label, people, offers, me, onOpens, spellcheck }: CommentedTextProps) {
+export function CommentedText({ text, source, label, people, offers, me, onOpens, spellcheck, drafts }: CommentedTextProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const words = useRef<HTMLDivElement>(null);
   const margin = useRef<HTMLDivElement>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const writing = useWriting(drafts);
+  const { chosen, drafting, outgoing, setChosen, setOutgoing } = writing;
   const [asking, setAsking] = useState<Anchor | null>(null);
-  const [drafting, setDrafting] = useState<Anchor | null>(null);
   const [resolvedToo, setResolvedToo] = useState(false);
-  const [outgoing, setOutgoing] = useState<Record<string, Said[]>>({});
+  // A new comment's words as they are in the text now: none where they are gone.
+  const draftAt = drafting && anchorNow(text, drafting);
   const threads = source.threads();
   const placed = useMemo(() => threads.map((one) => ({ thread: one, anchor: anchorNow(text, one.anchor) })), [threads, text]);
   const shown = placed.filter((one) => one.anchor && (resolvedToo || !one.thread.resolved));
   const gone = placed.filter((one) => !one.anchor && (resolvedToo || !one.thread.resolved));
-  const marks = [...shown.map((one) => ({ id: one.thread.id, anchor: one.anchor! })), ...(drafting ? [{ id: 'new', anchor: drafting }] : [])];
+  const marks = [...shown.map((one) => ({ id: one.thread.id, anchor: one.anchor! })), ...(draftAt ? [{ id: 'new', anchor: draftAt }] : [])];
   const stretches = stretchesOf(text, marks);
   const root = useRef<HTMLDivElement>(null);
   const opened = (thread: Thread) => {
     if (thread.resolved) setResolvedToo(true);
-    setDrafting(null);
+    writing.putAway();
     setChosen(thread.id);
   };
   useOpened(threads, root, opened, (thread) => words.current?.querySelector(`[data-threads~="${CSS.escape(thread)}"]`), onOpens);
@@ -135,7 +142,7 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
       card.style.top = `${at}px`;
       lowest = Math.max(lowest, at + card.offsetHeight);
     }
-    side.style.minHeight = `${lowest}px`;
+    side.style.minHeight = `${standLoose(side, tops, lowest)}px`;
   });
 
   // Words chosen in the text offer Comment beside them.
@@ -149,13 +156,13 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
     if (!anchor) return;
     setAsking(null);
     setChosen(null);
-    setDrafting(anchor);
+    writing.begin(anchor);
   };
   const send = async (thread: string | null, said: string, files: readonly File[]): Promise<string | void> => {
     const key = thread ?? 'new';
     const mine = outgoingSaid(me, said, files);
     setOutgoing((was) => ({ ...was, [key]: [...(was[key] ?? []), mine] }));
-    const answer = await ask(() => (thread ? source.reply(thread, said, files) : source.start(drafting!, said, files)));
+    const answer = await ask(() => (thread ? source.reply(thread, said, files) : source.start(draftAt ?? drafting!, said, files)));
     setOutgoing((was) => ({ ...was, [key]: (was[key] ?? []).filter((one) => one !== mine) }));
     if (!answer.ok) return answer.why!;
   };
@@ -212,8 +219,9 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
         shown={shown.map((one) => one.thread)}
         gone={gone.map((one) => one.thread)}
         drafting={drafting}
-        onCancel={() => setDrafting(null)}
-        onStarted={(started) => setDrafting((now) => (now === started ? null : now))}
+        drafts={writing.drafts}
+        onCancel={writing.cancel}
+        onStarted={writing.started}
         chosen={chosen}
         onChoose={setChosen}
         outgoing={outgoing}
@@ -253,6 +261,8 @@ export interface CommentMarginProps {
   noFiles?: string;
   resolve: (thread: Thread) => void;
   spellcheck?: boolean;
+  /** Where what is half written is kept; left out, each box forgets it as it goes. */
+  drafts?: CommentDrafts;
 }
 
 /**
@@ -260,7 +270,16 @@ export interface CommentMarginProps {
  * words since changed.
  * @also thread, notes, discussion, feedback
  */
-export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, onStarted, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve, spellcheck }: CommentMarginProps) {
+export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, onStarted, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve, spellcheck, drafts }: CommentMarginProps) {
+  const draftBox = drafting && {
+    clearAtOnce: true,
+    spellcheck,
+    label: 'Your comment',
+    placeholder: 'Comment, @ to mention',
+    offers,
+    noFiles,
+    onTaken: (left: boolean) => !left && onStarted?.(drafting),
+  };
   return (
     <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
       <div class="mg-commented-margin-head">
@@ -280,26 +299,41 @@ export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, 
                 <SaidLine said={one} people={people} />
               </Sending>
             ))}
-            <Composer clearAtOnce spellcheck={spellcheck} label="Your comment" placeholder="Comment, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => send(null, sent.text, sent.files)} onTaken={(left) => !left && onStarted?.(drafting)} />
+            {drafts ? (
+              <DraftedComposer {...draftBox!} drafts={drafts} of={null} anchor={drafting} send={(said, files) => send(null, said, files)} />
+            ) : (
+              <Composer {...draftBox!} onSend={(sent) => send(null, sent.text, sent.files)} />
+            )}
             <button type="button" class="mg-thread-quiet" onClick={onCancel}>
               Cancel
             </button>
           </div>
         )}
         {shown.map((thread) => (
-          <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} spellcheck={spellcheck} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} />
+          <Discussion key={thread.id} drafts={drafts} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} spellcheck={spellcheck} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} />
         ))}
       </div>
       {gone.length > 0 && (
         <div class="mg-commented-gone">
           <p>On words since changed</p>
           {gone.map((thread) => (
-            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} spellcheck={spellcheck} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} still />
+            <Discussion key={thread.id} drafts={drafts} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} spellcheck={spellcheck} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} still />
           ))}
         </div>
       )}
     </aside>
   );
+}
+
+/**
+ * A new comment whose words are not found stands under those placed beside theirs. Answers how low the threads reach.
+ */
+export function standLoose(side: HTMLElement, tops: ReadonlyMap<string, number>, lowest: number): number {
+  const loose = side.querySelector<HTMLElement>('[data-thread="new"]');
+  if (!loose || tops.has('new')) return lowest;
+  const at = lowest && lowest + 8;
+  loose.style.top = `${at}px`;
+  return at + loose.offsetHeight;
 }
 
 /** Where Comment stands: beside the end of the words chosen, inside the text's box. */
@@ -351,15 +385,18 @@ export interface DiscussionProps {
   onResolve: () => void;
   /** Its words are gone from the text. */
   still?: boolean;
+  /** Where what is half written in its reply is kept; left out, the box forgets it as it goes. */
+  drafts?: CommentDrafts;
 }
 
 /**
  * A thread in the margin: its words, its comments folded past three, and, open, a reply and Resolve.
  * @also comment thread, conversation, feedback
  */
-export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, noFiles, onResolve, still = false, spellcheck }: DiscussionProps) {
+export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, noFiles, onResolve, still = false, spellcheck, drafts }: DiscussionProps) {
   const [unfolded, setUnfolded] = useState(false);
   const shown = folded(thread.said, unfolded);
+  const box = { clearAtOnce: true, spellcheck, label: `Reply on “${thread.anchor.quote}”`, placeholder: 'Reply, @ to mention', offers, noFiles };
   return (
     <div
       class={`mg-thread${open ? ' mg-thread-chosen' : ''}${thread.resolved ? ' mg-thread-resolved' : ''}${still ? ' mg-thread-still' : ''}`}
@@ -395,7 +432,7 @@ export function Discussion({ thread, people, offers, open, outgoing = [], onOpen
       ))}
       {open && (
         <div class="mg-thread-reply">
-          <Composer clearAtOnce spellcheck={spellcheck} label={`Reply on “${thread.anchor.quote}”`} placeholder="Reply, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => onReply(sent.text, sent.files)} />
+          {drafts ? <DraftedComposer {...box} drafts={drafts} of={thread.id} anchor={thread.anchor} send={onReply} /> : <Composer {...box} onSend={(sent) => onReply(sent.text, sent.files)} />}
           <button type="button" class="mg-thread-quiet" onClick={onResolve}>
             {thread.resolved ? 'Reopen' : 'Resolve'}
           </button>
