@@ -66,7 +66,7 @@ export interface MessagingOptions extends TemplateOptions {
   sections: string[];
   /** How fast the sample's agents answer: 1 as usual, 0 at once. */
   pace: number;
-  /** The time the sample is played at (`2026-12-30 10:00`), so that its pictures stay the same; the clock's where empty. */
+  /** The time it stands at (`2026-12-30 10:00`), with an app's own source too, so that its pictures stay the same; the clock's where empty. */
   now: string;
 }
 

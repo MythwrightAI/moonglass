@@ -236,7 +236,8 @@ the conversation with one main agent, which is home, with the channels and board
   last are `unread`, and `archived`.
 - `answer` and `made`: what the main agent says first, and what it then makes, each a card with what it `said`. A list of
   `tasks` is a board of the list too. `work`: what the others are at (`who`, `in`, `steps`).
-- `sections` of the settings (`look`, `people`, `security`, `where`), `pace` (0 answers at once), `now` (the time it is played at).
+- `sections` of the settings (`look`, `people`, `security`, `where`), `pace` (0 answers at once), `now` (the time it stands at, for
+  pictures that stay the same, with a source of your own too; left out, it is the clock's).
 
 - `backdrop`: `space`, as it comes, or `none`. With `space` empty space lies behind the whole app
   (decision [0233](decisions/0233-empty-space-is-a-fifth-backdrop.md)): bright on the first screen, going forward once as the reader's first words begin

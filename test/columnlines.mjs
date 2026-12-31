@@ -1,8 +1,8 @@
 // The Stones in grid iron, a column's menu with Mythwright's lines (gap 226): its head's mark a button choosing the
 // column's icon, 28 px; the kit's lines in the app's order among its own (Change type, Calculate, Freeze up to here,
 // Insert, Duplicate, Delete); what a line holds now at its end in the faint ink at 12 px before its ›; at the foot a quiet
-// line and words said in the faint ink at 12 px, the words never chosen; Calculate's lines by the keys, what it holds said
-// again. The shot `column-lines`.
+// line in the faint ink and words said in an ink that can be read, at 12 px, never chosen, marked by a drag and copied
+// with the menu open (moonglass-434); Calculate's lines by the keys, what it holds said again. The shot `column-lines`.
 //
 //   node test/columnlines.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -49,6 +49,8 @@ try {
     root.append(probe);
     probe.style.color = 'var(--mg-faint)';
     const faint = getComputedStyle(probe).color;
+    probe.style.color = 'color-mix(in srgb, var(--mg-text) 25%, var(--mg-dim))';
+    const readable = getComputedStyle(probe).color;
     probe.remove();
     const lines = [...root.querySelectorAll('.mg-menu-item, .mg-menu-note, .mg-menu-line')].map((one) =>
       one.classList.contains('mg-menu-line') ? '—' : one.classList.contains('mg-menu-note') ? `note:${one.textContent}` : one.querySelector('.mg-menu-label').textContent,
@@ -64,6 +66,7 @@ try {
     const f = figure.getBoundingClientRect();
     return {
       faint,
+      readable,
       lines,
       said: [said.textContent, getComputedStyle(said).color, getComputedStyle(said).fontSize, f.right - s.right, more ? more.getBoundingClientRect().left - s.right : null],
       quiet: quiet ? [getComputedStyle(quiet).color, getComputedStyle(quiet).fontSize] : null,
@@ -79,7 +82,7 @@ try {
   );
   said(menu.said[0] === 'Nothing' && menu.said[1] === menu.faint && menu.said[2] === '12px' && menu.said[4] !== null && menu.said[4] >= 0, `what Calculate holds now at its end, "${menu.said[0]}" in the faint ink at ${menu.said[2]}, before its ›`);
   said(menu.quiet?.[0] === menu.faint && menu.quiet?.[1] === '12px', `a quiet line at the foot in the faint ink at ${menu.quiet?.[1]}`);
-  said(menu.note?.[0] === menu.faint && menu.note?.[1] === '12px' && menu.note?.[2] === 'presentation', 'words said at the foot in the faint ink at 12 px, never a line');
+  said(menu.note?.[0] === menu.readable && menu.note?.[0] !== menu.faint && menu.note?.[1] === '12px' && menu.note?.[2] === 'presentation', `words said at the foot in an ink that can be read (${menu.note?.[0]}) at 12 px, never a line`);
   said(menu.mark && near(menu.mark[0], 28) && near(menu.mark[1], 28) && menu.mark[2] === 'Icon of Carts', `the head's mark a button, ${menu.mark?.[0]} px, "${menu.mark?.[2]}"`);
   said(menu.danger.join() === 'Delete column', 'Delete column in the danger ink');
   await page.mouse.move(10, 890);
@@ -91,6 +94,47 @@ try {
   await page.keyboard.press('End');
   const last = await page.evaluate((open) => document.querySelector(`${open} .mg-menu-item[data-current] .mg-menu-label`)?.textContent, open);
   said(last?.startsWith('Declared by'), `End to the quiet line, the words under it passed by (${last})`);
+  const lit = () => page.evaluate((open) => document.querySelector(`${open} .mg-menu-item[data-current] .mg-menu-label`)?.textContent, open);
+  await page.keyboard.press('ArrowDown');
+  const first = await lit();
+  await page.keyboard.press('ArrowUp');
+  const back = await lit();
+  said(first === 'Change type' && back === last, `↓ and ↑ pass the words by too (${first}, ${back})`);
+
+  // The words marked by a drag and copied, the menu open meanwhile.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  const words = await page.evaluate((open) => {
+    const note = document.querySelector(`${open} .mg-menu-note`);
+    const range = document.createRange();
+    range.selectNodeContents(note);
+    const all = range.getClientRects();
+    const from = all[0];
+    const to = all[all.length - 1];
+    return { text: note.textContent, from: [from.left + 0.5, from.top + from.height / 2], to: [to.right - 0.5, to.top + to.height / 2] };
+  }, open);
+  const toastsBefore = await page.evaluate(() => document.querySelectorAll('.mg-toast').length);
+  const drag = async (from, to) => {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 8 });
+    await page.mouse.up();
+  };
+  const marked = () => page.evaluate(() => getSelection().toString());
+  await drag(words.from, words.to);
+  const selected = await marked();
+  await page.keyboard.press('Control+c');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  said(selected.trim() === words.text && copied.trim() === words.text && (await page.locator(open).count()) === 1, `the words marked by a drag ("${selected}") and copied by Ctrl+C ("${copied}"), the menu still open`);
+
+  // A drag from the words onto a line chooses nothing.
+  await page.evaluate(() => getSelection().removeAllRanges());
+  const line = await page.locator(`${open} .mg-menu-item:has-text("Duplicate column")`).boundingBox();
+  await drag(words.from, [line.x + line.width / 2, line.y + line.height / 2]);
+  const toastsAfter = await page.evaluate(() => document.querySelectorAll('.mg-toast').length);
+  const still = await page.locator(open).count();
+  said(still === 1 && toastsAfter === toastsBefore, `a drag from the words onto a line chooses nothing, the menu still open (${still} menu, ${toastsAfter - toastsBefore} new toasts)`);
+  await page.evaluate(() => getSelection().removeAllRanges());
 
   // Calculate's lines by the keys, then what it holds said again.
   const at = (label) => page.evaluate(([open, label]) => [...document.querySelectorAll(`${open} .mg-menu-item`)].findIndex((one) => one.querySelector('.mg-menu-label')?.textContent === label), [open, label]);

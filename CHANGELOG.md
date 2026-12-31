@@ -13,7 +13,16 @@ checked with, and its own check says when the moon glass beside it is another.
 - The box no longer moves as things to press come or go, where the first fits beside the words. For that, a line of an app's
   own words with nothing to press keeps the room of one, so the box over it stands 6.5 px higher than before, and 14.5 under
   a finger.
+- `now`, the time the `messaging` template stands at for pictures that stay the same, holds with an app's own source too: it was
+  taken for the sample alone. An app that gives none goes by the clock, as before.
 - With motion reduced, the stars behind the messaging app are now also cleared from behind words that come or grow later.
+
+## 0.452.0 (2026-12-31)
+
+- The words a menu says (a `heading` with `note`, and "Nothing here.") can be read: they are no longer in the faintest
+  grey, and are 4.5 to 1 or more against the menu in every look, dark and light.
+- They can be marked with the pointer and copied, and the menu stays open meanwhile. The lines that can be chosen are as
+  they were.
 
 ## 0.451.0 (2026-12-30)
 

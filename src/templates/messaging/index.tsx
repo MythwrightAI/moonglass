@@ -78,7 +78,7 @@ function parts(app: MoonGlass, options: MessagingOptions, kit: Kit): Parts {
   const source = handed.source ?? sample!;
   const desk = new MessagingDesk(app, source, kit.say);
   const kinds = messagingKinds(desk, handed.things);
-  const set = sample ? Date.parse(options.now.replace(' ', 'T')) : Number.NaN;
+  const set = Date.parse(options.now.replace(' ', 'T'));
   let picker: (() => void) | null = null;
 
   const sky = options.backdrop === 'space';

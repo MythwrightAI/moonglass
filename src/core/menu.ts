@@ -25,8 +25,9 @@ export type MenuItem =
   | { kind?: 'item'; id: string; label: string; hint?: string; said?: string; quiet?: boolean; face?: Someone; mark?: string; wrap?: boolean; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
   | { kind: 'separator'; id?: string }
   /**
-   * A quiet heading over the items under it, never chosen (gap 62); with `note`, words said rather than a heading, in
-   * the faint ink at 12 px and wrapping, as Mythwright's column menu says at its foot who keeps a table (gap 226).
+   * A quiet heading over the items under it, never chosen (gap 62); with `note`, words said rather than a heading, at
+   * 12 px and wrapping, in an ink that can be read and marked to be copied (moonglass-434), as Mythwright's column menu
+   * says at its foot who keeps a table (gap 226).
    */
   | { kind: 'heading'; id?: string; label: string; note?: boolean };
 
