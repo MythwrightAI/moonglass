@@ -282,6 +282,13 @@ test('A box and a bar have their height, the others are as high as wide, and a t
   assert.deepEqual(placesOf(still([at('text')]), wide, 60)[0]!.box, { x:10, y:70, width:180, height:60 });
 });
 
+test('Every kind but a box and a bar keeps its proportions', () => {
+  const marks: Mark[] = (['box','bar','icon','text','circle'] as const)
+    .map(kind => ({ key:kind, kind, x:100, y:100, size:40, words:kind }));
+  assert.deepEqual(placesOf(still(marks), wide).map(p => [p.id, p.even]),
+    [['box',undefined], ['bar',undefined], ['icon',true], ['text',true], ['circle',true]]);
+});
+
 /** A 2D context that keeps, of everything filled, stroked or written, its middle, size and turn on the canvas. */
 function recorder(width: number, height: number) {
   type Matrix = [number, number, number, number, number, number];

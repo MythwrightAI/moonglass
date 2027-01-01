@@ -208,6 +208,8 @@ export interface MarkPlace {
   name: string;
   box: { x: number; y: number; width: number; height: number };
   angle: number;
+  /** It keeps its proportions as it is pulled: every kind but a box and a bar, which have a height of their own. */
+  even?: true;
 }
 
 /**
@@ -238,7 +240,8 @@ export function placesOf(poses: readonly Pose[], wide: (text: string, size: numb
     }
     // A circle and a dot are drawn alike however far they are turned.
     const angle = m.kind === 'circle' || m.kind === 'dot' ? 0 : p.angle;
-    places.push({ id: p.key, name: m.words, box: { x: at.x - width/2, y: at.y - height/2, width, height }, angle });
+    places.push({ id: p.key, name: m.words, box: { x: at.x - width/2, y: at.y - height/2, width, height }, angle,
+      ...(m.kind !== 'box' && m.kind !== 'bar' && { even: true }) });
   }
   return places;
 }

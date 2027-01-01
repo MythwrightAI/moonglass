@@ -40,10 +40,17 @@ where it is drawn.
 
 ## Consequences
 
-- The part knows only boxes: a thing a box says too much of answers by `hit`.
+- The part knows only boxes: a thing a box says too much of answers by `distance`, how far a point is from it.
+- A move goes by whole steps of the field, 1 unit where the app says none.
+- What was let go is held until the app answers and no longer, since a thing in motion never stands where it was told.
+- The marks are drawn in the part's own pixels, not on a plane scaled by the field, which would have lines a browser
+  rounds away in a field of small numbers.
+- A finger that begins on a thing carries it and one that begins on the ground scrolls the page. CSS cannot tell the two
+  apart, so the scroll is stopped at the touch's own event, once the press is known to have taken a thing.
 - Not in it: turning by hand, zoom and pan of its own, groups, paths edited by their points, what a move means in time.
 
 ## Where it lives
 
 `src/core/stagepicks.ts` (`test/stagepicks.test.ts`), `src/core/scene.ts` (`placesOf`, `test/scene.test.ts`),
-`src/preact/canvasmarks.tsx`. The part itself is to come, with its check in a browser.
+`src/preact/canvasmarks.tsx`, `src/preact/stagepicks.tsx`, `src/styles/stagepicks.css`, `docs/parts.md`, the demo's
+Stage (`demo/stage.tsx`) and `test/stagepicks.mjs` with the shot `stage-picks`.

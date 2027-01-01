@@ -107,6 +107,10 @@ export const FIRST: readonly Asking[] = [
   ['refused error notice', ['AppToasts', 'Field', 'Standing']],
   ['severity badge', ['Badge']],
   ['empty state', ['Standing']],
+  // Asked by the card that made the part (moonglass-448).
+  ['select and move shapes on my own canvas', ['StagePicks']],
+  ['drag and resize things in an animation while it plays', ['StagePicks']],
+  ['handles to resize what is drawn on a stage', ['StagePicks']],
 ];
 
 /** Asked on the same day by another fresh agent, of the list as `FIRST` had left it: a fire brigade, a museum, a furnace. */
@@ -152,7 +156,7 @@ export const SECOND: readonly Asking[] = [
   ['print a page or save it as a PDF', ['printElement']],
   ['the order of things in a list changed by dragging', ['PillBox', 'OptionsList']],
   ['a canvas where I place and move pictures', ['SketchCanvas', 'CanvasFrame']],
-  ['approve or ask for changes', ['ChoiceCards', 'CommentedProse', 'CommentedText', 'Pins']],
+  ['approve or ask for changes',['ChoiceCards', 'CommentedProse', 'CommentedText', 'Pins']],
   ['a tree of rooms with the objects in each', ['TreeView', 'Outline']],
   ['search the objects by name, maker or year', ['FindWords', 'FindOffers', 'SearchInPage', 'SearchEverything', 'TableViews']],
   ['a form to edit the details of one object', ['PropertyView', 'Field', 'Inspector']],

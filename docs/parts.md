@@ -260,6 +260,39 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
 
 `test/ownwords.test.ts`; `test/ownwords.mjs`.
 
+## StagePicks: picking on a stage of your own
+
+`StagePicks` is laid over a stage the app draws (a canvas, an SVG, a `SceneView`), its child, and lets a person point at a
+thing on it, choose it, carry it and pull it larger by the pointer, a finger and the keys, also while the stage plays. It
+draws only the outline, the handles and the guides (decision 0237).
+
+```tsx
+<StagePicks app={app} label="Plan" field={{ width: 800, height: 500 }} things={() => things} chosen={chosen}
+  onChoose={setChosen} onShow={setShown} onChange={(changes, what) => keep(changes, what)}>
+  <svg viewBox="0 0 800 500">…</svg>
+</StagePicks>
+```
+
+- `field` is the stage's own width and height. It stands whole and in the middle of the room, as an SVG's `viewBox` and a
+  scene's 1000 by 600 do. `step` is the smallest part of a unit a move goes by (1): a field of 1 by 1 says `step={0.01}`.
+- `things()` says what is there now, from back to front: `{ id, name, box, angle?, locked?, even?, distance? }`. It is
+  asked on a press, as the pointer moves, in the frames of a drag and for a few frames after the part is drawn anew, never
+  at rest. `even` keeps its proportions as it is pulled. `distance(point)` answers for a thing its box says too much of (a
+  ring, a thin line): how far the point is from it in the field's units, 0 on it.
+- `onShow(changes)` is all that is to be drawn elsewhere than the app holds it, or null: draw it there. `onChange(changes,
+  what)` comes once as it is let go, answered with nothing (kept) or a sentence (refused), now or later. With no
+  `onChange` things are only chosen.
+- A `SceneView` under it gives its things by `onReady(places)`: `things={() => places.current()}`. Draw what is carried
+  over a scene that plays with `glide={{ ms: 0 }}`, or it runs after the hand. Say `plays` while it plays, so that the
+  outline goes along.
+- A `SceneView` says its marks' places from the picture it has drawn, so an arrow pressed again before the next frame
+  starts from where the thing was, not from where the first press put it.
+- Keys: Page Down and Page Up go through the things, the arrows move what is chosen a step (ten with Shift), Esc calls off
+  a drag and then lets the choice go, Tab leaves. A press on the ground and what the part has no use for go on to what is
+  round it, so it lies in a `ZoomArea` as any content does.
+
+`test/stagepicks.test.ts`; `test/stagepicks.mjs`.
+
 ## TransportBar
 
 Set `stepWord: 'minute'` on a `TransportModel` for “One minute back” and “One minute forward” on the buttons,

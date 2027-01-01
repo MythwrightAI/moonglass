@@ -102,7 +102,8 @@ export function movedBy(frames: readonly BoardFrame[], ids: readonly string[], d
 
 /**
  * The frame `id` resized from its handle `side` by `dx`, `dy` of the board's pixels at `zoom`: in whole pixels, the
- * edges it moves brought onto the other frames', never smaller than `BOARD.smallest`, the edges it does not move kept.
+ * edges it moves brought onto the other frames', the edges it does not move kept. A side it moves is never smaller than
+ * `BOARD.smallest`, or than it was where that was smaller still; a side it does not move stays as it is.
  */
 export function resizedBy(frames: readonly BoardFrame[], id: string, side: Handle, dx: number, dy: number, zoom: number): Moved {
   const one = movable(frames, [id])[0];
@@ -112,13 +113,17 @@ export function resizedBy(frames: readonly BoardFrame[], id: string, side: Handl
   const met = snapped(sized.box, sized.moving, others, snapWithin(zoom));
   const box = { ...met.box };
   const start = one.box;
-  if (box.width < BOARD.smallest) {
-    box.width = BOARD.smallest;
-    if (sized.moving.x === 'start') box.x = start.x + start.width - BOARD.smallest;
+  const least = { width: Math.min(BOARD.smallest, start.width), height: Math.min(BOARD.smallest, start.height) };
+  // `resizedFrom` holds a side to a pixel: one that had less, not moved, is as it was.
+  if (start.width < 1 && !Math.round(dx)) box.width = start.width;
+  if (start.height < 1 && !Math.round(dy)) box.height = start.height;
+  if (sized.moving.x !== 'none' && box.width < least.width) {
+    box.width = least.width;
+    if (sized.moving.x === 'start') box.x = start.x + start.width - least.width;
   }
-  if (box.height < BOARD.smallest) {
-    box.height = BOARD.smallest;
-    if (sized.moving.y === 'start') box.y = start.y + start.height - BOARD.smallest;
+  if (sized.moving.y !== 'none' && box.height < least.height) {
+    box.height = least.height;
+    if (sized.moving.y === 'start') box.y = start.y + start.height - least.height;
   }
   return { boxes: new Map([[id, box]]), guides: met.guides, gaps: gaps(box, others) };
 }

@@ -45,23 +45,95 @@ test('A reach takes the nearest where none is hit, the front one of two as near,
   assert.equal(id(thingAt(under, { x: 10, y: 5 }, 22)), 'held');
 });
 
-test('Where a thing says for itself what is hit, it is asked only inside its turned box widened by the reach', () => {
+/** A line from one corner of its box to the other, two units thick: how far a point is from it. */
+const slant = thing('line', 0, 0, 300, 300, { distance: (p) => Math.max(0, Math.abs(p.x - p.y) / Math.SQRT2 - 1) });
+
+test('A slanting line is taken by a finger beside it and not at the empty corner of its box', () => {
+  // 4 units from the line: a pointer misses it and a finger takes it.
+  const beside = { x: 100 + 5 / Math.SQRT2, y: 100 - 5 / Math.SQRT2 };
+  assert.equal(thingAt([slant], beside), null);
+  assert.equal(id(thingAt([slant], beside, 22)), 'line');
+  assert.equal(id(thingAt([slant], { x: 100, y: 100 })), 'line');
+  assert.equal(thingAt([slant], { x: 290, y: 10 }, 22), null);
+  assert.equal(thingAt([slant], { x: 310, y: -10 }, 22), null);
+});
+
+test('A ring is not taken in its hole, and is taken at its rim from inside and from outside', () => {
   const asked: number[] = [];
-  const ring = thing('ring', 0, 0, 100, 100, { hit: (point) => {
-    asked.push(point.x);
-    return Math.abs(Math.hypot(point.x - 50, point.y - 50) - 50) <= 5;
+  const ring = thing('ring', 0, 0, 100, 100, { distance: (p) => {
+    asked.push(p.x);
+    return Math.max(0, Math.abs(Math.hypot(p.x - 50, p.y - 50) - 48) - 2);
   } });
-  const under = thing('under', 40, 40, 20, 20);
-  assert.equal(id(thingAt([under, ring], { x: 50, y: 50 })), 'under');
-  assert.equal(id(thingAt([under, ring], { x: 100, y: 50 })), 'ring');
+  assert.equal(thingAt([ring], { x: 50, y: 50 }, 22), null);
+  assert.equal(id(thingAt([ring], { x: 80, y: 50 }, 22)), 'ring');
+  assert.equal(id(thingAt([ring], { x: 110, y: 50 }, 22)), 'ring');
+  assert.equal(id(thingAt([ring], { x: 99, y: 50 })), 'ring');
   asked.length = 0;
   assert.equal(thingAt([ring], { x: 104, y: 50 }), null);
+  assert.equal(thingAt([ring], { x: 130, y: 50 }, 22), null);
   assert.deepEqual(asked, []);
-  assert.equal(id(thingAt([ring], { x: 104, y: 50 }, 22)), 'ring');
-  assert.deepEqual(asked, [104]);
-  // A finger in the hole of a ring is not taken by its box, and one outside the box is.
-  assert.equal(thingAt([ring], { x: 50, y: 50 }, 22), null);
-  assert.equal(id(thingAt([ring], { x: 120, y: 50 }, 22)), 'ring');
+  // One that only knows yes or no gets no reach.
+  const yes = thing('yes', 0, 0, 10, 10, { distance: (p) => (p.x < 5 ? 0 : Infinity) });
+  assert.equal(id(thingAt([yes], { x: 2, y: 2 }, 22)), 'yes');
+  assert.equal(thingAt([yes], { x: 7, y: 2 }, 22), null);
+});
+
+test('Of two within reach the nearer by its own distance is taken, though the other box is nearer', () => {
+  const near = thing('near', 30, 0, 40, 40, { distance: () => 3 });
+  const box = thing('box', 0, 0, 10, 10);
+  assert.equal(id(thingAt([near, box], { x: 20, y: 5 }, 22)), 'near');
+  assert.equal(id(thingAt([near, box], { x: 11, y: 5 }, 22)), 'box');
+});
+
+test('A field of small numbers is carried and pulled by its step', () => {
+  const things = [thing('a', .1, .1, .2, .2), thing('b', .7, .6, .2, .2)];
+  assert.deepEqual(carried(things, ['a'], .3, 0, 500, .01).boxes.get('a'), { x: .4, y: .1, width: .2, height: .2 });
+  assert.deepEqual(pulled(things, 'a', 'e', .1, 0, 500, .01).boxes.get('a'), { x: .1, y: .1, width: .3, height: .2 });
+  // Within six pixels of the other's left edge: brought onto it, and the guide in the field's units.
+  const met = carried(things, ['a'], .395, 0, 500, .01);
+  assert.equal(met.boxes.get('a')!.x, .5);
+  assert.deepEqual(met.guides, [{ axis: 'x', at: .7, from: .1, to: .8 }]);
+  // No smaller than eight steps.
+  assert.equal(pulled(things, 'a', 'e', -1, 0, 500, .01).boxes.get('a')!.width, .08);
+});
+
+test('What keeps its proportions grows both ways from a side, about its middle', () => {
+  const round = [thing('o', 100, 100, 40, 40, { even: true })];
+  assert.deepEqual(pulled(round, 'o', 'e', 20, 7, 1).boxes.get('o'), { x: 100, y: 90, width: 60, height: 60 });
+  assert.deepEqual(pulled(round, 'o', 'n', 0, -10, 1).boxes.get('o'), { x: 95, y: 90, width: 50, height: 50 });
+  const words = [thing('w', 0, 0, 120, 40, { even: true })];
+  assert.deepEqual(pulled(words, 'w', 'w', -60, 0, 1).boxes.get('w'), { x: -60, y: -10, width: 180, height: 60 });
+});
+
+test('From a corner the side that grew more says how much, and the corner across stays', () => {
+  const words = [thing('w', 100, 100, 120, 40, { even: true })];
+  assert.deepEqual(pulled(words, 'w', 'se', 12, 20, 1).boxes.get('w'), { x: 100, y: 100, width: 180, height: 60 });
+  assert.deepEqual(pulled(words, 'w', 'nw', -60, 0, 1).boxes.get('w'), { x: 40, y: 80, width: 180, height: 60 });
+});
+
+test('Only the side that says it is snapped, with its guide, and never smaller than a thin thing may be', () => {
+  const things = [thing('o', 0, 0, 40, 40, { even: true }), thing('b', 100, 200, 50, 50)];
+  const met = pulled(things, 'o', 'e', 57, 0, 1);
+  assert.deepEqual(met.boxes.get('o'), { x: 0, y: -30, width: 100, height: 100 });
+  assert.deepEqual(met.guides.map((one) => [one.axis, one.at]), [['x', 100]]);
+  assert.deepEqual(pulled(things, 'o', 'se', -500, -500, 1).boxes.get('o'), { x: 0, y: 0, width: 8, height: 8 });
+  const thin = [thing('t', 0, 0, 200, 5, { even: true })];
+  assert.deepEqual(pulled(thin, 't', 'e', -100, 0, 1).boxes.get('t'), thin[0]!.box);
+  assert.deepEqual(pulled(thin, 't', 'e', 0, 0, 1).boxes.get('t'), thin[0]!.box);
+});
+
+test('Under a finger the middle half of a middling box carries it, and its corner takes the handle', () => {
+  for (const width of [48, 60, 80]) {
+    const box = { x: 0, y: 0, width, height: width };
+    for (const x of [width / 4 + .5, width / 2, width * 3 / 4 - .5]) {
+      for (const y of [width / 4 + .5, width / 2, width * 3 / 4 - .5]) assert.equal(handleAt(box, { x, y }, 22, 48), null, `${width} at ${x}, ${y}`);
+    }
+    assert.equal(handleAt(box, { x: 2, y: 2 }, 22, 48), 'nw');
+    assert.equal(handleAt(box, { x: width - 2, y: width - 2 }, 22, 48), 'se');
+    // Outside the box a finger reaches as far as ever, and a pointer as ever inside.
+    assert.equal(handleAt(box, { x: -20, y: -20 }, 22, 48), 'nw');
+    assert.equal(handleAt(box, { x: 6, y: 6 }, 6, 48), 'nw');
+  }
 });
 
 test('The box round a turned box holds its corners about the same middle', () => {

@@ -456,3 +456,5 @@ export type { SceneViewProps } from './scene.tsx';
 export type { Mark, MarkPlace, Tone as SceneTone, Route as SceneRoute } from '../core/scene.ts';
 export { carried, fittedIn, handleAt, pulled, roundOf, STAGE, thingAt } from '../core/stagepicks.ts';
 export type { StageThing } from '../core/stagepicks.ts';
+export { StagePicks } from './stagepicks.tsx';
+export type { StagePicksProps } from './stagepicks.tsx';
