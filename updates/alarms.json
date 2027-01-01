@@ -329,7 +329,8 @@
     "src/core/diff#diffLines.newerFrom": "as before",
     "src/preact/diff#DiffViewProps.olderFrom": "as before",
     "src/preact/diff#DiffViewProps.newerFrom": "as before",
-    "src/core/app#MoonGlass.behind": "opened-is-seen-over-a-panel"
+    "src/core/app#MoonGlass.behind": "opened-is-seen-over-a-panel",
+    "src/preact/swatch#SwatchProps.onClosed": "as before"
   },
   "tests": {
     "the page's side as a script names nothing outside itself, and is written in before the body's end": "a-tours-script-goes-first",

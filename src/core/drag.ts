@@ -48,6 +48,18 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   return [...rest.slice(0, at), list[from]!, ...rest.slice(at)];
 }
 
+/**
+ * How fast a list scrolls while something is carried near the top or the foot of what is in `sight` of it, in pixels a
+ * second (up is negative): 0 away from its edges, faster the further past them, never over 2,400.
+ */
+export function dragPace(along: number, sight: { top: number; bottom: number }): number {
+  const edge = Math.min(24, (sight.bottom - sight.top) / 3);
+  const over = sight.top + edge - along;
+  const under = along - (sight.bottom - edge);
+  const past = Math.max(over, under);
+  return past <= 0 ? 0 : Math.min(2400, 60 + past * 20) * (under > over ? 1 : -1);
+}
+
 /** Where Alt and an arrow move an item at `index` of `count` along its list: one up or down, null at an end. */
 export function reorderKey(index: number, count: number, key: string): number | null {
   if (key === 'ArrowUp' && index > 0) return index - 1;

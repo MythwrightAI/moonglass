@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Part } from '../src/core/parts.ts';
 import { askedWords, findParts } from '../src/core/parts.ts';
 import type { Asking } from './partsasked.ts';
-import { FIRST, FOURTH, SECOND, THIRD } from './partsasked.ts';
+import { COLOURS, FIRST, FOURTH, SECOND, THIRD } from './partsasked.ts';
 
 const PARTS = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'docs', 'parts.json'), 'utf8')) as Part[];
 
@@ -31,6 +31,8 @@ test('what agents asked of the list, in their own words, finds a part that does 
   assert.ok(second.found >= 62 && second.of === 63 && second.false <= 1, JSON.stringify(second));
   assert.ok(fourth.found >= 37 && fourth.of === 39 && fourth.false <= 1, JSON.stringify(fourth));
   assert.ok(third.found === 25 && third.of === 25 && third.false === 0, JSON.stringify(third));
+  const colours = score(COLOURS);
+  assert.equal(colours.found, colours.of, JSON.stringify(colours));
 });
 
 test('a part near what was asked says which words it says nothing of, and is never said to do it', () => {

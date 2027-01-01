@@ -261,3 +261,12 @@ export const FOURTH: readonly Asking[] = [
   ['text with a command and its key shown', ['KeyCaps']],
 ];
 
+/** What an app with colours of its own would ask by, written as its part was made (moonglass-450). */
+export const COLOURS: readonly Asking[] = [
+  ['named colours', ['SwatchList']],
+  ['a list of named colours with how often each is used', ['SwatchList']],
+  ['global colours', ['SwatchList']],
+  ['a palette of swatches to rename and reorder', ['SwatchList']],
+  ['brand colours', ['SwatchList']],
+];
+

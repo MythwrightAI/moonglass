@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.465.0 (2026-12-31)
+
+- `SwatchList`: a list of an app's own colours, each with a name and how often it is used. A colour is changed in one place,
+  shown as the hand moves and kept as one step of Undo; it is renamed, added, put in order by a drag or by Alt and the
+  arrows, and used for what is chosen by a press on its name. One that is used, or may be, is not taken away before it is
+  asked what is to stand in its place: another named colour, or the bare one. Where the app does not know how often a
+  colour is used, the list says so. What uses a colour holds its id, so a new name loses nothing.
+- For the app's side of it: `NamedColour`, `usesOf`, `namedColour`, `nameFree`, `colourChanged`, `colourRenamed`,
+  `colourAdded`, `colourRemoved` and `coloursOrdered`.
+- `Swatch onClosed`: told once as its picker closes, with the colour it was left at and the one it opened with. A picker
+  that is fading away no longer changes its colour, as an Esc in the same instant as the Enter that kept it could. An app
+  has nothing to do.
+
 ## 0.463.0 (2026-12-31)
 
 - A board in the messaging template's list can be of the app's own kind. A kind registered in `things` draws it in the

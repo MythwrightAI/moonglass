@@ -11,10 +11,10 @@ import { useSentText } from './savedtext.ts';
 import { ask as answerOf } from '../core/cells.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { useRef, useState } from 'preact/hooks';
-import { moveItem, reorderKey } from '../core/drag.ts';
 import type { ChoiceOption, OptionColour } from '../core/options.ts';
 import { optionRenamed, optionTone, optionTyped, TONE_COLOURS } from '../core/options.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { LineAct, OrderGrip, useOrdered } from './orderedlines.tsx';
 import { Pill } from './shell.tsx';
 
 /** What a change is answered with: nothing where it is done, or a sentence that refuses it. */
@@ -38,21 +38,12 @@ export interface OptionsListProps {
   onAbout?: (name: string, about: string) => Answered;
 }
 
-const Mark = ({ d }: { d: string }) => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
-const RENAME = 'M10.5 3.5l2 2-7 7H3.5v-2zM9 5l2 2';
-const REMOVE = 'M4 4l8 8M12 4l-8 8';
-
 /**
  * The options of a choice field edited: named, coloured, put in order, added and taken away. Used for one field after
  * another in one place, it takes a `key` of the field.
  * @also reorder, statuses, categories, choices of a field
  */
 export function OptionsList({ label, options, colours = TONE_COLOURS, edits = false, onOrder, onAdd, onRename, onRemove, onColour, onAbout }: OptionsListProps) {
-  const [carried, setCarried] = useState<{ order: string[]; at: number } | null>(null);
   const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);
   const [colouring, setColouring] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
@@ -60,44 +51,14 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
   const list = useRef<HTMLDivElement>(null);
   const answered = useRef(false);
   const names = options.map((one) => one.name);
-  const shown = carried ? carried.order.map((name) => options.find((one) => one.name === name)!) : options;
   const ask = async (answer: Answered) => {
     const said = await answer;
     const why = typeof said === 'string' && said ? said : null;
     setRefused(why);
     return why;
   };
-  const grip = (name: string) => list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(name)}"] .mg-option-grip`);
-
-  // A grip dragged: the row follows the pointer a row at a time, the order asked for once it is let go.
-  const drag = (event: PointerEvent, from: number) => {
-    const handle = event.currentTarget as HTMLElement;
-    const rows = list.current;
-    if (!rows || options.length < 2) return;
-    event.preventDefault();
-    handle.setPointerCapture(event.pointerId);
-    let at = from;
-    let order = names;
-    setCarried({ order, at });
-    const onMove = (now: PointerEvent) => {
-      const height = rows.querySelector<HTMLElement>('.mg-option')?.getBoundingClientRect().height || 1;
-      const to = Math.max(0, Math.min(order.length - 1, Math.floor((now.clientY - rows.getBoundingClientRect().top + rows.scrollTop) / height)));
-      if (to === at) return;
-      order = moveItem(order, at, to);
-      at = to;
-      setCarried({ order, at });
-    };
-    const onUp = () => {
-      handle.removeEventListener('pointermove', onMove);
-      handle.removeEventListener('pointerup', onUp);
-      handle.removeEventListener('pointercancel', onUp);
-      setCarried(null);
-      if (order.join('\n') !== names.join('\n')) void ask(onOrder(order));
-    };
-    handle.addEventListener('pointermove', onMove);
-    handle.addEventListener('pointerup', onUp);
-    handle.addEventListener('pointercancel', onUp);
-  };
+  const ordered = useOrdered(list, names, (order) => void ask(onOrder(order)));
+  const shown = ordered.order ? ordered.order.map((name) => options.find((one) => one.name === name)!) : options;
   const add = () => {
     const name = optionTyped(options, typed);
     setTyped('');
@@ -192,25 +153,8 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
     <div class="mg-options">
       <div ref={list} class="mg-options-list" role="list" aria-label={`What ${label} offers`}>
         {shown.map((one, at) => (
-          <div key={one.name} role="listitem" class="mg-option" data-option={one.name} data-carried={carried?.at === at ? 'true' : undefined}>
-            <button
-              type="button"
-              class="mg-option-grip"
-              aria-label={`Move ${one.name}`}
-              {...tooltip('Drag to put it somewhere else in the order; or Alt and an arrow')}
-              disabled={options.length < 2}
-              onPointerDown={(event) => drag(event, at)}
-              onKeyDown={(event) => {
-                const to = event.altKey ? reorderKey(at, options.length, event.key) : null;
-                if (to === null) return;
-                event.preventDefault();
-                event.stopPropagation();
-                void ask(onOrder(moveItem(names, at, to)));
-                focusLater(() => grip(one.name));
-              }}
-            >
-              ⠿
-            </button>
+          <div key={one.name} role="listitem" class="mg-option" data-option={one.name} data-carried={ordered.at === at ? 'true' : undefined}>
+            <OrderGrip name={one.name} at={at} count={options.length} ordered={ordered} />
             {renaming?.from === one.name ? (
               <input
                 spellcheck={false}
@@ -248,16 +192,8 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
             )}
             {edits && renaming?.from !== one.name && (
               <>
-                {onRename && (
-                  <button type="button" class="mg-option-act mg-option-rename" aria-label={`Rename ${one.name}`} {...tooltip('Call it something else')} onClick={() => ((answered.current = false), setRenaming({ from: one.name, to: one.name }))}>
-                    <Mark d={RENAME} />
-                  </button>
-                )}
-                {onRemove && (
-                  <button type="button" class="mg-option-act mg-option-remove" aria-label={`Remove ${one.name}`} {...tooltip('Remove it')} disabled={options.length < 2} onClick={() => void ask(onRemove(one.name))}>
-                    <Mark d={REMOVE} />
-                  </button>
-                )}
+                {onRename && <LineAct does="rename" name={one.name} onPress={() => ((answered.current = false), setRenaming({ from: one.name, to: one.name }))} />}
+                {onRemove && <LineAct does="remove" name={one.name} disabled={options.length < 2} onPress={() => void ask(onRemove(one.name))} />}
               </>
             )}
           </div>

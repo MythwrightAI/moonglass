@@ -135,6 +135,11 @@ export { CHECKER, ColourPicker, swatchGround, usePicked } from './colourpicker.t
 export type { ColourPickerProps, PickedColour } from './colourpicker.tsx';
 export { Swatch, SwatchPair } from './swatch.tsx';
 export type { SwatchPairProps, SwatchProps } from './swatch.tsx';
+export { SwatchList } from './swatchlist.tsx';
+export type { SwatchListProps } from './swatchlist.tsx';
+export type { Instead } from './instead.tsx';
+export { colourAdded, colourChanged, colourRemoved, colourRenamed, coloursOrdered, namedColour, nameFree, usesOf } from '../core/namedcolours.ts';
+export type { NamedColour } from '../core/namedcolours.ts';
 export { SketchCanvas, sketchPicture } from './sketch.tsx';
 export type { SketchCanvasProps, SketchControl } from './sketch.tsx';
 export { SketchBar, SKETCH_ICONS } from './sketchbar.tsx';

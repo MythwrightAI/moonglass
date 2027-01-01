@@ -1,0 +1,51 @@
+/* The Named colours (demo/namedcolours.tsx): the list 300 px wide, the picture beside it, under it where there is no room. */
+.demo-named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px 20px;
+  overflow: auto;
+}
+
+.demo-named-list {
+  width: 300px;
+}
+
+.demo-named-list > h3 {
+  margin: 0 0 8px;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.demo-named-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.demo-named-picture {
+  display: grid;
+  gap: 10px;
+  width: min(420px, 100%);
+}
+
+.demo-named-picture svg {
+  border: 1px solid var(--mg-line);
+  background: var(--mg-raised-solid);
+}
+
+.demo-named-picture path[data-chosen] {
+  stroke: var(--mg-text);
+  stroke-width: 1.5;
+}
+
+.demo-named-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

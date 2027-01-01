@@ -21,6 +21,11 @@ export interface SwatchProps {
   value: string;
   /** The colour as it changes, live, in the form it was written in; and the one it was, given back on Esc. */
   onChange?: (colour: string) => void;
+  /**
+   * Told once as its picker closes, however it is closed: the colour it was left at, and the one it opened with (the same
+   * after Esc). For an app that shows a colour as it moves and keeps it as one change.
+   */
+  onClosed?: (colour: string, before: string) => void;
   /** What the colour is, said to the reader and over the picker. */
   label: string;
   /** A single press: the app's (a pair's choice of the one in use). */
@@ -49,13 +54,29 @@ export interface SwatchProps {
  * see-through, its picker beside it by a double press or the keys.
  * @also color, palette
  */
-export function Swatch({ value, onChange, label, onPress, picker = true, alpha = false, swatches, chosen, pressOpens = false, children, size, class: own, ...marks }: SwatchProps) {
+export function Swatch({ value, onChange, onClosed, label, onPress, picker = true, alpha = false, swatches, chosen, pressOpens = false, children, size, class: own, ...marks }: SwatchProps) {
   const [open, setOpen] = useState(false);
   const [words, setWords] = useState(value);
   const button = useRef<HTMLButtonElement>(null);
   const square = useRef<HTMLDivElement>(null);
   const before = useRef(value);
-  const change = onChange ?? (() => {});
+  // The colour told last while the picker is open, and null while it is not: what `onClosed` is told, once. A picker
+  // still fading away changes nothing any more.
+  const left = useRef<string | null>(null);
+  const change = (colour: string) => {
+    if (left.current === null) return;
+    left.current = colour;
+    onChange?.(colour);
+  };
+  const closed = () => {
+    const colour = left.current;
+    left.current = null;
+    if (colour !== null) onClosed?.(colour, before.current);
+  };
+  // Taken off the page with its picker open, it has closed too.
+  const closing = useRef(closed);
+  closing.current = closed;
+  useLayoutEffect(() => () => closing.current(), []);
   const picked = usePicked(value, change, alpha);
   const opens = picker && Boolean(onChange);
   // While its written colour has the keyboard, news of what it sent itself leaves the letters (moonglass-383).
@@ -75,19 +96,25 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
   const sized = size ? { width: `${size}px`, height: `${size}px` } : {};
   const begin = () => {
     if (!opens || open) return;
-    before.current = value;
+    before.current = left.current = value;
     sent.forget();
     setWords(value);
     setOpen(true);
   };
-  const end = (keep: boolean) => {
-    if (!keep && before.current !== value) change(before.current);
+  const shut = () => {
     setOpen(false);
+    closed();
+  };
+  const end = (keep: boolean) => {
+    if (left.current === null) return;
+    if (!keep && before.current !== value) change(before.current);
+    if (!keep) left.current = before.current;
+    shut();
     focusLater(() => button.current);
   };
   // Left by the keyboard, it closes with the colour kept, and the keyboard stays where it went (moonglass-395).
   const picking = useRef<HTMLDivElement>(null);
-  useLeft(open, [() => button.current, () => picking.current?.parentElement], () => setOpen(false));
+  useLeft(open, [() => button.current, () => picking.current?.parentElement], shut);
   return (
     <>
       <button
@@ -155,7 +182,7 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') (event.preventDefault(), end(true));
                   // The picker's first stop: Shift+Tab leaves it for the square, which `useLeft` counts as inside.
-                  if (event.key === 'Tab' && event.shiftKey) setOpen(false);
+                  if (event.key === 'Tab' && event.shiftKey) shut();
                 }}
               />
             </div>
