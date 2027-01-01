@@ -6,8 +6,7 @@
 //
 //   node test/commentedunder.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
-import { build } from 'esbuild';
-import { baselines } from '../src/check/baseline.mjs';
+import { build } from 'esbuild';import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
 
@@ -54,7 +53,55 @@ async function ownBundle() {
   const contents = `
 import './src/styles/moonglass.css';
 import { h, render } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { CommentedProse, Prose } from './src/preact/index.ts';
+
+// Where the first of the words stand on the screen, found by the text and never by an element; \`block\` for the top of
+// what holds them, as one block takes the place of another of a different size of letter.
+window.topOf = (words, block) => {
+  const walker = document.createTreeWalker(document.getElementById('stage'), NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const from = node.data.indexOf(words);
+    if (from < 0 || node.parentElement.closest('textarea, q, .mg-thread-quote')) continue;
+    const range = document.createRange();
+    range.setStart(node, from);
+    range.setEnd(node, from + words.length);
+    return (block ? node.parentElement.closest('p, li, h1, h2, table') : range).getBoundingClientRect().top;
+  }
+  return NaN;
+};
+// Where the words stand in every frame from a new version on, read as the frame is about to be painted: in a
+// ResizeObserver made after all others, of a box whose height changes each frame.
+window.watch = (words, versions, block) => new Promise((done) => {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:1px';
+  const tops = [];
+  let frames = 0;
+  let changed = false;
+  const seen = new ResizeObserver(() => changed && tops.push(window.topOf(words, block)));
+  seen.observe(probe);
+  const tick = () => {
+    probe.style.height = (frames % 2) + 1 + 'px';
+    const next = versions[frames - 2];
+    if (next !== undefined) { changed = true; window.again({ text: next }); }
+    if (++frames < 16) return requestAnimationFrame(tick);
+    seen.disconnect();
+    probe.remove();
+    done(tops);
+  };
+  requestAnimationFrame(tick);
+});
+
+/** A page of an app's own that puts the words read back by itself, as it draws a new version. */
+function PutsBack({ source, words }) {
+  const drawn = useRef(false);
+  const before = drawn.current ? window.topOf(words) : 0;
+  useLayoutEffect(() => {
+    if (drawn.current) document.querySelector('.mg-commented').scrollTop += window.topOf(words) - before;
+    drawn.current = true;
+  });
+  return h(Prose, { source });
+}
 
 let threads = [];
 const heard = new Set();
@@ -77,7 +124,7 @@ const stage = () => document.getElementById('stage');
 window.show = (ask) => {
   now = ask;
   threads = ask.threads ?? threads;
-  const page = ask.plain ? h('div', null, ask.plain.map((words) => h('p', null, words))) : h(Prose, { source: ask.text, look: ask.look });
+  const page = ask.plain ? h('div', null, ask.plain.map((words) => h('p', null, words))) : ask.putsBack ? h(PutsBack, { source: ask.text, words: ask.putsBack }) : h(Prose, { source: ask.text, look: ask.look });
   render(h(CommentedProse, { layout: ask.layout ?? 'under', source, label: 'Beds', people: ['Ada', 'Lin'], offers: () => [{ label: 'Ada', insert: '@Ada ' }, { label: 'Lin', insert: '@Lin ' }], me: 'Sol', onOpens: (open) => (window.openThread = open) }, page), stage());
   tell();
 };
@@ -268,6 +315,7 @@ async function onItsOwn() {
   });
 
   await heldStill(own);
+  await newVersions(own);
 
   await step('the browser’s anchoring is given back', async () => {
     const page = await own({}, { bare: true });
@@ -586,6 +634,119 @@ async function heldStill(own) {
         await page.context().close();
       });
     }
+  }
+}
+
+/**
+ * What is read stands still as a new version of the page comes in (moonglass-452): the block read is found again by its
+ * words, since `Prose` keeps its elements by their place and gives each the words of another.
+ */
+async function newVersions(own) {
+  const filler = (from, many) => Array.from({ length: many }, (_, n) => `Paragraph ${from + n} of the page about the beds.`);
+  const BLOCKS = [
+    ...filler(0, 8),
+    '## The poles by the shed',
+    'The kale by the gate is netted.',
+    'The beans along the fence are watered at dusk.',
+    '- The first bed is for the chard.\n- The second bed is for leeks.',
+    '| Bed | Days |\n| --- | --- |\n| Sorrel | two |\n| Rocket | five |',
+    'A line on the gatepost.',
+    'The hose is coiled and put away.',
+    ...filler(20, 25),
+  ];
+  const NEW = 'Frost is expected on Thursday night, so the young plants are to be covered with fleece before dark and uncovered once the sun is on them again in the morning.';
+  const text = (blocks) => blocks.join('\n\n');
+  const put = (...changed) => text(BLOCKS.flatMap((block) => changed.reduce((now, [from, to]) => (now === from ? to : now), block) ?? []));
+  const added = (block = NEW, blocks = BLOCKS) => text([...blocks.slice(0, 2), block, ...blocks.slice(2)]);
+  /** What is read, the words it is found by, what it is in a new version, and what comes after it. */
+  const KINDS = [
+    { kind: 'a paragraph', words: 'along the fence', block: BLOCKS[10], changed: 'Most of the beans along the fence are watered at dusk, and once more at dawn where the ground is dry.', without: null, after: 'The first bed' },
+    { kind: 'a heading', words: 'The poles by', block: BLOCKS[8], changed: '## The poles by the shed and by the barn', without: null, after: 'The kale by the gate' },
+    { kind: 'a list item', words: 'The first bed', block: BLOCKS[11], changed: '- The first bed is for the chard and the spinach.\n- The second bed is for leeks.', without: '- The second bed is for leeks.', after: 'The second bed' },
+    { kind: 'a table', words: 'Sorrel', block: BLOCKS[12], changed: '| Bed | Days |\n| --- | --- |\n| Sorrel | three |\n| Rocket | five |', without: null, after: 'A line on the gatepost' },
+    { kind: 'a comment in an open thread', words: 'Comment 4 on', block: 'A line on the gatepost.', changed: 'A line on the gatepost, mended since.', long: true },
+  ];
+  const versions = (one) => [
+    ['a paragraph added further up', [added()]],
+    ['one taken away further up', [text(BLOCKS.filter((_, at) => at !== 2))]],
+    ['the very one read changed', [put([one.block, one.changed])]],
+    ...(one.long ? [] : [['the one read taken away', [put([one.block, one.without])], one.after]]),
+    ['something changed further down', [put(['Paragraph 30 of the page about the beds.', NEW])]],
+    ['two versions one right after the other', [added(), added('And a second one.', [...BLOCKS.slice(0, 2), NEW, ...BLOCKS.slice(2)])]],
+  ];
+  const box = '[data-under="o"] textarea';
+  const start = async (one, { width, bare, putsBack }) => {
+    const page = await own({ viewport: { width, height: width > 500 ? 800 : 700 } }, { bare });
+    const threads = one.long ? [['o', 'on the gatepost', 12]] : [['o', 'put away']];
+    await page.evaluate(({ text, threads, putsBack }) => window.show({ text, putsBack, threads: threads.map((each) => window.thread(...each)) }), { text: text(BLOCKS), threads, putsBack: putsBack ? one.words : undefined });
+    await page.waitForTimeout(200);
+    await page.$eval('[data-under="o"] > .mg-commented-folded', (line) => line.click());
+    await page.waitForSelector(box);
+    if (one.long) await page.click('[data-under="o"] .mg-thread-fold');
+    await page.fill(box, 'Half an answer');
+    await page.$eval(box, (each) => (each.focus({ preventScroll: true }), each.setSelectionRange(4, 4)));
+    await page.waitForTimeout(200);
+    await page.evaluate(({ words, bare }) => {
+      const scroller = bare ? document.scrollingElement : document.querySelector('.mg-commented');
+      scroller.scrollTop += window.topOf(words) - 12;
+    }, { words: one.words, bare });
+    await page.waitForTimeout(200);
+    return page;
+  };
+  const play = (name, one, how, next, watched = one.words) =>
+    step(name, async () => {
+      const page = await start(one, how);
+      // Where another comes in the place of what is read, their blocks are compared.
+      const block = watched !== one.words;
+      // What began above the view gives its place at the view's top, not out of sight above it.
+      const was = await page.evaluate(({ words, block }) => window.topOf(words, block), { words: one.words, block });
+      const read = block ? Math.max(was, 0) : was;
+      const tops = await page.evaluate(({ words, next, block }) => window.watch(words, next, block), { words: watched, next, block });
+      const moved = tops.map((top) => top - read).reduce((most, each) => (Math.abs(each) > Math.abs(most) || Number.isNaN(each) ? each : most), 0);
+      const kept = await page.$eval(box, (each) => [each.value, document.activeElement === each, each.selectionStart]);
+      said(tops.length > 8 && Math.abs(moved) <= 1 && JSON.stringify(kept) === '["Half an answer",true,4]' && page.errors.length === 0, `${name}: what is read stands still, ${tops.length} frames, at most ${moved.toFixed(0)} px off${page.errors.join('; ')}${JSON.stringify(kept) === '["Half an answer",true,4]' ? '' : ` (the answer: ${JSON.stringify(kept)})`}`);
+      await page.context().close();
+    });
+
+  for (const width of [1280, 400]) {
+    for (const bare of [false, true]) {
+      const how = `${width} px, ${bare ? 'the page scrolling' : 'in a box'}`;
+      for (const one of KINDS) {
+        for (const [what, next, watched] of versions(one)) await play(`${how}, ${one.kind}, ${what}`, one, { width, bare }, next, watched);
+      }
+    }
+    // A reader's own scroll and a press of theirs, in the very moment a version comes in.
+    const one = KINDS[0];
+    await step(`${width} px, a scroll as a version comes in`, async () => {
+      const page = await start(one, { width });
+      const read = await page.evaluate((words) => window.topOf(words), one.words);
+      const now = await page.evaluate(({ words, next }) => new Promise((done) => {
+        requestAnimationFrame(() => {
+          document.querySelector('.mg-commented').scrollTop += 40;
+          window.again({ text: next });
+          setTimeout(() => done(window.topOf(words)), 200);
+        });
+      }), { words: one.words, next: added() });
+      said(Math.abs(now - (read - 40)) <= 1, `${width} px, a reader’s scroll of 40 px as a version comes in is left as it is (${read.toFixed(0)} to ${now.toFixed(0)})`);
+      await page.context().close();
+    });
+    await step(`${width} px, a press as a version comes in`, async () => {
+      const page = await start(one, { width });
+      const line = '[data-under="o"] > .mg-commented-folded';
+      await page.$eval(line, (each) => each.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(200);
+      const was = await page.$eval(line, (each) => each.getBoundingClientRect().top);
+      await page.evaluate(({ line, next }) => {
+        document.querySelector(line).click();
+        window.again({ text: next });
+      }, { line, next: added() });
+      await page.waitForTimeout(300);
+      const now = await page.$eval(line, (each) => each.getBoundingClientRect().top);
+      said(Math.abs(now - was) <= 1, `${width} px, a line pressed as a version comes in stays where it was (${was.toFixed(0)} to ${now.toFixed(0)})`);
+      await page.context().close();
+    });
+    // The app's own putting back is not done a second time.
+    for (const one of KINDS.slice(0, 2)) await play(`${width} px, an app that puts ${one.kind} back itself`, one, { width, bare: false, putsBack: true }, [added()]);
   }
 }
 

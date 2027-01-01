@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countSaid, heardSaid, placeOf } from '../src/core/commented.ts';
+import { countSaid, heardSaid, placeOf, readNow } from '../src/core/commented.ts';
 
 const said = (...who: string[]) => who.map((one, at) => ({ id: `${at}`, who: one, text: 'x' }));
 
@@ -34,4 +34,49 @@ test('a thread stands under the innermost item or note round its last words, els
   assert.equal(placeOf(['P', 'BLOCKQUOTE']), 1);
   assert.equal(placeOf(['TD', 'TR', 'TBODY', 'TABLE', 'DIV']), 4);
   assert.equal(placeOf([]), -1);
+});
+
+const PAGE = ['Beds', 'The kale is netted.', 'The beans are watered at dusk.', 'A line on the fence.', 'The hose is coiled.'];
+const now = (after: string[], at = 2) => readNow(PAGE, after, at);
+
+test('the block read is found by its words, whatever was put in or taken away round it', () => {
+  assert.deepEqual(now(['Frost.', ...PAGE]), { at: 3, gone: false });
+  assert.deepEqual(now(PAGE.slice(1)), { at: 1, gone: false });
+  assert.deepEqual(now(PAGE), { at: 2, gone: false });
+  assert.deepEqual(now([...PAGE, 'More.']), { at: 2, gone: false });
+});
+
+test('of two blocks with the same words it is the one the comparison pairs', () => {
+  const twice = ['Water it.', 'Beds', 'Water it.'];
+  assert.deepEqual(readNow(twice, ['Frost.', ...twice], 2), { at: 3, gone: false });
+  assert.deepEqual(readNow(twice, ['Frost.', ...twice], 0), { at: 1, gone: false });
+});
+
+test('a block moved elsewhere is still the one read', () => {
+  assert.deepEqual(now(['The beans are watered at dusk.', 'Beds', 'The kale is netted.', 'A line on the fence.', 'The hose is coiled.']), { at: 0, gone: false });
+});
+
+test('changed words are the block that stands between the same neighbours, also with one put in beside it', () => {
+  const changed = 'The beans are watered at dusk and at dawn.';
+  assert.deepEqual(now([...PAGE.slice(0, 2), changed, ...PAGE.slice(3)]), { at: 2, gone: false });
+  assert.deepEqual(now([...PAGE.slice(0, 2), 'Frost is due.', changed, ...PAGE.slice(3)]), { at: 3, gone: false });
+  assert.deepEqual(now([...PAGE.slice(0, 2), 'Nothing of it is left here', ...PAGE.slice(3)]), { at: 2, gone: false });
+});
+
+test('a block taken away gives its place to the one after it, and the last to the one before', () => {
+  assert.deepEqual(now([...PAGE.slice(0, 2), ...PAGE.slice(3)]), { at: 2, gone: true });
+  assert.deepEqual(readNow(PAGE, PAGE.slice(0, 4), 4), { at: 3, gone: true });
+});
+
+test('with all the words changed the block in the same place is taken, and an empty page has none', () => {
+  assert.deepEqual(now(['a', 'b', 'c', 'd', 'e']), { at: 2, gone: false });
+  assert.deepEqual(now([]), { at: -1, gone: true });
+});
+
+test('a page of 2,000 blocks, changed all over, is answered quickly', () => {
+  const many = Array.from({ length: 2000 }, (_, n) => `Block ${n} of the page.`);
+  const start = performance.now();
+  assert.deepEqual(readNow(many, ['Frost.', ...many], 1500), { at: 1501, gone: false });
+  assert.deepEqual(readNow(many, many.map((one) => `${one} Again.`), 1500), { at: 1500, gone: false });
+  assert.ok(performance.now() - start < 500, `${(performance.now() - start).toFixed(0)} ms`);
 });

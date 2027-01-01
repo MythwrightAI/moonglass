@@ -7,7 +7,8 @@
 //   <CommentedText text={spec} source={comments} label="Spec" people={people} offers={offers} me="Ada" />
 
 import type { RefObject } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Anchor, CommentDrafts, CommentSource, Said, Thread } from '../core/comments.ts';
 import { anchorNow, anchorOf, filesRefused, folded, foldSaid, marginTops, mentionsIn, stretchesOf } from '../core/comments.ts';
 import { ask } from '../core/cells.ts';
@@ -399,12 +400,16 @@ export interface DiscussionProps {
   drafts?: CommentDrafts;
 }
 
+/** Which thread's earlier comments are shown, kept by a part whose threads are drawn anew as their words move. */
+export const Unfolded = createContext<{ current: string | null } | null>(null);
+
 /**
  * A thread in the margin: its words, its comments folded past three, and, open, a reply and Resolve.
  * @also comment thread, conversation, feedback
  */
 export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, noFiles, onResolve, still = false, spellcheck, drafts }: DiscussionProps) {
-  const [unfolded, setUnfolded] = useState(false);
+  const kept = useContext(Unfolded);
+  const [unfolded, setUnfolded] = useState(kept?.current === thread.id);
   const shown = folded(thread.said, unfolded);
   const box = { clearAtOnce: true, spellcheck, label: `Reply on “${thread.anchor.quote}”`, placeholder: 'Reply, @ to mention', offers, noFiles };
   return (
@@ -428,7 +433,7 @@ export function Discussion({ thread, people, offers, open, outgoing = [], onOpen
       {shown.shown.map((said, i) => (
         <div key={said.id}>
           {i === shown.after && shown.folded > 0 && (
-            <button type="button" class="mg-thread-fold" onClick={(event) => (event.stopPropagation(), setUnfolded(true))}>
+            <button type="button" class="mg-thread-fold" onClick={(event) => (event.stopPropagation(), kept && (kept.current = thread.id), setUnfolded(true))}>
               {foldSaid(shown.folded)}
             </button>
           )}

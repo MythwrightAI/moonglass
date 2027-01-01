@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.467.0 (2027-01-01)
+
+- With `CommentedProse layout="under"`, what is read now stays where it is when a new version of the page adds, takes away
+  or changes words above it, is not moved twice by an app that puts it back itself, and a long thread that moves with its
+  words keeps its earlier comments shown.
+
 ## 0.466.0 (2026-12-31)
 
 - `StagePicks` is laid over a stage the app draws (a canvas, an SVG, a `SceneView`): things on it are pointed at, chosen,

@@ -21,7 +21,7 @@ import type { QuoteFound, TextBlock } from '../core/quoted.ts';
 import { headingsAfter, quoteAnchorOf, quoteFound } from '../core/quoted.ts';
 import type { CommentedTextProps } from './comments.tsx';
 import { useWriting } from './commentdrafts.tsx';
-import { CommentMargin, Discussion, NewThread, outgoingSaid, standLoose, useOpened } from './comments.tsx';
+import { CommentMargin, Discussion, NewThread, outgoingSaid, standLoose, Unfolded, useOpened } from './comments.tsx';
 import { placeFor, Standing, Under, useCaret, useStill } from './commentedunder.tsx';
 import { PlacesContext } from './proseplaces.tsx';
 import { useHeard } from './workbench.tsx';
@@ -426,6 +426,9 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   const listed = [...shown, ...gone];
   // A box's keyboard is remembered only while its thread is open: opened again later, it is not taken unasked.
   if (caret.current && caret.current.id !== 'new' && caret.current.id !== chosen) caret.current = null;
+  // So are the earlier comments of a thread that was unfolded, which one folded and opened again has put away.
+  const unfolded = useRef<string | null>(null);
+  if (unfolded.current !== chosen) unfolded.current = null;
   const press = (thread: string) => (line: HTMLElement) => {
     // A line out of sight, folded by a key from far down its thread, is brought to the edge first.
     pressLine(line);
@@ -450,7 +453,9 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     if (!one) return null;
     return (
       <Under key={thread} id={thread} thread={one.thread} me={me} open={chosen === thread} caret={caret} onPress={press(thread)}>
-        <Discussion drafts={writing.drafts} thread={one.thread} people={people} offers={offers} open outgoing={outgoing[thread] ?? []} onOpen={() => {}} noFiles={filesRefused(source)} spellcheck={spellcheck} onReply={(said, files) => send(thread, said, files)} onResolve={() => resolve(one.thread)} still={!one.found} />
+        <Unfolded.Provider value={unfolded}>
+          <Discussion drafts={writing.drafts} thread={one.thread} people={people} offers={offers} open outgoing={outgoing[thread] ?? []} onOpen={() => {}} noFiles={filesRefused(source)} spellcheck={spellcheck} onReply={(said, files) => send(thread, said, files)} onResolve={() => resolve(one.thread)} still={!one.found} />
+        </Unfolded.Provider>
       </Under>
     );
   };

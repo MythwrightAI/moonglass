@@ -4,7 +4,7 @@
 
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
-import { countSaid, heardSaid, placeOf } from '../core/commented.ts';
+import { countSaid, heardSaid, placeOf, readNow } from '../core/commented.ts';
 import type { Thread } from '../core/comments.ts';
 import { Presence } from './presence.tsx';
 import type { ProsePlaces } from './proseplaces.tsx';
@@ -185,16 +185,59 @@ function scrollerOf(from: Element): Element {
   return document.scrollingElement!;
 }
 
+/** What may be held where it is: a block of the page, a comment, a folded line. */
+const HELD = '.mg-said, p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded';
+/** The page's own blocks, which a new version is compared by. */
+const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, pre, table';
+
+/** The page's blocks and what each says, the threads in its places left out. */
+interface Said {
+  blocks: Element[];
+  words: string[];
+}
+
+function wordsOf(block: Element): string {
+  if (!block.querySelector('.mg-prose-place')) return block.textContent!;
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  let words = '';
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement!.closest('.mg-prose-place')) words += node.nodeValue;
+  return words;
+}
+
+function saidBy(page: Element): Said {
+  const blocks = [...page.querySelectorAll(BLOCKS)].filter((one) => !one.closest('.mg-prose-place, [data-under]'));
+  return { blocks, words: blocks.map(wordsOf) };
+}
+
+interface Held {
+  element: Element;
+  top: number;
+  /** Where it is in a thread: that thread's id, and which of what may be held in it this is. */
+  thread: string | undefined;
+  nth: number;
+  /** Where it is a block of the page: which. -1 where it is neither. */
+  at: number;
+}
+
 interface Kept {
   scroller: Element;
   scroll: number;
+  /** What the page said when `held` was taken. */
+  page: Said;
   /** What is held where it is, the first that is still in the page: any after it stand by should it go. */
-  held: { element: Element; top: number }[];
+  held: Held[];
 }
 
 /**
  * What is read kept still as the page grows or shrinks over it. That is what stands first in sight, taken anew after a
- * scroll of the reader's. A line just pressed (`press`: it is brought into sight where it is not), marked words pressed
+ * scroll of the reader's.
+ *
+ * A new version of the page may leave an element with the words of another, since `Prose` keeps its elements by their
+ * place. So a block is held by what it says (`readNow`), and something in a thread by the thread's id, as a thread that
+ * follows its words is drawn anew. What already stands where it stood is not moved, so an app that puts the words back
+ * itself does not have them moved twice.
+ *
+ * A line just pressed (`press`: it is brought into sight where it is not), marked words pressed
  * or the words a new comment is begun on (`hold`) are held instead, but only for that change: once it is drawn and laid
  * out, what stands first in sight is held again. Were they held longer, a later change over them would move the page to
  * keep in place a line nobody is reading any more (moonglass-444).
@@ -211,14 +254,35 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       if (off) off.box.style.overflowAnchor = off.was;
       off = null;
     };
+    // What the page says, read again only after its words change.
+    let read: Said | null = null;
+    const said = () => (read ??= saidBy(page.current!));
     const keep = (elements: Element[]) => {
+      const now = said();
       const scroller = scrollerOf(root.current!) as HTMLElement;
       if (off?.box !== scroller) {
         giveBack();
         off = { box: scroller, was: scroller.style.overflowAnchor };
         scroller.style.overflowAnchor = 'none';
       }
-      kept.current = { scroller, scroll: scroller.scrollTop, held: elements.map((element) => ({ element, top: element.getBoundingClientRect().top })) };
+      const held = elements.map((element) => {
+        const thread = element.closest<HTMLElement>('[data-under]');
+        const nth = thread ? [...thread.querySelectorAll(HELD)].indexOf(element) : -1;
+        return { element, top: element.getBoundingClientRect().top, thread: thread?.dataset.under, nth, at: thread ? -1 : now.blocks.indexOf(element) };
+      });
+      kept.current = { scroller, scroll: scroller.scrollTop, page: now, held };
+    };
+    /** What was held as it is in the page now; `gone` where a new version took it and this is what came instead. */
+    const found = (each: Held, was: Said, now: Said): { element: Element; at: number; gone: boolean } | null => {
+      const { element, thread, nth } = each;
+      if (thread !== undefined) {
+        const same = element.isConnected && element.closest<HTMLElement>('[data-under]')?.dataset.under === thread;
+        const one = same ? element : page.current!.querySelector(`[data-under="${CSS.escape(thread)}"]`)?.querySelectorAll(HELD)[nth];
+        return one ? { element: one, at: -1, gone: false } : null;
+      }
+      if (each.at < 0) return element.isConnected ? { element, at: -1, gone: false } : null;
+      const to = was === now ? { at: each.at, gone: false } : readNow(was.words, now.words, each.at);
+      return to.at < 0 ? null : { element: now.blocks[to.at]!, ...to };
     };
     const pick = () => {
       const at = page.current;
@@ -230,7 +294,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       for (let y = Math.max(view.top, box.top) + 4; y < Math.min(view.bottom, box.bottom, innerHeight); y += 12) {
         // A comment of an open thread, or a block of the page. One with an open thread or a new comment's box in it is not
         // held by its top, since what grows in it would move what is read.
-        const one = document.elementFromPoint(box.left + Math.min(40, box.width / 2), y)?.closest('.mg-said, p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded');
+        const one = document.elementFromPoint(box.left + Math.min(40, box.width / 2), y)?.closest(HELD);
         if (!one || one === found[0] || !at.contains(one) || one.querySelector('.mg-commented-opened, [data-under="new"]')) continue;
         // Behind the first, only a block of the page's own stands by: nothing of a thread's.
         const own = !one.closest('[data-under]');
@@ -240,11 +304,17 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       if (found.length) keep(found);
     };
     let frame = 0;
+    // While a change is on its way what is held keeps the places it had, whatever stands elsewhere half way through.
+    let holding = false;
     // Preact draws a change before the next frame, and that frame lays it out: at the one after, it is done.
-    const hold = (element: Element) => {
-      keep([element]);
+    const untilDrawn = () => {
+      holding = true;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => (restore(), pick()))));
+      frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => (restore(), (holding = false), pick()))));
+    };
+    const hold = (element: Element) => {
+      keep([element.closest(HELD) ?? element]);
+      untilDrawn();
     };
     // A line out of sight is brought to the edge by the box that scrolls alone, never the boxes round it.
     const inSight = (element: Element) => {
@@ -256,14 +326,38 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
     };
     const restore = () => {
       const one = kept.current;
-      const there = one?.held.find((each) => each.element.isConnected);
-      if (!one || !there) return pick();
-      // Only what moved by the page's own layout: a scroll since is left as it is.
-      const moved = there.element.getBoundingClientRect().top + (one.scroller.scrollTop - one.scroll) - there.top;
+      if (!one) return pick();
+      const now = said();
+      // A new version: held by these places until it is drawn whole, its threads moved to their words.
+      if (now !== one.page && (now.words.length !== one.page.words.length || now.words.some((words, at) => words !== one.page.words[at]))) untilDrawn();
+      const all = one.held.map((each) => ({ each, is: found(each, one.page, now) }));
+      const there = all.find((each) => each.is);
+      if (!there) return pick();
+      // One that came in the place of what was taken away is not put out of sight above.
+      const over = one.scroller === document.scrollingElement ? 0 : one.scroller.getBoundingClientRect().top;
+      const wanted = (each: Held, gone: boolean) => (gone ? Math.max(each.top, over) : each.top);
+      const top = there.is!.element.getBoundingClientRect().top;
+      const want = wanted(there.each, there.is!.gone);
+      // Only what moved by the page's own layout: a scroll since is left as it is. Where it stands as it stood, an app
+      // has put it back itself, and that scroll is not to be undone by moving it again.
+      const since = Math.abs(top - want) <= 1 ? 0 : one.scroller.scrollTop - one.scroll;
+      const moved = Math.abs(top - want) <= 1 ? 0 : top + since - want;
       if (Math.abs(moved) > 0.5) one.scroller.scrollTop += moved;
+      if (holding) {
+        // The places held move with a scroll made since, so that a pass after this one does not undo it.
+        one.held = all.map(({ each, is }) => (is ? { ...each, element: is.element, at: is.at, top: wanted(each, is.gone) - since } : { ...each, top: each.top - since }));
+        one.page = now;
+        one.scroll = one.scroller.scrollTop;
+        return;
+      }
       // Where the first has gone, what is first in sight now is taken.
-      if (there !== one.held[0]) return pick();
-      keep(one.held.filter((each) => each.element.isConnected).map((each) => each.element));
+      if (there.each !== one.held[0]) return pick();
+      keep(all.flatMap(({ is }) => (is ? [is.element] : [])));
+    };
+    /** The page's words may have changed; what changes in a place is no word of it. */
+    const changed = (records: MutationRecord[]) => {
+      if (!records.every((one) => (one.target instanceof Element ? one.target : one.target.parentElement)?.closest('.mg-prose-place'))) read = null;
+      restore();
     };
     const scrolled = () => {
       const one = kept.current;
@@ -274,14 +368,14 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       cancelAnimationFrame(frame);
       giveBack();
     };
-    return { press, hold, restore, scrolled, stop };
+    return { press, hold, restore, changed, scrolled, stop };
   }, []);
   useEffect(() => {
     if (!on) return;
     const sized = new ResizeObserver(still.restore);
     sized.observe(page.current!);
-    const changed = new MutationObserver(still.restore);
-    changed.observe(page.current!, { childList: true, subtree: true });
+    const changed = new MutationObserver(still.changed);
+    changed.observe(page.current!, { childList: true, subtree: true, characterData: true });
     document.addEventListener('scroll', still.scrolled, { capture: true, passive: true });
     return () => {
       sized.disconnect();
