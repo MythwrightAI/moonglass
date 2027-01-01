@@ -113,7 +113,7 @@ const rota = (): MessagingThing => ({
 });
 const beds: MessagingThing = { kind: 'document', id: 'beds', title: 'What grows where', text: '# Beds\n\nKale by the gate, beans along the fence.\n\nThe net stays on until April.' };
 // `?own` puts a board of the app's own kind in the list, the shed (shed.tsx).
-const shed = asked.has('own') ? shedOf(tell) : null;
+const shed = asked.has('own') ? shedOf(tell, listen) : null;
 const thingOf = (id: string): MessagingThing | null => (id === 'rota' ? rota() : id === 'beds' ? beds : told && id === 'digging' ? digging : far && id === 'seeds' ? seeds : (shed?.thing(id) ?? null));
 
 let notes: Thread[] = [{ id: 'n1', anchor: { start: 0, end: 0, quote: 'The net stays on until April.', under: ['Beds'] }, resolved: false, said: [{ id: 'n1a', who: 'Mina', text: 'The pigeons say May.', at: '10:12' }] }];
@@ -209,7 +209,7 @@ const source: MessagingSource = {
     tell();
     return true;
   },
-  made: (message) => (message.id === 'h2' ? [rota()] : message.id === 'h3' ? [beds] : message.id === 'k6' ? [seeds] : []),
+  made: (message) => (message.id === 'h1' && shed ? [shed.way] : message.id === 'h2' ? [rota()] : message.id === 'h3' ? [beds] : message.id === 'k6' ? [seeds] : []),
   thing: thingOf,
   answer: (thing, act) => {
     if (thing === 'shed' && shed) return shed.answer(act);

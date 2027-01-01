@@ -38,7 +38,7 @@ export interface MessagingDrawn<T extends MessagingThing = MessagingThing> {
    * What stands in the middle where the thing is a board of the list; `opened` where not given, and with neither its `says`,
    * else its title. `mark` is the card the address asks for (`#/board/<board>#<card>`), for the drawing to bring into
    * sight, or null. Each card that opens something carries `data-thing` with that thing's id, on itself or round its
-   * press, so that the keyboard comes back to it once that is closed.
+   * press, so that the keyboard comes back to it once that is closed. A card of the kit's `Board` needs none for this.
    */
   board?: (thing: T, hands: MessagingHands, at: { mark: string | null }) => ComponentChildren;
   /** What stands at the foot of what is opened and of the board, always in sight; the thing's acts where not given. */

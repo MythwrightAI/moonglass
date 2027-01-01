@@ -287,7 +287,8 @@ mountTemplate(messaging, root, { options: { label: '' }, code: { source, section
   `says`, else its title. Its `foot`, else its acts, stands under it and the board scrolls over that. `mark` is the card an
   address asks for (`#/board/shed#spade`), to bring into sight. A card opens beside the board by `hands.open`, and carries
   `data-thing` with the id of what it opens, on itself or round its press: by it the keyboard finds the card again once
-  that is closed, though the board has drawn it anew.
+  that is closed, though the board has drawn it anew. A card of the kit's `Board` needs no `data-thing` for this: it is
+  found by its own id, in whatever column it then stands, and brought into sight there.
 
   ```tsx
   things['app:shed'] = {
