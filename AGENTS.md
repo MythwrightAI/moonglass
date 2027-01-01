@@ -161,7 +161,9 @@ stays, the outline and a box of the app’s scrolling, group heads, small lines 
 over and under what is in sight, several carried, and a table’s sorts while their popover scrolls; the sentence a move is
 refused with held in sight in each layout, put away by a press or a drag; it needs `./build` and no server),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
-nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
+nothing asked again, a refusal in its place in the error ink and asked again by Enter; 135 lines opened at once on a page of
+their own, drawn fewer than 12 times as they are answered, one late, one refused, the keyboard kept on its line, the outline
+taken away meanwhile; the shot `lazy-outline`),
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
 a stack with "+4", avatars in sizes and shapes, the workspace switcher's menu by the keys; the shot `page-head`),
 `node test/faces.mjs` (the Faces in grid iron, dark and light: a person's, an agent's and a bot's face told by its ground and after
