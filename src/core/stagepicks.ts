@@ -170,6 +170,32 @@ export function pulled(things: readonly StageThing[], id: string, side: Handle, 
 }
 
 /**
+ * The thing `id` made `dw` wider and `dh` taller by a key, in the field's units and in whole steps of `step`: its upper
+ * left corner stays and nothing snaps, as with a nudge. A side is never under `BOARD.smallest` steps, or under what it
+ * had where that was less. One that is `even` grows as a whole, as much as the side the key names says. A locked one, a
+ * turned one and an `even` one with no width or height give nothing.
+ */
+export function grown(things: readonly StageThing[], id: string, dw: number, dh: number, step = 1): Map<string, Box> {
+  const thing = things.find((one) => one.id === id);
+  const flat = thing?.even && !(thing.box.width > 0 && thing.box.height > 0);
+  if (!thing || thing.locked || flat || turned(thing.angle)) return new Map();
+  const start = over(thing.box, step);
+  const least = { width: Math.min(BOARD.smallest, start.width), height: Math.min(BOARD.smallest, start.height) };
+  const to = {
+    ...start,
+    width: Math.max(least.width, start.width + Math.round(dw / step)),
+    height: Math.max(least.height, start.height + Math.round(dh / step)),
+  };
+  if (thing.even) {
+    const named = dw ? (start.width + Math.round(dw / step)) / start.width : (start.height + Math.round(dh / step)) / start.height;
+    const factor = Math.max(named, least.width / start.width, least.height / start.height);
+    to.width = start.width * factor;
+    to.height = start.height * factor;
+  }
+  return new Map([[id, changed(thing.box, start, to, step)]]);
+}
+
+/**
  * A frame pulled with its proportions kept. From a side, that side says how much larger it gets and the other grows as
  * much about its middle; from a corner the side that grew more says it and the corner across stays. Only the side that
  * says it is snapped.

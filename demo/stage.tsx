@@ -142,7 +142,12 @@ function Stages({ app }: { app: MoonGlass }) {
 
   const keepSheet = (changes: FrameChange[], what: string) => {
     told(changes, what);
+    // Set by the Stage's check, to refuse one change of several and keep the rest.
+    const check = scene.current as unknown as { refuseNext?: boolean };
+    const refuse = check.refuseNext;
+    check.refuseNext = false;
     return answer(() => {
+      if (refuse) return 'Not this one.';
       if (changes.some((one) => one.box.x < 0.15)) return STRIP;
       keep((was) => ({
         ...was,

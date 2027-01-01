@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carried, fittedIn, handleAt, pulled, roundOf, STAGE, thingAt, type StageThing } from '../src/core/stagepicks.ts';
+import { carried, fittedIn, grown, handleAt,pulled, roundOf, STAGE, thingAt, type StageThing } from '../src/core/stagepicks.ts';
 
 const thing = (id: string, x: number, y: number, width: number, height: number, more: Partial<StageThing> = {}): StageThing =>
   ({ id, name: id, box: { x, y, width, height }, ...more });
@@ -173,6 +173,52 @@ test('A handle pulls an upright thing and snaps its edge, and a turned or locked
   assert.deepEqual(pulled(things, 'a', 'e', 77, 0, 1).boxes.get('a'), { x: 0, y: 0, width: 100, height: 20 });
   assert.equal(pulled(things, 'turned', 'e', 30, 0, 1).boxes.size, 0);
   assert.equal(pulled(things, 'l', 'e', 30, 0, 1).boxes.size, 0);
+});
+
+const size = (things: StageThing[], dw: number, dh: number, step = 1, of = things[0]!.id) => grown(things, of, dw, dh, step).get(of);
+
+test('Grown by a key a thing changes one side, the upper left corner stays and nothing snaps', () => {
+  const things = [thing('a', 10, 20, 40, 30), thing('b', 52, 20, 20, 20)];
+  assert.deepEqual(size(things, 1, 0), { x: 10, y: 20, width: 41, height: 30 });
+  assert.deepEqual(size(things, -1, 0), { x: 10, y: 20, width: 39, height: 30 });
+  assert.deepEqual(size(things, 0, 10), { x: 10, y: 20, width: 40, height: 40 });
+  assert.deepEqual(size(things, 0, -10), { x: 10, y: 20, width: 40, height: 20 });
+});
+
+test('Grown by a key nothing gets smaller than eight steps, or than it was where that was less', () => {
+  assert.deepEqual(size([thing('a', 0, 0, 12, 12)], -10, 0), { x: 0, y: 0, width: 8, height: 12 });
+  const thin = [thing('t', 0, 0, 200, 5)];
+  assert.deepEqual(size(thin, 0, -1), thin[0]!.box);
+  assert.deepEqual(size(thin, 0, 1), { x: 0, y: 0, width: 200, height: 6 });
+  assert.deepEqual(size(thin, -1, 0), { x: 0, y: 0, width: 199, height: 5 });
+});
+
+test('What keeps its proportions grows as a whole from the side the key names, its corner staying', () => {
+  const words = [thing('w', 100, 100, 120, 40, { even: true })];
+  assert.deepEqual(size(words, 12, 0), { x: 100, y: 100, width: 132, height: 44 });
+  assert.deepEqual(size(words, -12, 0), { x: 100, y: 100, width: 108, height: 36 });
+  assert.deepEqual(size(words, 0, 10), { x: 100, y: 100, width: 150, height: 50 });
+  assert.deepEqual(size(words, 0, -10), { x: 100, y: 100, width: 90, height: 30 });
+  // Both sides are held to the smallest: the lower one says when it stops.
+  assert.deepEqual(size(words, -500, 0), { x: 100, y: 100, width: 24, height: 8 });
+  const small = [thing('s', 0, 0, 24, 8, { even: true })];
+  assert.deepEqual(size(small, -1, 0), small[0]!.box);
+  assert.deepEqual(size(small, 0, -1), small[0]!.box);
+});
+
+test('Grown in a field of small numbers it goes by the step and leaves no dust in the decimals', () => {
+  const things = [thing('a', .1, .1, .2, .2), thing('o', .34, .6, .24, .24, { even: true })];
+  assert.deepEqual(size(things, .01, 0, .01), { x: .1, y: .1, width: .21, height: .2 });
+  assert.deepEqual(size(things, 0, 10 * .01, .01), { x: .1, y: .1, width: .2, height: .3 });
+  assert.deepEqual(size(things, -10 * .01, 0, .01, 'o'), { x: .34, y: .6, width: .14, height: .14 });
+  assert.deepEqual(size(things, -1, 0, .01), { x: .1, y: .1, width: .08, height: .2 });
+});
+
+test('A locked thing, a turned one and empty words that keep proportions are not grown', () => {
+  for (const one of [thing('l', 0, 0, 20, 20, { locked: true }), thing('t', 0, 0, 20, 20, { angle: 1 }), thing('e', 0, 0, 0, 40, { even: true })]) {
+    assert.equal(grown([one], one.id, 1, 0).size, 0, one.id);
+  }
+  assert.equal(grown([], 'gone', 1, 0).size, 0);
 });
 
 test('A press takes the handle within its reach, 6 px of a pointer and 22 of a finger', () => {

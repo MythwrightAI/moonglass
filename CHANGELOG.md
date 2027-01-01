@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.473.0 (2027-01-01)
+
+- In `StagePicks` a thing is made larger and smaller by the keys too. With one chosen and an `onChange`, Ctrl (⌘ on a
+  Mac) and → or ← make it a step wider or narrower, ↓ or ↑ taller or shorter, ten steps with Shift. Its upper left corner
+  stays, one that keeps its proportions grows as a whole, and the new size is read out. Each press is told as
+  `onChange(changes, "Resize")`, to be kept or refused. A locked or a turned thing keeps its size, and why is read out.
+  Before, these keys went on to what is round the stage; with none or several chosen they still do, as Alt with an arrow
+  does always.
+
 ## 0.472.0 (2027-01-01)
 
 - In a drawing of marks a shape given as a `path` can go from its old outline to its new one as softly as shapes go from

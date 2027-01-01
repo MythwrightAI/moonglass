@@ -810,8 +810,9 @@ out of sight, a long name; the picker offering them by name, a field tied to one
 told one way, Esc back to a tie, 200 in a short window; by a finger, at flat, in the light; the shot `named-colours`),
 `node test/stagepicks.mjs` (the Stage: a thing of a playing scene picked where it is, held while the rest plays and
 carried on; moved, pulled and nudged by the pointer, a finger and the keys alone; on an SVG in a field of small numbers,
-snapped, turned, locked, refused at once and late, Esc, dropped on; inside a `ZoomArea` at 50% and 200%; nothing asked
-at rest; the shot `stage-picks`),
+snapped, turned, locked, refused at once and late, Esc, dropped on; inside a `ZoomArea` at 50% and 200%; made larger
+and smaller by Ctrl or ⌘ and the arrows, each press one step of Undo, while it plays too; nothing asked at rest; the
+shot `stage-picks`),
 All two hundred and sixty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in

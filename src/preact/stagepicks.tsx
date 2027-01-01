@@ -1,5 +1,5 @@
 // StagePicks (decision 0237, moonglass-448): laid over a stage the app draws (a canvas, an SVG, a `SceneView`), so that
-// the things on it can be picked, carried and pulled larger, also while it plays. It draws nothing of the stage, only the
+// the things on it can be picked, carried and pulled larger (or sized by Ctrl or ⌘ and an arrow), also while it plays. It draws nothing of the stage, only the
 // outline, the handles and the guides (`CanvasMarks`), and keeps nothing of it: `things()` says what is there now, and is
 // asked on a press, as the pointer moves, in the frames of a drag and for a few frames after it is drawn anew, never at
 // rest. The stage is its child and inert under it: one stop of Tab, and one that hears the pointer.
@@ -19,7 +19,7 @@ import type { FrameChange } from '../core/frameboard.ts';
 import { changesOf, chosenBy, nudged, refusalOf } from '../core/frameboard.ts';
 import type { Box, Guide, Handle } from '../core/snapping.ts';
 import type { Point, Size, StageThing } from '../core/stagepicks.ts';
-import { carried, fittedIn, handleAt, pulled, STAGE, thingAt, turned } from '../core/stagepicks.ts';
+import { carried, fittedIn, grown, handleAt, pulled,STAGE, thingAt, turned } from '../core/stagepicks.ts';
 import { CanvasMarks } from './canvasmarks.tsx';
 import type { FrameAnswer } from './framecanvas.tsx';
 import { useKeptEsc } from './savedtext.ts';
@@ -94,8 +94,8 @@ const sameAs = (a: StageThing, b: StageThing) =>
   a.box.x === b.box.x && a.box.y === b.box.y && a.box.width === b.box.width && a.box.height === b.box.height && (a.angle ?? 0) === (b.angle ?? 0);
 
 /**
- * Things on a stage the app draws, picked, carried and pulled larger by the pointer, a finger and the keys, also while
- * the stage plays.
+ * Things on a stage the app draws, picked, carried and made larger or smaller by the pointer, a finger and the keys,
+ * also while the stage plays.
  * @panel
  * @also select and move shapes on a canvas, drag and resize on a stage, handles over a drawing, pick objects in an animation, hit testing
  * @not a stage of its own (that is `SceneView`, which can lie under it); a slate of shapes drawn by hand (that is `SketchCanvas`); a board of pages (that is `FrameCanvas`).
@@ -411,14 +411,35 @@ export function StagePicks(props: StagePicksProps) {
   }, [props.app]);
 
   const keys = (event: KeyboardEvent) => {
-    if (event.target !== event.currentTarget || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    // Ctrl or ⌘ with an arrow sizes what is chosen; every other key with Ctrl, Alt or ⌘ is for what is round the stage.
+    const sizing = (event.ctrlKey || event.metaKey) && !event.altKey && !!ARROWS[event.key];
+    if (!sizing && (event.ctrlKey || event.altKey || event.metaKey)) return;
     const things = standing();
     const picked = things.filter((one) => props.chosen.includes(one.id));
     const take = () => {
       event.preventDefault();
       event.stopPropagation();
     };
-    if (event.key === 'PageDown' || event.key === 'PageUp') {
+    const step = props.step ?? 1;
+    // Said in whole steps: in a scene a place may have a dozen decimals.
+    const whole = (value: number) => clean(Math.round(value / step) * step);
+    if (sizing) {
+      const one = picked.length === 1 ? picked[0]! : null;
+      if (!one || !props.onChange) return;
+      take();
+      if (held.current) return;
+      const by = (event.shiftKey ? 10 : 1) * step;
+      const [x, y] = ARROWS[event.key]!;
+      const changes = changesOf(things, grown(things, one.id, x * by, y * by, step));
+      if (!changes.length) {
+        setRefused('');
+        return setWords(`${one.name}: ${one.locked ? 'locked' : turned(one.angle) ? 'turned, its size stays' : 'as small as it gets'}`);
+      }
+      const { width, height } = changes[0]!.box;
+      setWords(`${one.name}, ${whole(width)} by ${whole(height)}`);
+      tell(changes, 'Resize');
+    } else if (event.key === 'PageDown' || event.key === 'PageUp') {
       if (!things.length) return;
       take();
       const at = things.findIndex((one) => one.id === picked.at(-1)?.id);
@@ -435,16 +456,13 @@ export function StagePicks(props: StagePicksProps) {
     } else if (ARROWS[event.key]) {
       if (!picked.length || !props.onChange) return;
       take();
-      const by = (event.shiftKey ? 10 : 1) * (props.step ?? 1);
+      const by = (event.shiftKey ? 10 : 1) * step;
       const [x, y] = ARROWS[event.key]!;
       const boxes = nudged(things, picked.map((one) => one.id), x * by, y * by);
       for (const [id, box] of boxes) boxes.set(id, cleanBox(box));
       const changes = changesOf(things, boxes);
       if (!changes.length) return setWords(`${picked.map((one) => one.name).join(', ')}: locked`);
       const moved = changes.at(-1)!;
-      // Said in whole steps: in a scene a place may have a dozen decimals.
-      const step = props.step ?? 1;
-      const whole = (value: number) => clean(Math.round(value / step) * step);
       setWords(`${picked.find((one) => one.id === moved.id)!.name}, ${whole(moved.box.x)} by ${whole(moved.box.y)}`);
       tell(changes, 'Nudge');
     }

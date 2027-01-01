@@ -263,8 +263,8 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
 ## StagePicks: picking on a stage of your own
 
 `StagePicks` is laid over a stage the app draws (a canvas, an SVG, a `SceneView`), its child, and lets a person point at a
-thing on it, choose it, carry it and pull it larger by the pointer, a finger and the keys, also while the stage plays. It
-draws only the outline, the handles and the guides (decision 0237).
+thing on it, choose it, carry it and make it larger or smaller by the pointer, a finger and the keys, also while the stage
+plays. It draws only the outline, the handles and the guides (decision 0237).
 
 ```tsx
 <StagePicks app={app} label="Plan" field={{ width: 800, height: 500 }} things={() => things} chosen={chosen}
@@ -280,16 +280,21 @@ draws only the outline, the handles and the guides (decision 0237).
   at rest. `even` keeps its proportions as it is pulled. `distance(point)` answers for a thing its box says too much of (a
   ring, a thin line): how far the point is from it in the field's units, 0 on it.
 - `onShow(changes)` is all that is to be drawn elsewhere than the app holds it, or null: draw it there. `onChange(changes,
-  what)` comes once as it is let go, answered with nothing (kept) or a sentence (refused), now or later. With no
-  `onChange` things are only chosen.
+  what)` comes once as it is let go (`Move`, `Resize`), and once for each key press (`Nudge`, `Resize`), answered with
+  nothing (kept) or a sentence (refused), now or later. With no `onChange` things are only chosen.
 - A `SceneView` under it gives its things by `onReady(places)`: `things={() => places.current()}`. Draw what is carried
   over a scene that plays with `glide={{ ms: 0 }}`, or it runs after the hand. Say `plays` while it plays, so that the
   outline goes along.
 - A `SceneView` says its marks' places from the picture it has drawn, so an arrow pressed again before the next frame
-  starts from where the thing was, not from where the first press put it.
+  starts from where the thing was, or how large it was, not from what the first press made of it.
 - Keys: Page Down and Page Up go through the things, the arrows move what is chosen a step (ten with Shift), Esc calls off
   a drag and then lets the choice go, Tab leaves. A press on the ground and what the part has no use for go on to what is
   round it, so it lies in a `ZoomArea` as any content does.
+- With one thing chosen and an `onChange`, Ctrl (⌘) and → or ← make it a step wider or narrower, ↓ or ↑ taller or
+  shorter, ten steps with Shift; the upper left corner stays, nothing snaps, and the new size is read out. An `even` thing
+  grows as a whole. No side goes under 8 steps, or under what it had where that was less. A locked or a turned thing, one
+  at its smallest and an `even` one with no width or height keep their size, and why is read out. Alt and an arrow go on
+  to what is round the stage.
 
 `test/stagepicks.test.ts`; `test/stagepicks.mjs`.
 

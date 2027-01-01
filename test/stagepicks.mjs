@@ -86,6 +86,195 @@ async function open({ width = 1280, height = 900, ratio = 1, scheme = 'dark', ti
 const near = (a, b, within = 1.5) => Math.abs(a - b) <= within;
 const sameBox = (a, b) => ['x', 'y', 'width', 'height'].every((side) => Math.abs(a[side] - b[side]) < 1e-6);
 
+// Larger and smaller by the keys alone (moonglass-451).
+async function sizedByKeys() {
+  const s = await open();
+  const { page } = s;
+  await s.frames(10);
+  // The keys the stage leaves to what is round it are heard here; the ones it takes are not.
+  await page.evaluate(() => {
+    window.heard = [];
+    window.addEventListener('keydown', (event) => window.heard.push(`${event.ctrlKey ? 'Control+' : ''}${event.metaKey ? 'Meta+' : ''}${event.altKey ? 'Alt+' : ''}${event.key}`));
+  });
+  const heard = () => page.evaluate(() => window.heard.splice(0).filter((key) => !/(Control|Meta|Alt|Shift)$/.test(key)));
+  const key = async (name) => {
+    await page.keyboard.press(name);
+    await s.frames(8);
+  };
+  const words = (label) => page.locator(`${s.stage(label)} .mg-stagepicks-said`).textContent();
+  const refusal = () => page.locator(`${s.stage('Sheet')} .mg-stagepicks-refused`);
+  const width = async (id) => (await s.held(id)).width;
+  const height = async (id) => (await s.held(id)).height;
+  const steps = async () => (await s.model()).steps;
+  const close = (a, b) => near(a, b, 1e-9);
+  /** The stage given the keyboard with the thing chosen that stands so far down its list, from nothing chosen. */
+  const pick = async (label, at) => {
+    await page.locator(s.stage(label)).focus();
+    await key('Escape');
+    for (let i = 0; i < at; i += 1) await key('PageDown');
+    await heard();
+  };
+
+  await pick('Sheet', 1);
+  let was = await s.held('card');
+  await key('Control+ArrowRight');
+  let now = await s.held('card');
+  said(close(now.width, was.width + .01) && now.x === was.x && now.y === was.y && now.height === was.height, `Ctrl and → makes it one step wider, its corner staying (${now.width})`);
+  said((await s.log()).at(-1) === 'Resize card' && (await steps()) === 1, 'and the app is told once, as one step');
+  said((await words('Sheet')) === 'Card, 0.41 by 0.28', `its size is read out (${await words('Sheet')})`);
+  await key('Control+ArrowLeft');
+  said(close(await width('card'), was.width), 'Ctrl and ← makes it a step narrower');
+  await key('Control+ArrowDown');
+  said(close(await height('card'), was.height + .01), 'Ctrl and ↓ makes it a step taller');
+  await key('Control+ArrowUp');
+  said(close(await height('card'), was.height), 'Ctrl and ↑ makes it a step shorter');
+  await key('Control+Shift+ArrowRight');
+  await key('Meta+Shift+ArrowDown');
+  now = await s.held('card');
+  said(close(now.width, was.width + .1) && close(now.height, was.height + .1), `ten steps with Shift, and ⌘ does as Ctrl (${now.width} by ${now.height})`);
+  said((await heard()).length === 0, 'the keys taken go no further');
+  await page.locator(`${view} [data-act="undo"]`).click();
+  await s.frames(8);
+  said(close(await height('card'), was.height) && close(await width('card'), was.width + .1), 'Undo takes back one press');
+
+  await pick('Sheet', 1);
+  let told = (await s.log()).length;
+  const outline = async () => (await s.boxOf(s.chosen('Sheet'))).width;
+  await key('Alt+Control+ArrowRight');
+  await key('Control+End');
+  said((await s.log()).length === told && (await heard()).join(' ') === 'Control+Alt+ArrowRight Control+End'&& (await words('Sheet')) === 'Card, 1 of 5', 'Ctrl with Alt, and Ctrl with another key, go on as ever');
+  await key('Escape');
+  await heard();
+  await key('Control+ArrowRight');
+  said((await s.log()).length === told && (await heard()).join() === 'Control+ArrowRight', 'with nothing chosen Ctrl and an arrow go on');
+  await key('PageDown');
+  const disc = await s.middle('Sheet', await s.held('disc'));
+  await page.keyboard.down('Shift');
+  await page.mouse.click(disc.x, disc.y);
+  await page.keyboard.up('Shift');
+  await s.frames(6);
+  await heard();
+  await key('Control+ArrowRight');
+  said((await page.locator(s.chosen('Sheet')).count()) === 2 && (await s.log()).length === told && (await heard()).join() === 'Control+ArrowRight', 'and with several chosen too');
+
+  // The disc keeps its shape, and stops at eight steps.
+  await pick('Sheet', 3);
+  was = await s.held('disc');
+  await key('Control+Shift+ArrowDown');
+  now = await s.held('disc');
+  said(close(now.width, was.width + .1) && close(now.height, was.height + .1) && now.x === was.x && now.y === was.y, `a circle grows as a whole (${now.width} by ${now.height})`);
+  await key('Control+ArrowLeft');
+  said(close(await width('disc'), now.width - .01) && close(await height('disc'), now.height - .01), 'and shrinks as a whole');
+  for (let i = 0; i < 4; i += 1) await key('Control+Shift+ArrowLeft');
+  said(close(await width('disc'), .08) && close(await height('disc'), .08), `no smaller than eight steps (${await width('disc')})`);
+  told = (await s.log()).length;
+  await heard();
+  await key('Control+ArrowUp');
+  said((await s.log()).length === told && (await words('Sheet')) === 'Disc: as small as it gets' && (await heard()).length === 0, `at its smallest it is said why, and the key is taken (${await words('Sheet')})`);
+
+  for (const [at, id, name] of [[5, 'pin', 'Pin: locked'], [2, 'tilted', 'Tilted: turned, its size stays']]) {
+    await pick('Sheet', at);
+    was = await s.held(id);
+    told = (await s.log()).length;
+    await key('Control+Shift+ArrowRight');
+    said(sameBox(await s.held(id), was) && (await s.log()).length === told && (await words('Sheet')) === name && (await heard()).length === 0, `nothing changes and it is said why (${await words('Sheet')})`);
+  }
+
+  // Something in the hand: the keys do nothing.
+  await pick('Sheet', 1);
+  was = await s.held('card');
+  told = (await s.log()).length;
+  const grip = await s.at('Sheet', was.x + .03, was.y + was.height - .06);
+  await s.drag(grip, 30, 30, { keep: true });
+  await key('Control+ArrowRight');
+  said((await s.log()).length === told, 'while a thing is in the hand the keys change nothing');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await s.frames(6);
+
+  // Three presses before the first answer.
+  await s.press('[data-act="late"]');
+  await pick('Sheet', 1);
+  was = await s.held('card');
+  const before = await steps();
+  told = (await s.log()).length;
+  const small = await outline();
+  const unit = (await s.at('Sheet', 0, 0)).zoom / 100;
+  for (let i = 0; i < 3; i += 1) await key('Control+ArrowRight');
+  said((await s.log()).length === told + 3 && near(await outline(), small + 3 * unit, 1) && close(await width('card'), was.width), 'three presses before an answer are three changes, each from the size last told');
+  await s.until(async () => (await steps()) === before + 3, 6000);
+  await s.frames(8);
+  said(close(await width('card'), was.width + .03) && near(await outline(), small + 3 * unit, 1), 'and all three are kept');
+  await page.locator(`${view} [data-act="undo"]`).click();
+  await s.frames(8);
+  said(close(await width('card'), was.width + .02), 'each of them one step of Undo');
+
+  // The first refused: the later ones stand.
+  await pick('Sheet', 1);
+  was = await s.held('card');
+  await page.locator(`${view} .demo-stage-scene`).evaluate((element) => (element.refuseNext = true));
+  const third = await steps();
+  await key('Control+ArrowRight');
+  await key('Control+ArrowRight');
+  await s.until(async () => (await steps()) === third + 1, 6000);
+  await s.frames(8);
+  said(close(await width('card'), was.width + .02) && (await refusal().textContent()) === 'Not this one.', `refused the first, the second still stands (${await width('card')})`);
+  await s.press('[data-act="late"]');
+
+  // A dot dropped into the grey strip, where every change is refused.
+  const sheetAt = await page.locator(s.stage('Sheet')).boundingBox();
+  await page.dragAndDrop(`${view} [data-act="chip"]`, s.stage('Sheet'), { targetPosition: { x: 30, y: sheetAt.height / 2 } });
+  await s.frames(6);
+  const dot = (await s.model()).sheet.at(-1);
+  for (const late of [false, true]) {
+    if (late) await s.press('[data-act="late"]');
+    await pick('Sheet', (await s.model()).sheet.length);
+    const small = await outline();
+    await key('Control+Shift+ArrowRight');
+    if (late) await s.until(async () => (await refusal().count()) > 0, 6000);
+    await s.frames(8);
+    said(sameBox(await s.held(dot.id), dot.box) && (await refusal().textContent()) === 'Nothing may stand in the grey strip.' && near(await outline(), small, 1), `refused ${late ? 'late' : 'at once'}, it is said and the old size is back`);
+  }
+  await s.press('[data-act="late"]');
+
+  // While the stage plays.
+  await s.press('[data-act="play"]');
+  const sized = async (id) => (await s.model()).scene[id];
+  await pick('Scene', 3);
+  let goer = await sized('crate');
+  await key('Control+ArrowRight');
+  let after = await sized('crate');
+  said(near(after.width, goer.width + 1, .01) && near(after.height, goer.height, .01), `while the stage plays a box is made wider (${after.width} by ${after.height})`);
+  said(/^Crate, 151 by 100$/.test(await words('Scene')), `and its size is read out (${await words('Scene')})`);
+  await key('Control+Shift+ArrowUp');
+  said(near((await sized('crate')).height, goer.height - 10, .01), 'and shorter');
+  await pick('Scene', 2);
+  goer = await sized('ball');
+  await key('Control+Shift+ArrowRight');
+  after = await sized('ball');
+  said(near(after.width, goer.width + 10, .01) && near(after.height, goer.height + 10, .01), `a circle in motion grows as a whole (${after.width} by ${after.height})`);
+  await pick('Scene', 4);
+  const size = async () => (await s.place('sign'));
+  const words0 = await size();
+  await key('Control+Shift+ArrowDown');
+  const words1 = await size();
+  said(words1.height > words0.height && near(words1.width / words1.height, words0.width / words0.height, .05), `words grow as a whole and keep their shape (${words0.width} by ${words0.height}, ${words1.width} by ${words1.height})`);
+  await s.press('[data-act="play"]');
+
+  // Inside a ZoomArea: Alt and an arrow still pan it, Ctrl and an arrow do not.
+  await s.press('[data-act="zoomed"]');
+  const transform = () => page.locator(`${view} .demo-stage-content`).evaluate((element) => element.style.transform);
+  await pick('Sheet', 1);
+  was = await s.held('card');
+  let stood = await transform();
+  await key('Control+ArrowRight');
+  said(close(await width('card'), was.width + .01) && (await transform()) === stood, 'inside a ZoomArea Ctrl and an arrow size the thing and pan nothing');
+  told = (await s.log()).length;
+  await key('Alt+ArrowRight');
+  said((await transform()) !== stood && (await s.log()).length === told, 'and Alt and an arrow still pan it');
+  await s.context.close();
+}
+
 try {
   const s = await open();
   const { page } = s;
@@ -356,6 +545,8 @@ try {
 
   said((await unreachable(page)).length === 0, 'every command has a key or is in the palette');
   await s.context.close();
+
+  await sizedByKeys();
 
   // A finger, in a small window: what is on a thing carries it, and the ground scrolls the page.
   const f = await open({ width: 700, height: 600, ratio: 1.25, touch: true });
