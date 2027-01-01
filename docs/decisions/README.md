@@ -274,4 +274,4 @@ that exists, and this index to every entry with its status and date.
 | [0232](0232-a-messaging-template.md) | A messaging template: one box, and from the first words on a conversation with one agent | accepted | 2026-12-30 |
 | [0233](0233-empty-space-is-a-fifth-backdrop.md) | Empty space is a fifth backdrop: few stars, a slow drift forward | accepted | 2026-12-30 |
 | [0234](0234-comments-under-their-words.md) | In a narrow place, comments stand under the words they are about | accepted | 2026-12-31 |
-| [0235](0235-a-timeline-holds-moments.md) | A timeline holds moments beside its spans | proposed | 2026-12-31 |
+| [0235](0235-a-timeline-holds-moments.md) | A timeline holds moments beside its spans | accepted | 2026-12-31 |
