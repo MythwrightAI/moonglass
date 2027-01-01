@@ -8,7 +8,7 @@ const contents = `
 import './src/styles/moonglass.css';
 import { h, render } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CommentedProse, Prose } from './src/preact/index.ts';
+import { CodeView, CommentedProse, Prose } from './src/preact/index.ts';
 
 // Where the first of the words stand on the screen, found by the text and never by an element; \`block\` for the top of
 // what holds them, as one block takes the place of another of a different size of letter. "line:" and a quote is that
@@ -69,6 +69,9 @@ function PutsBack({ source, words }) {
   return h(Prose, { source });
 }
 
+// Code the app draws itself in its page, as lines with numbers of their own.
+const fences = { beds: ({ text }) => h(CodeView, { text, label: 'Code', find: false }) };
+
 let threads = [];
 const heard = new Set();
 const tell = () => heard.forEach((one) => one());
@@ -91,7 +94,7 @@ const stage = () => document.getElementById('stage');
 window.show = (ask) => {
   now = ask;
   threads = ask.threads ?? threads;
-  const page = ask.plain ? h('div', null, ask.plain.map((words) => h('p', null, words))) : ask.putsBack ? h(PutsBack, { source: ask.text, words: ask.putsBack }) : h(Prose, { source: ask.text, look: ask.look });
+  const page = ask.plain ? h('div', null, ask.plain.map((words) => h('p', null, words))) : ask.putsBack ? h(PutsBack, { source: ask.text, words: ask.putsBack }) : h(Prose, { source: ask.text, look: ask.look, fences });
   const children = ask.picture ? [h('img', { id: 'picture', alt: '', style: 'display:block' }), page] : page;
   render(h(CommentedProse, { layout: ask.layout ?? 'under', source, label: 'Beds', people: ['Ada', 'Lin'], offers: () => [{ label: 'Ada', insert: '@Ada ' }, { label: 'Lin', insert: '@Lin ' }], me: 'Sol', onOpens: (open) => (window.openThread = open) }, children), stage());
   tell();

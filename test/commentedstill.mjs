@@ -2,7 +2,8 @@
 // listed after it (moonglass-453), on a page of its own, at 1280 and 400 px, in a box that scrolls and with the window
 // scrolling: a paragraph put in or taken away further up, the block read changed or taken away, two versions at once, the
 // line of the list that is read, an app that puts the words back itself, a scroll as a version comes in, a comment opened,
-// sent and closed, what grows above held by the browser as ever, its anchoring given back, and each layout to each.
+// sent and closed, what grows above held by the browser as ever, its anchoring given back, each layout to each, and code
+// the app draws in its page.
 //
 //   node test/commentedstill.mjs      needs no server
 
@@ -328,6 +329,30 @@ async function layouts(own) {
   }
 }
 
+/** Two pieces of code the app draws, their lines numbered alike: one reads the second, which is not taken for the first. */
+async function ownCode(own) {
+  const code = (name) => '```beds\n' + Array.from({ length: 20 }, (_, n) => `${name}(${n})`).join('\n') + '\n```';
+  const blocks = [...filler(0, 8), code('water'), ...filler(8, 8), code('weed'), ...filler(20, 25)];
+  const words = 'weed(6)';
+  for (const layout of ['margin', 'list', 'under']) {
+    for (const width of [1280, 400]) {
+      const name = `${layout}, ${width} px, reading code the app draws`;
+      await step(name, async () => {
+        const page = await own({ viewport: sizes(width) });
+        await page.evaluate(({ layout, text }) => window.show({ layout, text, threads: [window.thread('o', 'Paragraph 40 ')] }), { layout, text: text(blocks) });
+        await settle(page);
+        await readAt(page, words);
+        await settle(page);
+        const read = await page.evaluate((words) => window.topOf(words), words);
+        const tops = await page.evaluate(({ words, next }) => window.watch(words, next), { words, next: [added(NEW, blocks)] });
+        const moved = furthest(tops, read);
+        said(Math.abs(read - 12) <= 1 && tops.length > 8 && Math.abs(moved) <= 1 && page.errors.length === 0, `${name}: the line read stays where it is, at most ${moved.toFixed(0)} px off${page.errors.join('; ')}`);
+        await page.context().close();
+      });
+    }
+  }
+}
+
 try {
   const own = await ownBundle(browser);
   await table(own);
@@ -335,6 +360,7 @@ try {
   await around(own);
   await belowThePage(own);
   await layouts(own);
+  await ownCode(own);
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
 } finally {

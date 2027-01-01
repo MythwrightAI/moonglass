@@ -13,8 +13,10 @@ function scrollerOf(from: Element): HTMLElement {
   return document.scrollingElement as HTMLElement;
 }
 
-/** What may be held where it is: a block of the page, a comment, a folded line, a line of the list after the page. */
-const HELD = '.mg-said, p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded, [data-line]';
+/** A line of the list after the page. The lines of code an app draws in its page say `data-line` too, and are none. */
+const LINE = '.mg-commented-line[data-line]';
+/** What may be held where it is: a block of the page, a comment, a folded line, a line of the list. */
+const HELD = `.mg-said, p, li, h1, h2, h3, h4, h5, h6, pre, table, .mg-commented-folded, ${LINE}`;
 /** The page's own blocks, which a new version is compared by. */
 const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, pre, table';
 
@@ -103,7 +105,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
     // What the page says, read again only after its words change.
     let read: Said | null = null;
     const said = () => (read ??= saidBy(page.current!));
-    const linesNow = () => [...root.current!.querySelectorAll<HTMLElement>('[data-line]')];
+    const linesNow = () => [...root.current!.querySelectorAll<HTMLElement>(LINE)];
     const keep = (elements: Element[]) => {
       const now = said();
       const scroller = scrollerOf(root.current!);
@@ -111,7 +113,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       const held = elements.map((element) => {
         const thread = element.closest<HTMLElement>('[data-under]');
         const nth = thread ? [...thread.querySelectorAll(HELD)].indexOf(element) : -1;
-        const line = (element as HTMLElement).dataset.line;
+        const line = element.matches(LINE) ? (element as HTMLElement).dataset.line : undefined;
         const all = line === undefined ? [] : linesNow();
         const ids = all.map((one) => one.dataset.line!);
         const from = ids.indexOf(line!);
@@ -128,7 +130,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
         // A line whose words have just gone is moved behind the others, where nothing could be scrolled to keep it in
         // its place: it counts as gone, and the next line comes instead.
         for (const id of lines) {
-          const line = root.current!.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]`);
+          const line = root.current!.querySelector<HTMLElement>(`${LINE}[data-line="${CSS.escape(id)}"]`);
           if (line && (line.dataset.lost === undefined || each.lost.has(id))) return { element: line, at: -1, gone: id !== lines[0] };
         }
         return null;
