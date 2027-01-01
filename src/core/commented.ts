@@ -86,6 +86,27 @@ export function readNow(before: readonly string[], after: readonly string[], at:
   return { at: Math.min(past ? next : j, after.length - 1), gone: true };
 }
 
+/** A plain text's paragraphs: what each says, and where in the text its first and its last letter are. */
+export interface Paragraphs {
+  words: string[];
+  first: number[];
+  last: number[];
+}
+
+/** A paragraph of a plain text is a line of it, up to a line break; one with no words is none (moonglass-459). */
+export function paragraphsOf(text: string): Paragraphs {
+  const all: Paragraphs = { words: [], first: [], last: [] };
+  for (const line of text.matchAll(/[^\n]+/g)) {
+    const words = line[0].trim();
+    if (!words) continue;
+    const first = line.index + line[0].indexOf(words);
+    all.words.push(words);
+    all.first.push(first);
+    all.last.push(first + words.length - 1);
+  }
+  return all;
+}
+
 /**
  * Which of the elements round a thread's last words it stands under, given their names from the words' own up to the
  * page's block: the innermost list item (a footnote is one), else the block. -1 where there is none.

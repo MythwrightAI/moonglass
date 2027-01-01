@@ -797,7 +797,7 @@ its line says seen and heard, opened and folded by the pointer, the keys and a f
 written again with an answer half written; the shot `commented-under`).
 `node test/commentedstill.mjs` (comments beside a page or listed after it, on a page of its own: what is read stays in place
 as a new version comes in, the line of the list too, a comment kept beside its words, the browser's anchoring given back,
-each layout to each; it needs no server).
+each layout to each; a plain text with comments likewise, by its lines; it needs no server).
 `node test/ownwords.mjs` (Ctrl+A marking the words one is reading and not the page, each case by the keys and read from the
 clipboard: a menu's words, a code block, a table and printed words, a file and a dialog, a document, an app's own pane, the
 messaging template's line and what it opens; a box, a table of rows, a list that chooses, the image template and the page

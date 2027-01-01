@@ -1,9 +1,10 @@
-// What is read of a `CommentedProse` kept where it is on the screen as a new version of its page comes in, in each of
-// its layouts. The rule of where a block stands in a new version is `readNow` in `core/commented.ts`.
+// What is read of a `CommentedProse`, in each of its layouts, and of a `CommentedText` kept where it is on the screen as
+// a new version comes in. The rule of where a block stands in a new version is `readNow` in `core/commented.ts`.
 
 import type { RefObject } from 'preact';
-import { useEffect, useMemo, useRef } from 'preact/hooks';
-import { readNow } from '../core/commented.ts';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import type { Paragraphs } from '../core/commented.ts';
+import { paragraphsOf, readNow } from '../core/commented.ts';
 
 /** The nearest box round `from` that scrolls up and down, or the page's own. */
 function scrollerOf(from: Element): HTMLElement {
@@ -11,6 +12,25 @@ function scrollerOf(from: Element): HTMLElement {
     if (one.scrollHeight > one.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(one).overflowY)) return one as HTMLElement;
   }
   return document.scrollingElement as HTMLElement;
+}
+
+/** From where to where on the screen what scrolls is seen. */
+const viewOf = (scroller: HTMLElement): { top: number; bottom: number } => (scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect());
+
+/** The browser's own anchoring, off in one box at a time and then as that box had it. */
+function anchoring() {
+  let off: { box: HTMLElement; was: string } | null = null;
+  const giveBack = () => {
+    if (off) off.box.style.overflowAnchor = off.was;
+    off = null;
+  };
+  const turnOff = (box: HTMLElement) => {
+    if (off?.box === box) return;
+    giveBack();
+    off = { box, was: box.style.overflowAnchor };
+    box.style.overflowAnchor = 'none';
+  };
+  return { turnOff, giveBack };
 }
 
 /** A line of the list after the page. The lines of code an app draws in its page say `data-line` too, and are none. */
@@ -90,18 +110,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
   const kept = useRef<Kept | null>(null);
   const still = useMemo(() => {
     let always = false;
-    // The one box whose anchoring is off now, and what it said before.
-    let off: { box: HTMLElement; was: string } | null = null;
-    const giveBack = () => {
-      if (off) off.box.style.overflowAnchor = off.was;
-      off = null;
-    };
-    const turnOff = (box: HTMLElement) => {
-      if (off?.box === box) return;
-      giveBack();
-      off = { box, was: box.style.overflowAnchor };
-      box.style.overflowAnchor = 'none';
-    };
+    const { turnOff, giveBack } = anchoring();
     // What the page says, read again only after its words change.
     let read: Said | null = null;
     const said = () => (read ??= saidBy(page.current!));
@@ -150,7 +159,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       const scroller = scrollerOf(root.current!);
       const list = root.current!.querySelector('.mg-commented-list');
       const box = at.getBoundingClientRect();
-      const view = scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
+      const view = viewOf(scroller);
       const end = (list ?? at).getBoundingClientRect().bottom;
       const found: Element[] = [];
       for (let y = Math.max(view.top, box.top) + 4; y < Math.min(view.bottom, end, innerHeight); y += 12) {
@@ -193,7 +202,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
     // A line out of sight is brought to the edge by the box that scrolls alone, never the boxes round it.
     const inSight = (element: Element) => {
       const scroller = scrollerOf(root.current!);
-      const view = scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
+      const view = viewOf(scroller);
       const at = element.getBoundingClientRect();
       if (at.top < view.top) scroller.scrollTop += at.top - view.top;
       else if (at.bottom > view.bottom) scroller.scrollTop += at.bottom - view.bottom;
@@ -213,7 +222,7 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       const there = all.find((each) => each.is);
       if (!there) return pick();
       // One that came in the place of what was taken away is not put out of sight above.
-      const over = one.scroller === document.scrollingElement ? 0 : one.scroller.getBoundingClientRect().top;
+      const over = viewOf(one.scroller).top;
       const wanted = (each: Held, gone: boolean) => (gone ? Math.max(each.top, over) : each.top);
       const top = there.is!.element.getBoundingClientRect().top;
       const want = wanted(there.each, there.is!.gone);
@@ -277,4 +286,112 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
     };
   }, [layout]);
   return still;
+}
+
+/** Where on the screen a letter of the text drawn in `box` is, found by counting through its words, marked or not. */
+function lettersOf(box: Element): (at: number) => DOMRect {
+  const pieces: { node: Text; from: number }[] = [];
+  let from = 0;
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    pieces.push({ node, from });
+    from += node.length;
+  }
+  const range = document.createRange();
+  return (at) => {
+    const one = pieces.findLast((each) => each.from <= at)!;
+    range.setStart(one.node, at - one.from);
+    range.setEnd(one.node, at - one.from + 1);
+    return range.getBoundingClientRect();
+  };
+}
+
+/**
+ * The same for a plain `text` drawn in `words`, which has no element for a paragraph (moonglass-459). What is read is the
+ * first paragraph in sight, held by its first letter, also where that is above the view.
+ *
+ * The part is given its text, so it knows of a new version before it draws it: only then is it read where things stand,
+ * and a scroll costs nothing and is never lost, one made in that very frame neither. What is read is put back at once as
+ * the version is drawn, and the browser's anchoring is off until the frame is laid out. By then an app may have put the
+ * words back itself by how much taller its page is, which moved them twice: that is taken back. Any other scroll an app
+ * makes as it draws a version is meant, and left. Below the text's end, beside a taller margin, nothing is held.
+ *
+ * Called after the layout effect that places the threads, since that one sets how tall the margin is.
+ */
+export function useStillText(root: RefObject<HTMLElement | null>, words: RefObject<HTMLElement | null>, text: string): void {
+  const still = useMemo(() => {
+    const { turnOff, giveBack } = anchoring();
+    let drawn: string | null = null;
+    /** What is read as a new version is about to be drawn: which paragraph, where its first letter stands, how tall all is. */
+    let read: { scroller: HTMLElement; said: Paragraphs; at: number; top: number; tall: number } | null = null;
+    /** What was put back, until the frame is laid out: where its first letter is in the text and is to stand. */
+    let held: { scroller: HTMLElement; letter: number; top: number; scroll: number; grown: number } | null = null;
+    let watch: ResizeObserver | null = null;
+    const laidOut = () => {
+      if (!held) return;
+      const { scroller, letter, top, scroll, grown } = held;
+      const since = scroller.scrollTop - scroll;
+      const meant = Math.abs(since - grown) <= 1 ? 0 : since;
+      const off = lettersOf(words.current!)(letter).top + meant - top;
+      if (Math.abs(off) > 0.5) scroller.scrollTop += off;
+      held = null;
+      giveBack();
+    };
+    const sightOf = (scroller: HTMLElement) => {
+      const view = viewOf(scroller);
+      return { top: Math.max(view.top, 0), bottom: Math.min(view.bottom, innerHeight) };
+    };
+    const before = (next: string) => {
+      if (drawn === null || next === drawn || !words.current) return;
+      read = held = null;
+      const scroller = scrollerOf(root.current!);
+      const sight = sightOf(scroller);
+      const said = paragraphsOf(drawn);
+      const letter = lettersOf(words.current);
+      // By halves, as a text may have thousands: the first whose last line is in sight, by half of its height or more.
+      let at = 0;
+      for (let end = said.words.length; at < end; ) {
+        const half = (at + end) >> 1;
+        const last = letter(said.last[half]!);
+        if (last.top + last.height / 2 > sight.top) end = half;
+        else at = half + 1;
+      }
+      const top = at < said.words.length ? letter(said.first[at]!).top : Infinity;
+      if (top >= sight.bottom) return giveBack();
+      read = { scroller, said, at, top, tall: scroller.scrollHeight };
+      turnOff(scroller);
+    };
+    const after = (now: string) => {
+      drawn = now;
+      if (!read) return;
+      const said = paragraphsOf(now);
+      const to = readNow(read.said.words, said.words, read.at);
+      if (to.at < 0) return giveBack();
+      // A text that fitted its box until now scrolls there from this version on.
+      const scroller = read.scroller === document.scrollingElement ? scrollerOf(root.current!) : read.scroller;
+      turnOff(scroller);
+      // One that came in the place of what was taken away is not put out of sight above.
+      const top = to.gone ? Math.max(read.top, sightOf(scroller).top) : read.top;
+      const letter = said.first[to.at]!;
+      const off = lettersOf(words.current!)(letter).top - top;
+      if (Math.abs(off) > 0.5) scroller.scrollTop += off;
+      held = { scroller, letter, top, scroll: scroller.scrollTop, grown: scroller.scrollHeight - read.tall };
+      read = null;
+      // Watched anew, it is told of once the frame is laid out, whether its size has changed or not.
+      watch!.unobserve(words.current!);
+      watch!.observe(words.current!);
+    };
+    const start = () => {
+      watch = new ResizeObserver(laidOut);
+      return () => {
+        watch!.disconnect();
+        read = held = null;
+        giveBack();
+      };
+    };
+    return { before, after, start };
+  }, []);
+  still.before(text);
+  useLayoutEffect(still.start, []);
+  useLayoutEffect(() => still.after(text), [text]);
 }
