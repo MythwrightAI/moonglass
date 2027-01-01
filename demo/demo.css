@@ -30,6 +30,7 @@
 @import './viewdrawer.css';
 @import './linkcards.css';
 @import './smalllooks.css';
+@import './namedcolours.css';
 
 .mg-backdrop {
   position: fixed;

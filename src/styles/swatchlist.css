@@ -1,0 +1,110 @@
+/* A list of an app's named colours (moonglass-450, decision 0236): the lines, grips, acts and box of a choice's options
+   (options.css), with the colour 16 px square before its name, and how often it is used at the right in the faint ink. */
+.mg-swatchlist,
+.mg-swatchlist .mg-options-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mg-swatchlist .mg-option {
+  gap: 6px;
+}
+
+.mg-swatchlist .mg-swatch {
+  width: 16px;
+  height: 16px;
+}
+
+.mg-swatchlist .mg-option[data-chosen] {
+  background: color-mix(in srgb, var(--mg-text) 10%, transparent);
+}
+
+.mg-swatchlist-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.mg-swatchlist-name {
+  cursor: pointer;
+}
+
+button.mg-swatchlist-name:hover {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 7%, transparent));
+}
+
+button.mg-swatchlist-name[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+button.mg-swatchlist-name:focus-visible {
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  box-shadow: var(--mg-focus-glow-inset, 0 0 #0000);
+  outline-offset: -2px;
+}
+
+.mg-swatchlist-uses {
+  flex: none;
+  min-width: 2ch;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* On the ground of the line in use the faint ink could not be read in three looks (test/errorink.test.ts). */
+.mg-swatchlist .mg-option[data-chosen] .mg-swatchlist-uses {
+  color: var(--mg-text);
+}
+
+/* Under a finger a line and what is pressed in it are a finger tall. */
+@media (pointer: coarse) {
+  .mg-swatchlist .mg-option {
+    min-height: 44px;
+  }
+
+  .mg-swatchlist :is(.mg-option-grip, .mg-option-act) {
+    width: 36px;
+    height: 44px;
+  }
+
+  .mg-swatchlist .mg-swatch {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mg-swatchlist :is(.mg-swatchlist-name, .mg-option-word, .mg-options-add) {
+    min-height: 40px;
+  }
+
+  .mg-instead .mg-options-colour {
+    height: 44px;
+  }
+}
+
+/* What is to stand where one was: the others under each other, scrolled where they are many. */
+.mg-instead .mg-dialog-plaintitle {
+  overflow-wrap: anywhere;
+}
+
+.mg-instead-lines {
+  display: grid;
+  gap: 1px;
+  max-height: min(260px, calc(100dvh - 260px));
+  overflow-y: auto;
+}
+
+.mg-instead-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

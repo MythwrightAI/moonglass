@@ -332,7 +332,18 @@
     "src/core/diff#diffLines.newerFrom": "as before",
     "src/preact/diff#DiffViewProps.olderFrom": "as before",
     "src/preact/diff#DiffViewProps.newerFrom": "as before",
-    "src/core/app#MoonGlass.behind": "opened-is-seen-over-a-panel"
+    "src/core/app#MoonGlass.behind": "opened-is-seen-over-a-panel",
+    "src/preact/swatch#SwatchProps.onClosed": "as before",
+    "src/preact/swatch#SwatchProps.named": "as before",
+    "src/preact/swatch#SwatchProps.onNamed": "as before",
+    "src/preact/swatch#SwatchPairProps.named": "as before",
+    "src/preact/swatch#SwatchPairProps.front": "as before",
+    "src/preact/swatch#SwatchPairProps.back": "as before",
+    "src/preact/swatch#SwatchPairProps.onNamed": "as before",
+    "src/preact/colourpicker#ColourPickerProps.named": "as before",
+    "src/preact/colourpicker#ColourPickerProps.onNamed": "as before",
+    "src/preact/fields#ColourField.named": "as before",
+    "src/preact/fields#ColourField.onNamed": "as before"
   },
   "tests": {
     "the page's side as a script names nothing outside itself, and is written in before the body's end": "a-tours-script-goes-first",

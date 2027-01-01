@@ -21,6 +21,8 @@ import { faceNamed, offeredFaces } from '../core/cardtag.ts';
 import type { Day, TypedWords } from '../core/field.ts';
 import { colourWritten, dateStep, hexOf, monthGrid, offered, partsOf, readColourAlpha, readDay, tagKey } from '../core/field.ts';
 import { focusLater } from '../core/keyboard.ts';
+import type { OfferedColour } from '../core/namedcolours.ts';
+import { tiedTo } from '../core/namedcolours.ts';
 import { CardTag, FaceParts } from './cardtag.tsx';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { menuPlace, menuStep, typeahead } from '../core/menu.ts';
@@ -826,10 +828,11 @@ export function DateField({ atRest, takenBack, onTyped, onSays, value, onChange,
  * pointer or the arrows (Shift a tenth), a hue slider, the swatches offered. With `alpha` (moonglass-100) a
  * transparency strip too, the colour taken and given with it (`#rrggbbaa`, or `rgba()` where it was written so)
  * over a checkerboard where it is see-through; a colour with none stays as it is written. `opened` starts with the
- * picker open.
+ * picker open. An app's named colours among the `swatches` stand first, by name: one chosen is told by its id to `onNamed`,
+ * and `named` is the id the colour is tied to, its name shown after it, until it is changed by hand (decision 0236).
  * @also color picker, swatch, hex, palette
  */
-export function ColourField({ value, onChange, label, swatches = [], alpha = false, opened = false, id, ...rest }: { value: string; onChange: (colour: string) => void; label: string; swatches?: readonly string[]; alpha?: boolean; opened?: boolean; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
+export function ColourField({ value, onChange, label, swatches = [], named, onNamed, alpha = false, opened = false, id, ...rest }: { value: string; onChange: (colour: string) => void; label: string; /** Colours offered, an app's named ones (`NamedColour`) first. */ swatches?: readonly OfferedColour[]; /** The id of the named colour it is tied to; the app lets go of it as `onChange` is told. */ named?: string | null; /** A named colour chosen, told instead of `onChange`. */ onNamed?: (id: string, colour: string) => void; alpha?: boolean; opened?: boolean; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [open, setOpen] = useState(opened);
   const [words, setWords] = useState(value);
   const holder = useRef<HTMLDivElement>(null);
@@ -850,9 +853,10 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
   }, [open]);
   const shut = () => (setOpen(false), holder.current?.querySelector<HTMLElement>('.mg-colour-swatch')?.focus());
   useLeft(open, [() => holder.current], () => setOpen(false));
+  const tied = tiedTo(swatches, named);
   return (
     <div ref={holder} class="mg-colourfield">
-      <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${tied ? `${tied.name}, ` : ''}${value}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} />
       <input
         ref={input}
         id={id}
@@ -871,10 +875,16 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
           onChange(colour);
         }}
         onBlur={() => setWords(value)}
+        aria-description={tied?.name}
         onKeyDown={(event) => event.key === 'ArrowDown' && event.altKey && (event.preventDefault(), setOpen(true))}
       />
+      {tied && (
+        <span class="mg-colourfield-tie" aria-hidden="true" {...tooltip(tied.name)}>
+          {tied.name}
+        </span>
+      )}
       <Popover open={open} anchor={() => holder.current} close={() => setOpen(false)} class="mg-colourpicker" label={`${label}: a picker`}>
-        <ColourPicker picked={picked} value={value} alpha={alpha} swatches={swatches} square={square} onSwatch={(one) => (onChange(one), setOpen(false))} onLeave={shut} />
+        <ColourPicker picked={picked} value={value} alpha={alpha} swatches={swatches} named={tied?.id} square={square} onSwatch={(one) => (onChange(one), setOpen(false))} onNamed={onNamed && ((one, colour) => (onNamed(one, colour), shut()))} onLeave={shut} />
       </Popover>
     </div>
   );

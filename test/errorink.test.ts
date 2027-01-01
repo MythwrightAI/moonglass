@@ -157,6 +157,23 @@ test('what a conversation is for can be read on the page’s ground in every loo
   assert.deepEqual(failures, []);
 });
 
+test('how often the colour in use is used can be read on its line, over the page and over a panel, in every look (moonglass-450)', () => {
+  const css = sheet('swatchlist.css');
+  const share = Number(/\.mg-swatchlist \.mg-option\[data-chosen\] \{[^}]*background: color-mix\(in srgb, var\(--mg-text\) (\d+)%, transparent\);/.exec(css)?.[1]);
+  assert.ok(share > 0, 'swatchlist.css says the ground of the line in use');
+  const ink = /\[data-chosen\] \.mg-swatchlist-uses \{[^}]*color: var\(--([\w-]+)\);/.exec(css)?.[1] ?? /\.mg-swatchlist-uses \{[^}]*color: var\(--([\w-]+)\);/.exec(css)![1]!;
+  const failures: string[] = [];
+  for (const { name, of } of looks) {
+    for (const where of ['mg-bg', 'mg-panel-solid']) {
+      const [words, text, ground] = [of(ink), of('mg-text'), of(where)];
+      assert.ok(words && text && ground, `${name} says ${ink}, its words’ ink and ${where}`);
+      const ratio = against(words, mixed(text, ground, share / 100));
+      if (ratio < LEAST) failures.push(`${name} on ${where} ${ratio.toFixed(2)} to 1`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('a menu’s line that removes is lit as thin as that', () => {
   for (const file of ['menu.css', 'menulooks.css']) assert.match(sheet(file), new RegExp(`is-danger:not\\(\\[aria-disabled='true'\\]\\)\\[data-current\\] \\{[^}]* ${LIT * 100}%, transparent`), file);
 });

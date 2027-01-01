@@ -275,3 +275,4 @@ that exists, and this index to every entry with its status and date.
 | [0233](0233-empty-space-is-a-fifth-backdrop.md) | Empty space is a fifth backdrop: few stars, a slow drift forward | accepted | 2026-12-30 |
 | [0234](0234-comments-under-their-words.md) | In a narrow place, comments stand under the words they are about | accepted | 2026-12-31 |
 | [0235](0235-a-timeline-holds-moments.md) | A timeline holds moments beside its spans | accepted | 2026-12-31 |
+| [0236](0236-named-colours-tied-by-id.md) | An app's named colours are tied by their id, told one way, and asked about before they go | accepted | 2026-12-31 |

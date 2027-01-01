@@ -69,6 +69,86 @@
   gap: 8px;
 }
 
+/* An app's named colours in a picker (decision 0236): a line each, its colour and its name, 24 px tall, the one the colour is
+   tied to checked at the right as a choice's colours are (options.css); scrolled where they are many, and the picker with
+   them in a short window, so that it stays inside it. */
+.mg-colourpicker:has(.mg-colour-named) {
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.mg-colour-named {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(132px * var(--mg-tall));
+  overflow-y: auto;
+}
+
+.mg-colour-named button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: calc(24px * var(--mg-tall));
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-colour-named button:hover {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 7%, transparent));
+}
+
+.mg-colour-named button:focus-visible {
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  box-shadow: var(--mg-focus-glow-inset, 0 0 #0000);
+  outline-offset: -2px;
+}
+
+.mg-colour-named button[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.mg-colour-named button[aria-selected='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+
+.mg-colour-called {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The name a colour field is tied to, after its colour. */
+.mg-colourfield-tie {
+  flex: 0 1 auto;
+  align-self: center;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--mg-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .mg-colour-named {
+    max-height: 180px;
+  }
+
+  .mg-colour-named button {
+    height: 40px;
+  }
+}
+
 /* A pair, the front over the back as an image editor's brush and background, its swap and reset small beside them. */
 .mg-swatchpair {
   position: relative;

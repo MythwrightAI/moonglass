@@ -40,7 +40,7 @@ export interface WordsAsk {
 }
 
 /** Draws a question on the page's body until it is answered, and takes it away once it has left. */
-function asked<T>(none: T, draw: (open: boolean, answer: (value: T) => void) => preact.ComponentChild): Promise<T> {
+export function asked<T>(none: T, draw: (open: boolean, answer: (value: T) => void) => preact.ComponentChild): Promise<T> {
   return new Promise((done) => {
     const box = document.createElement('div');
     box.className = 'mg-asked';
