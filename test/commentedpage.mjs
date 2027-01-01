@@ -156,34 +156,67 @@ try {
     await go('p3');
     said(await holds('p3', ''), 'a box emptied by hand stays empty');
 
+    // The app's answers are let go by hand from here (moonglass-455), so that each comes at the moment the line names,
+    // however busy the machine.
+    /** Sends `words` from the box of `id`, the answer held. */
+    const sendHeld = async (id, words) => {
+      await page.fill(box(id), words);
+      await page.evaluate(() => window.moonglassSpecPage.hold());
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => window.moonglassSpecPage.held() === 1, undefined, { timeout: 4000 });
+    };
+    /** Lets the answer go and waits until it is drawn; whether it was held until then. */
+    const letGo = () =>
+      page.evaluate(async () => {
+        const held = window.moonglassSpecPage.held() === 1;
+        window.moonglassSpecPage.answer();
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return held;
+      });
+    const onItsWay = (id) => page.waitForSelector(`${card(id)} .mg-sending`, { timeout: 4000 });
     await go('p2');
-    await page.fill(box('p2'), 'Said and taken');
-    await page.keyboard.press('Enter');
+    await sendHeld('p2', 'Said and taken');
     await go('p3');
+    await onItsWay('p2');
+    const takenHeld = await letGo();
     await page.waitForFunction((selector) => document.querySelector(selector).textContent.includes('Said and taken') && !document.querySelector(`${selector} .mg-sending`), card('p2'), { timeout: 4000 });
     await go('p2');
-    said(await holds('p2', ''), 'words taken do not come back, though their box had gone');
+    said(takenHeld && (await holds('p2', '')), 'words taken do not come back, though their box had gone');
 
-    await page.fill(box('p2'), 'Ask @Nobody');
-    await page.keyboard.press('Enter');
+    await sendHeld('p2', 'Ask @Nobody');
     await go('p3');
-    await page.waitForTimeout(700);
+    await onItsWay('p2');
+    const closedHeld = await letGo();
+    await none(`${card('p2')} .mg-sending`);
     await go('p2');
-    said(await holds('p2', 'Ask @Nobody'), 'words refused after their box had gone are in it again');
+    said(closedHeld && (await holds('p2', 'Ask @Nobody')), 'words refused after their box had gone are in it again');
 
-    await page.fill(box('p2'), 'Ask @Nobody twice');
-    await page.keyboard.press('Enter');
+    // Let go as the page hears the press that opens the box, before its next frame.
+    await sendHeld('p2', 'Ask @Nobody at once');
+    await go('p3');
+    await page.evaluate(() => {
+      window.addEventListener('click', () => {
+        window.heldAtPress = window.moonglassSpecPage.held() === 1;
+        window.moonglassSpecPage.answer();
+      }, { once: true });
+    });
+    await go('p2');
+    said((await page.evaluate(() => window.heldAtPress)) && (await holds('p2', 'Ask @Nobody at once')), 'refused just as their box is opened, they are in it');
+
+    await sendHeld('p2', 'Ask @Nobody twice');
     await go('p3');
     await go('p2');
+    const empty = (await page.inputValue(box('p2'))) === '';
     await page.fill(box('p2'), 'and more');
-    said((await holds('p2', 'Ask @Nobody twice\nand more')) && (await page.locator(`${card('p2')} [role="alert"]`).count()) === 1, 'refused with the box opened again, they come before what was typed since, with why');
+    const sinceHeld = await letGo();
+    said(empty && sinceHeld && (await holds('p2', 'Ask @Nobody twice\nand more')) && (await page.locator(`${card('p2')} [role="alert"]`).count()) === 1, 'refused with the box opened again, they come before what was typed since, with why');
 
     await begin();
-    await page.fill(box('new'), 'Ask @Nobody anew');
-    await page.keyboard.press('Enter');
+    await sendHeld('new', 'Ask @Nobody anew');
     await page.click(`${card('new')} button:text-is("Cancel")`);
-    await page.waitForTimeout(700);
-    said((await page.locator(card('new')).count()) === 0, 'a comment cancelled while on its way does not come back');
+    await none(card('new'));
+    const cancelledHeld = await letGo();
+    said(cancelledHeld && (await page.locator(card('new')).count()) === 0, 'a comment cancelled while on its way does not come back');
 
     // Its words gone from the page, the box still stands under the rest, over none of them, and may be sent.
     const shell = await wordsAt(page, 'painted shell');
