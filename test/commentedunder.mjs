@@ -6,7 +6,8 @@
 //
 //   node test/commentedunder.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
-import { build } from 'esbuild';import { baselines } from '../src/check/baseline.mjs';
+import { build } from 'esbuild';
+import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
 
@@ -316,6 +317,22 @@ async function onItsOwn() {
 
   await heldStill(own);
   await newVersions(own);
+
+  await step('the layout changed and changed back', async () => {
+    const page = await own({ viewport: { width: 1280, height: 700 } });
+    const text = Array.from({ length: 70 }, (_, n) => `Paragraph ${n} of the page about the beds.`).join('\n\n');
+    await page.evaluate((text) => window.show({ text, threads: [window.thread('t', 'Paragraph 3 of')] }), text);
+    await settle(page);
+    await page.evaluate(() => window.again({ layout: 'margin' }));
+    await settle(page);
+    const scrolled = await page.$eval('.mg-commented', (one) => ((one.scrollTop = 500), one.scrollTop));
+    await settle(page);
+    await page.evaluate(() => window.again({ layout: 'under' }));
+    await settle(page);
+    const now = await page.$eval('.mg-commented', (one) => one.scrollTop);
+    said(scrolled === 500 && Math.abs(now - scrolled) < 60 && page.errors.length === 0, `from under to the margin, scrolled, and under again, the page is not thrown elsewhere (${scrolled} to ${now.toFixed(0)})`);
+    await page.context().close();
+  });
 
   await step('the browser’s anchoring is given back', async () => {
     const page = await own({}, { bare: true });

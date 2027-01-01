@@ -44,7 +44,7 @@ function alike(one: string, other: string): number {
  * neighbours. `gone` where it was taken away: then the block that came after it, else the one before. -1 where none is left.
  */
 export function readNow(before: readonly string[], after: readonly string[], at: number): { at: number; gone: boolean } {
-  if (!after.length) return { at: -1, gone: true };
+  if (!after.length || before[at] === undefined) return { at: -1, gone: true };
   // The run of changes round it, up to the next block kept: what was taken out of it and put in.
   let removed: number[] = [];
   let added: number[] = [];

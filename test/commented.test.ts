@@ -71,6 +71,8 @@ test('a block taken away gives its place to the one after it, and the last to th
 test('with all the words changed the block in the same place is taken, and an empty page has none', () => {
   assert.deepEqual(now(['a', 'b', 'c', 'd', 'e']), { at: 2, gone: false });
   assert.deepEqual(now([]), { at: -1, gone: true });
+  // Written again from nothing: no block of it was read.
+  assert.deepEqual(readNow([], PAGE, 2), { at: -1, gone: true });
 });
 
 test('a page of 2,000 blocks, changed all over, is answered quickly', () => {

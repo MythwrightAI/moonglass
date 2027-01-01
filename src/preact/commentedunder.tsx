@@ -340,8 +340,10 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       const want = wanted(there.each, there.is!.gone);
       // Only what moved by the page's own layout: a scroll since is left as it is. Where it stands as it stood, an app
       // has put it back itself, and that scroll is not to be undone by moving it again.
-      const since = Math.abs(top - want) <= 1 ? 0 : one.scroller.scrollTop - one.scroll;
-      const moved = Math.abs(top - want) <= 1 ? 0 : top + since - want;
+      const scrolledBy = one.scroller.scrollTop - one.scroll;
+      const back = Math.abs(scrolledBy) > 0.5 && Math.abs(top - want) <= 1;
+      const since = back ? 0 : scrolledBy;
+      const moved = back ? 0 : top + since - want;
       if (Math.abs(moved) > 0.5) one.scroller.scrollTop += moved;
       if (holding) {
         // The places held move with a scroll made since, so that a pass after this one does not undo it.
@@ -364,8 +366,11 @@ export function useStill(root: RefObject<HTMLElement | null>, page: RefObject<HT
       if (!one || Math.abs(one.scroller.scrollTop - one.scroll) > 0.5) pick();
     };
     const press = (line: Element) => (inSight(line), hold(line));
+    // Turned on again, in the under layout once more, the page is drawn anew: nothing of before is held or known.
     const stop = () => {
       cancelAnimationFrame(frame);
+      holding = false;
+      read = kept.current = null;
       giveBack();
     };
     return { press, hold, restore, changed, scrolled, stop };
