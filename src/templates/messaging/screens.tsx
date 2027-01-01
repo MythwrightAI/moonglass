@@ -17,7 +17,7 @@ import type { Kinds } from './kinds.tsx';
 import { byFinger, List } from './list.tsx';
 import { BoardWhole, Conversation } from './middle.tsx';
 import { Opened } from './opened.tsx';
-import { openerNow } from './opener.ts';
+import { bringBack, openerNow } from './opener.ts';
 
 export interface ScreensProps {
   desk: MessagingDesk;
@@ -145,7 +145,11 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
     if (openKey === null) {
       const from = closed === null ? undefined : desk.openerOf(closed);
       // A board has no box: there it is the board's body.
-      focusLater(() => (from && openerNow(from, inSight(''), byFinger())) ?? (byFinger() ? null : (inSight(FIELD) ?? inSight('.msg-board'))), { still: true });
+      focusLater(() => (from && openerNow(from, inSight(''), byFinger())) ?? (byFinger() ? null : (inSight(FIELD) ?? inSight('.msg-board'))), {
+        still: true,
+        // A card found anew on a board may stand out of sight there.
+        then: (given) => from && !byFinger() && bringBack(from, given),
+      });
     } else {
       const at = '[data-messaging-opened]:not([data-presence="leaving"])';
       focusLater(() => root.current?.querySelector<HTMLElement>(opened!.kind === 'thread' && !byFinger() ? `${at} ${FIELD}` : `${at} :is(.msg-opened-body, .mg-messages-list)`), { still: true, opened: true });
@@ -158,10 +162,18 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
     if (inSettings && !byFinger()) focusLater(() => root.current?.querySelector<HTMLElement>('.msg-settings [role="tab"][aria-selected="true"]'), { still: true });
   }, [inSettings]);
 
-  // The first screen has nothing but its box; and the keyboard is in a conversation's as it is opened, but not a phone's own.
-  // One in sight again since what lay over it is closed was not come to: there the keyboard goes back, as above.
+  // The first screen has nothing but its box; and the keyboard is in a conversation's as it is opened, or on a board's body,
+  // but not a phone's own. One in sight again since what lay over it is closed was not come to: there the keyboard goes back,
+  // as above. A message gone to takes the keyboard itself; a card on a board only where the board gives it, so a board is
+  // given it still, unless something in it has it already.
   useLayoutEffect(() => {
-    if (first || (reading && !closed && !desk.mark && !opened && !byFinger() && !root.current?.querySelector('.msg-list')?.contains(document.activeElement))) focusLater(() => inSight(FIELD), { still: true });
+    const came = reading && !closed && (!desk.mark || where.at === 'board') && !opened && !byFinger() && !root.current?.querySelector('.msg-list')?.contains(document.activeElement);
+    if (!first && !came) return;
+    const board = () => {
+      const body = inSight('.msg-board');
+      return body?.contains(document.activeElement) ? null : body;
+    };
+    focusLater(() => inSight(FIELD) ?? board(), { still: true });
   }, [reading, first]);
 
   useLayoutEffect(() => {

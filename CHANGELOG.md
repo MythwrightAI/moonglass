@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.470.0 (2027-01-01)
+
+- In the messaging template the keyboard is no longer lost on the way to a board: by a card or a link in a conversation,
+  by the keys to the next conversation, by the search or by an address, it is on the board, or on the card where the
+  board gives it to one. Nothing changes by a finger.
+- A card of the kit's `Board` that moved to another column while it was open has the keyboard again once it is closed,
+  in its new column and brought into sight; so is a card of the app's own drawing that carries `data-thing` and stands
+  elsewhere than it did. An app has nothing to do.
+
 ## 0.469.0 (2027-01-01)
 
 - Where many lines of an `Outline` are opened at once (Expand all) and each fetches what is in it, answers that come close

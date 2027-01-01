@@ -41,7 +41,9 @@ try {
         const word = () => {
           const at = document.activeElement;
           if (!at || at === document.body) return 'nowhere';
-          return at.closest('.msg-room:not([hidden]) .msg-board [data-thing]')?.dataset.thing ?? (at.matches('.msg-board') ? 'the board' : at.className || at.tagName);
+          if (at.closest('.msg-list')) return 'the list';
+          const card = at.closest('.msg-room:not([hidden]) .msg-board :is([data-card], [data-thing])');
+          return card ? (card.dataset.card ?? card.dataset.thing) : at.matches('.msg-board') ? 'the board' : at.className || at.tagName;
         };
         let was = word();
         for (let same = 0; same < 8; ) {
@@ -247,6 +249,150 @@ try {
     await page.goto('about:blank');
     await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&own&about#/board/digging`);
     said((await there(`${BOARD} .mg-board`)) && (await page.innerText(BOARD)).includes('Turn the bed by the gate'), `${name}: an app that says only the words of tasks has their board as ever`);
+
+    // On the way to a board and to a channel, the keyboard is on what was opened (moonglass-456).
+    const FIELD = `${ROOM} .mg-composer-field`;
+    const enter = async (selector) => {
+      if (finger) return page.tap(selector);
+      await page.focus(selector);
+      await page.keyboard.press('Enter');
+    };
+    const WAY = (to) => `${ROOM} button:text-is("Go to the ${to}")`;
+    const link = (words) => `${ROOM} .mg-message a:text-is("${words}")`;
+    const onField = (word) => word.includes('mg-composer-field');
+    const onMessage = (word) => word.includes('mg-message');
+    const came = [];
+    /** Goes one way, to what is titled so, and says where the keyboard came to; by a finger it is given nowhere. */
+    const way = async (how, go, title, expected, underFinger = finger) => {
+      await keyboard();
+      await go();
+      const arrived = await titled(title);
+      const now = await keyboard();
+      const right = underFinger ? now === 'nowhere' : typeof expected === 'function' ? expected(now) : now === expected;
+      if (!arrived || !right) came.push(`${how}: arrived ${arrived}, ${now}`);
+    };
+    const home = async () => {
+      await begin();
+      await page.fill(FIELD, 'See [the shed](#/board/shed), [the saw](#/board/shed#tool-30) and [the beds](#/in/plots).');
+      await page.press(FIELD, 'Enter');
+      await page.waitForSelector(link('the saw'));
+    };
+    await home();
+    await way('a card to a board', () => enter(WAY('shed')), 'The shed', 'the board');
+    await way('Back to the first conversation', () => page.goBack(), 'Almanac', onField);
+    await way('a link in words to a board', () => enter(link('the shed')), 'The shed', 'the board');
+    await way('to a channel by an address', () => page.evaluate(() => (location.hash = '#/in/plots')), '#plots', onField);
+    await way('Back to a board', () => page.goBack(), 'The shed', 'the board');
+    await home();
+    await way('a link to a card on a board', () => enter(link('the saw')), 'The shed', 'the board');
+    await home();
+    await way('a card to a channel', () => enter(WAY('plots')), '#plots', onField);
+    await home();
+    await way('a link in words to a channel', () => enter(link('the beds')), '#plots', onField);
+    await home();
+    // A message gone to, and a card the kit's board reveals, take the keyboard themselves, by a finger too.
+    await way('a link to a message', () => enter(link('#plots')), '#plots', onMessage, false);
+    if (!finger) {
+      await begin('#/in/plots');
+      await way('the next conversation', () => page.keyboard.press('Alt+Shift+ArrowDown'), 'The shed', 'the board');
+      await way('the one before', () => page.keyboard.press('Alt+Shift+ArrowUp'), '#plots', onField);
+      await begin('#/in/plots');
+      await way(
+        'the search',
+        async () => {
+          await page.keyboard.press('Control+Shift+f');
+          await till(() => document.activeElement?.matches('[role="dialog"] input'));
+          await page.keyboard.type('Saw 30');
+          await till(() => document.querySelector('[role="dialog"]').textContent.includes('1 found'));
+          await page.keyboard.press('Enter');
+        },
+        'The shed',
+        'the board',
+      );
+    }
+    for (const hash of ['#/board/shed', '#/board/shed#tool-57']) {
+      await begin(hash);
+      await way(`the address ${hash}`, async () => {}, 'The shed', 'the board');
+    }
+    // A board that gives the marked card the keyboard itself keeps it there.
+    await home();
+    await page.evaluate(() => window.moonglassDemo.shed.kind('app:racks'));
+    await way('a link to a card on the kit’s board', () => enter(link('the saw')), 'The shed', 'tool-30', false);
+    await page.goto('about:blank');
+    await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&own&about#/board/digging#g1`);
+    await way('the address of a task', async () => {}, 'Digging', 'g1', false);
+    said(came.length === 0, `${name}: ${finger ? 'by each way to a board or a channel nothing is given the keyboard' : 'by each way the keyboard is on the board, or in the channel’s box or on its message'}${came.length ? `; but ${came.join('; ')}` : ''}`);
+
+    if (!finger) {
+      await begin('#/list');
+      await enter(line('The shed'));
+      await titled('The shed');
+      const chosen = await keyboard();
+      said(chosen === 'the list', `${name}: a board chosen in the list, the keyboard stays on its line (${chosen})`);
+      const put = [];
+      for (const [to, title] of [['shed', 'The shed'], ['plots', '#plots']]) {
+        await begin();
+        await page.evaluate(async (words) => {
+          [...document.querySelectorAll('.msg-room:not([hidden]) button')].find((one) => one.textContent === words).click();
+          // Drawn, and the keyboard not yet given.
+          for (let k = 0; k < 3; k += 1) await null;
+          document.querySelector('.msg-list [tabindex="0"]').focus();
+        }, `Go to the ${to}`);
+        await titled(title);
+        put.push(await keyboard());
+      }
+      said(put.join() === 'the list,the list', `${name}: the keyboard put elsewhere in the same moment stays there (${put.join(', ')})`);
+    }
+
+    // Back to a card that has moved to the other column, on the kit’s board and on the app’s own drawing.
+    const kinds = {
+      'app:racks': { name: 'the kit’s board', one: `${BOARD} [data-card="tool-14"]`, press: `${BOARD} [data-card="tool-14"] [data-card-title]`, moved: `${BOARD} [data-column-id="out"] [data-card="tool-14"]` },
+      'app:shed': { name: 'the app’s own drawing', one: card(14), press: card(14), moved: `${BOARD} [aria-label="Lent out"] [data-thing="tool-14"]` },
+    };
+    /** How far each box of the board is scrolled, and what stands round it. */
+    const places = () => page.evaluate((board) => [document.querySelector(board), ...document.querySelector(board).querySelectorAll('.mg-board-cards'), document.scrollingElement, document.querySelector('.msg'), document.querySelector('.msg-room:not([hidden])')].map((one) => Math.round(one.scrollTop)).join(), BOARD);
+    const whole = (selector) =>
+      page.evaluate((selector) => {
+        const one = document.querySelector(selector)?.getBoundingClientRect();
+        if (!one) return false;
+        const boxes = [document.querySelector(selector).closest('.msg-board'), document.querySelector(selector).closest('.mg-board-cards')].filter(Boolean);
+        return boxes.every((box) => (({ top, bottom }) => one.top >= top - 1 && one.bottom <= bottom + 1)(box.getBoundingClientRect())) && one.bottom <= innerHeight;
+      }, selector);
+    for (const [kind, of] of Object.entries(kinds)) {
+      const onto = async () => {
+        await begin('#/board/shed');
+        await page.evaluate((kind) => window.moonglassDemo.shed.kind(kind), kind);
+        await page.locator(of.one).scrollIntoViewIfNeeded();
+        await keyboard();
+      };
+      const go = async () => {
+        if (finger) await page.tap(of.press);
+        else await enter(of.one);
+        await opened();
+        await keyboard();
+      };
+      const other = [];
+      for (const [how, close] of Object.entries(ways)) {
+        await onto();
+        const at = await places();
+        await go();
+        let now = await shut(close);
+        if (now !== 'tool-14' || (await places()) !== at) other.push(`${how}, not moved: ${now}, ${at} to ${await places()}`);
+        await go();
+        await page.evaluate(() => window.moonglassDemo.shed.move('tool-14'));
+        now = await shut(close);
+        const there_ = await there(of.moved);
+        // By a finger as it was: only the card that says which thing it is is found again, and nothing is scrolled for it.
+        const right = finger ? now === (kind === 'app:shed' ? 'tool-14' : 'nowhere') && (await places()) === at : now === 'tool-14' && (await whole(of.moved));
+        if (!there_ || !right) other.push(`${how}, moved: there ${there_}, ${now}, in sight ${await whole(of.moved)}, ${at} to ${await places()}`);
+        await onto();
+        await go();
+        await page.evaluate(() => window.moonglassDemo.shed.gone('tool-14'));
+        now = await shut(close);
+        if (now !== (finger ? 'nowhere' : 'the board')) other.push(`${how}, gone: ${now}`);
+      }
+      said(other.length === 0, `${name}, ${of.name}: closed by ${Object.keys(ways).join(', ')}, ${finger ? 'by a finger all is as before' : 'the keyboard is on the card, moved to the other column and in sight, or not moved with nothing scrolled, or gone and on the board'}${other.length ? `; but ${other.join('; ')}` : ''}`);
+    }
 
     // Signed out.
     await begin('#/board/shed');
