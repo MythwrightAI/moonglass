@@ -1,0 +1,26 @@
+{
+  "version": "0.471.0",
+  "changes": [
+    {
+      "id": "tall-message-seen-from-its-top",
+      "kind": "choice",
+      "says": "A MessageList read at its foot puts a message, or a line of the app's own, that comes taller than its room at the top instead of following it to its foot, and stays there until the person scrolls to the end. One's own message, a list scrolled up, a conversation as it is opened and a line that grows tall later go as before.",
+      "decide": "Nothing to give. Where the app scrolls a list by itself to the start of a long answer or a card, that can go. A line of the app's own is measured as it is first drawn: give it its height then.",
+      "kept": [
+        "kept/uses-message-list.tsx",
+        "kept/reply-is-offered-first.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<MessageList"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

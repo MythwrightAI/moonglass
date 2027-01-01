@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.471.0 (2027-01-01)
+
+- A `MessageList` read at its end now shows a message taller than its room from its first line as it comes, and a line
+  of the app's own likewise; before, one saw its foot and had to scroll up. It then stands still until one scrolls to
+  the end again. Of several that come at once it is the first tall one. One's own message, a conversation as it is
+  opened, a list scrolled up and an answer that grows line by line go as before. So do the messaging template and its
+  threads. An app that scrolls to such a message by itself can leave that out.
+- Such a message, seen from its top, is now told as read by `onRead`; seen from its foot it never was.
+
 ## 0.470.0 (2027-01-01)
 
 - In the messaging template the keyboard is no longer lost on the way to a board: by a card or a link in a conversation,

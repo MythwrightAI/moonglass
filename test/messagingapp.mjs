@@ -251,6 +251,21 @@ try {
   await page.waitForTimeout(600);
   said(!(await page.evaluate(() => window.rushed)), 'signing in rushes nothing');
 
+  // ---- A line of its own taller than the room, come while read at the foot (moonglass-457) ----
+  await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00`);
+  await there('[data-thing="beds"]');
+  await page.evaluate(() => window.moonglassDemo.own(`Before you say yes. ${'What it costs, who has to water, and what stops if nobody does. '.repeat(60)}`));
+  const seenFromTop = await until(() => {
+    const list = document.querySelector('.msg-room:not([hidden]) .mg-messages-list');
+    const line = list?.querySelector('[data-key="own:card"]');
+    if (!line) return false;
+    const room = list.getBoundingClientRect();
+    const words = line.querySelector('.msg-line-says').getBoundingClientRect();
+    const press = line.querySelector('[data-thing="rota"] button').getBoundingClientRect();
+    return line.getBoundingClientRect().height > room.height && Math.abs(line.getBoundingClientRect().top - room.top) <= 1 && words.top >= room.top - 1 && words.top < room.top + 40 && press.top >= words.bottom;
+  });
+  said(seenFromTop, 'a line of the app’s own taller than the room, come at home while read at the foot, is seen from its first words, its press under them');
+
   // ---- With no sky behind it ----
   await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&nosky`);
   await there('[data-messaging="app"]');

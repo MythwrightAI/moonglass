@@ -2,7 +2,8 @@
 // its time and its words by `Prose` (compact, with the app's marks); one carrying on from the one before drawn without
 // its name; a line for each day and one before what is new since the person last read. It draws only the lines in
 // sight, each as tall as it measured, and keeps what is being read where it was as older messages come above it
-// (fetched as the list nears its top) or a line changes height; at its foot it follows what comes. ↑ and ↓ go from
+// (fetched as the list nears its top) or a line changes height; at its foot it follows what comes, but for one taller
+// than its room, which is seen from its top (decision 0238). ↑ and ↓ go from
 // message to message, Home and End to the ends, Enter opens a message's thread (beside the list, the app's), and the
 // app's actions on a message answer yes, or no with a sentence said under it, or open something of the app's at their own
 // button. `look="channel"` draws it as Mythwright's classic client draws a channel. The rules are `core/messages.ts`.
@@ -13,7 +14,7 @@ import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Entry, Message, MessageSource, OwnLine } from '../core/messages.ts';
 import type { HadMessages } from '../core/messages.ts';
-import { stillAtFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, messagesInSight, messageStep, messageTime, heldLine } from '../core/messages.ts';
+import { stillAtFoot, entriesOf, ownCame, messagesBelow,topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, messagesInSight, messageStep, messageTime, heldLine, lineAt, linesCome, seenFromTop } from '../core/messages.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 import { Avatar } from './avatar.tsx';
@@ -98,6 +99,8 @@ export interface MessageListProps {
   /**
    * Lines of the app's own among the messages, each at its time and drawn by `ownLine` (decision 0232): what happened, a
    * card. None is a message: nobody said it, it is never unread, and the arrows go past it. Give the same list until one changes.
+   * One added near the end that is taller than the list is seen from its top, as a message is; `ownLine` has its full height
+   * as it is first drawn for that.
    */
   own?: readonly OwnLine[];
   ownLine?: (id: string) => ComponentChildren;
@@ -132,7 +135,8 @@ type Line = Entry | { kind: 'older'; key: string };
 
 /**
  * A channel's messages: long, followed at its foot, days and new ones marked, older ones fetched, each with its
- * acts.
+ * acts. A message or a line of the app's own that comes taller than the list to somebody reading at its end is seen
+ * from its top (one's own is not, nor one that grows tall later).
  * @panel
  * @also chat, conversation, messages between people, channel, thread, talk, timeline of events, newest last, log book,
  *   feed, who said what and when, unread count, next unread message
@@ -217,12 +221,20 @@ export function MessageList(props: MessageListProps) {
   };
 
   const tall = useRef<number | null>(null);
+  // Lines come while it followed, until it is decided which is seen from its top (moonglass-457): each with the height it
+  // first measured, null until then. One grown since (a picture come) is followed at the foot as ever.
+  const come = useRef(new Map<string, number | null>());
+  // Where a line taller than the room by too little to be told from the foot was put at the top: held there until moved.
+  const stood = useRef<{ top: number; height: number } | null>(null);
+  // The messages and own lines in sight when it last stood at its foot.
+  const inSight = useRef<string[]>([]);
   const read = () => {
     const el = box.current;
     // Out of sight it measures nothing: what is known stands until it is seen again.
     if (!el || !roomHeight(el)) return;
     const { keys: now, laid: was, isMessage: own } = shown.current;
-    following.current = stillAtFoot(el.scrollTop, roomHeight(el), was.height);
+    if (stood.current && Math.abs(el.scrollTop - stood.current.top) > 0.5) stood.current = null;
+    following.current = !stood.current && stillAtFoot(el.scrollTop, roomHeight(el), was.height);
     let at = heldLine(was, el.scrollTop, own);
     // A provisional divider and day heading can move above the next page.
     if (opening.current?.more && opening.current.id) at = Math.max(at, now.indexOf(opening.current.id));
@@ -236,7 +248,11 @@ export function MessageList(props: MessageListProps) {
   // Its box another height: at the foot it stays there, and only then is it read.
   const resized = () => {
     const el = box.current;
-    if (el && keepPlace(el, tall, shown.current.laid.height, following.current, () => keptAt(shown.current.keys, shown.current.laid, anchor.current))) read();
+    if (el && keepPlace(el, tall, shown.current.laid.height, following.current, () => keptAt(shown.current.keys, shown.current.laid, anchor.current))) {
+      read();
+      // What came while it was out of sight is drawn and measured now.
+      if (come.current.size) remeasured((n) => n + 1);
+    }
   };
   const observeRead = useRef<(() => void) | null>(null);
   const resizing = useRef(resized);
@@ -281,28 +297,47 @@ export function MessageList(props: MessageListProps) {
     };
   }, []);
 
-  // What was had at the last drawing, to tell a new message of one's own (moonglass-406).
-  const last = useRef<{ source: MessageSource; messages: readonly Message[]; had: HadMessages } | null>(null);
+  // What was had at the last drawing, to tell a new message of one's own (moonglass-406) and the lines come.
+  const last = useRef<{ source: MessageSource; messages: readonly Message[]; own: readonly OwnLine[] | undefined; known: boolean; had: HadMessages; lines: ReadonlySet<string> | null } | null>(null);
 
   // LaidLines out: at the foot it stays there; else what was at the top goes back where it was. Then each line drawn is
-  // measured, and laid out again where one came to another height.
+  // measured, and laid out again where one came to another height. A line come to the foot that measured taller than the
+  // room is put at the top instead (moonglass-457, decision 0238).
   useLayoutEffect(() => {
     // One's own message come brings the list to its foot, wherever it was held, and it follows from there; the keyboard
     // stays where it is. Told out of sight too, so that it is at its foot once seen again.
     let sent = false;
-    if (last.current?.source !== source || last.current.messages !== messages) {
-      const told = ownCame(last.current?.source === source ? last.current.had : null, messages, me);
-      last.current = { source, messages, had: told.had };
+    let came: string[] = [];
+    // An empty list is one had only once the app says it is here.
+    const known = messages.length > 0 || source.stands?.() === 'here';
+    const was = last.current?.source === source ? last.current : null;
+    if (!was) {
+      come.current.clear();
+      stood.current = null;
+    }
+    if (!was || was.messages !== messages || was.own !== own || was.known !== known) {
+      const told = ownCame(was?.had ?? null, messages, me);
+      came = linesCome(was?.lines ?? null, inSight.current, entries, told.own);
+      const had = known ? new Set(entries.filter((one) => one.kind === 'message' || one.kind === 'own').map((one) => one.key)) : null;
+      last.current = { source, messages, own, known, had: told.had, lines: had };
       sent = told.came;
     }
     if (sent) {
       following.current = true;
+      stood.current = null;
       centring.current = null;
       revealing.current = null;
       if (!positioned) setPositioned(true);
     }
     const placing = !positioned && !sent;
     const el = box.current;
+    // Held less than the foot's slack above it: as good as at the foot, so the next that comes is followed.
+    const held = stood.current;
+    if (came.length && held && el && (!roomHeight(el) || (Math.abs(el.scrollTop - held.top) <= 0.5 && stillAtFoot(el.scrollTop, roomHeight(el), held.height)))) {
+      following.current = true;
+      stood.current = null;
+    }
+    if (following.current) for (const key of came) come.current.set(key, null);
     // Out of sight every line measures nothing: drawn anew there, what was measured stands, and it is laid out as it is seen.
     if (!el || !roomHeight(el)) return;
     const foot = Math.max(0, laid.height - roomHeight(el));
@@ -342,6 +377,7 @@ export function MessageList(props: MessageListProps) {
       const key = line.dataset.key!;
       // In whole pixels, so every line stands on a whole pixel and its words are drawn the same each time.
       const tall = Math.round(line.getBoundingClientRect().height);
+      if (come.current.get(key) === null) come.current.set(key, tall);
       if ((heights.current.get(key) ?? -1) !== tall) {
         heights.current.set(key, tall);
         changed = true;
@@ -351,6 +387,23 @@ export function MessageList(props: MessageListProps) {
       centring.current = null;
       setPositioned(true);
       read();
+    }
+    // Asked only while it follows, and nothing else asks for a place: a message revealed, the unread ones opened at.
+    if (!following.current || centring.current !== null || revealing.current !== null) come.current.clear();
+    if (come.current.size && !changed && view.top === el.scrollTop) {
+      // Drawn at its foot and all measured: decided once.
+      const key = seenFromTop(keys.filter((one) => come.current.has(one)), (one) => come.current.get(one) ?? undefined, roomHeight(el));
+      come.current.clear();
+      if (key !== null) {
+        anchor.current = { key, offset: 0 };
+        following.current = false;
+        el.scrollTop = laid.tops[keys.indexOf(key)]!;
+        stood.current = stillAtFoot(el.scrollTop, roomHeight(el), laid.height) ? { top: el.scrollTop, height: laid.height } : null;
+      }
+    }
+    if (following.current && !come.current.size) {
+      const first = lineAt(laid, laid.height - roomHeight(el));
+      inSight.current = keys.filter((_, at) => at >= first && isMessage(at));
     }
     if (changed) remeasured((n) => n + 1);
     else if (view.top !== el.scrollTop) setView({ top: el.scrollTop, height: roomHeight(el) });
@@ -395,6 +448,8 @@ export function MessageList(props: MessageListProps) {
     const top = laid.tops[at]!;
     const bottom = top + (heights.current.get(id) ?? GUESS.headed);
     following.current = false;
+    stood.current = null;
+    come.current.clear();
     if (centre) el.scrollTop = top - Math.max(0, (roomHeight(el) - (bottom - top)) / 2);
     else if (top < el.scrollTop) el.scrollTop = top;
     else if (bottom > el.scrollTop + roomHeight(el)) el.scrollTop = Math.min(top, bottom - roomHeight(el));

@@ -228,7 +228,7 @@ and editing, 2,400 orders still windowed; the shot `table-cards`),
 `node test/messages.mjs` (the Channel: opened at the first unread message, counted and reached by key, at its end kept there as pictures load, only the lines in sight drawn, carried on, days and the
 new line, older messages fetched with what is read kept still, the keys from message to message, a thread by Enter and
 Esc, an action refused in a sentence, a message sent faint until it is, the app's initials and parts, a message
-revealed, a link card the app draws, one's own message brought into sight from further up, the place kept at the very top as older ones come; the shots `message-unread` and `message-list`), `node test/logs.mjs` (the Run log: opened at its foot, monospace with times and
+revealed, a link card the app draws, one's own message brought into sight from further up, one taller than the room come to the end seen from its top, the place kept at the very top as older ones come; the shots `message-unread` and `message-list`), `node test/logs.mjs` (the Run log: opened at its foot, monospace with times and
 levels quiet, lines written followed and, read above, kept still and counted, earlier lines down to the start let go
 of, a search by Ctrl+F with Enter and Shift+Enter, Copy, one row a line; the shot `log-view`), `node test/runs.mjs`
 (the Run: the row of boxes lit by state with its keys, the graph in the order the run ran, a node and the list each
@@ -347,7 +347,7 @@ others, at 1280 and 400, dark and light; `--pictures` takes them alone),
 `node test/messagingapp.mjs` (an app's own source in it, on its example page: none of the sample's words, a line and a card of its
 own, comments beside a document, a message refused and one that may have arrived, a day far up a channel, a message's link, the
 archive, nothing left once nobody is signed in, the line under the first screen's box with none, one and several things to press, and what a conversation is for read whole
-where its line is cut short, and what was opened closed at three widths with the keyboard back on what it was opened from; the shots `messaging-own`, `messaging-quiet-two` and `messaging-about`),
+where its line is cut short, and what was opened closed at three widths with the keyboard back on what it was opened from; a line of its own taller than the room come at home seen from its first words; the shots `messaging-own`, `messaging-quiet-two` and `messaging-about`),
 `node test/messagingboard.mjs` (a board of the app's own kind in the messaging template's list, at 1280, 900 and 400 under a
 finger: in the middle with its foot, a card opened and closed with the keyboard back on it, drawn anew or not, as it was
 after another conversation, by an address, the search and F6, a kind nobody draws, the keyboard on each way to a board or

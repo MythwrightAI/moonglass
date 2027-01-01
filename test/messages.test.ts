@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HadMessages, Message } from '../src/core/messages.ts';
-import { atFoot, carriesOn, daySaid, entriesOf, heldLine, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo, ownCame, stillAtFoot } from '../src/core/messages.ts';
+import { atFoot, carriesOn, daySaid, entriesOf, heldLine, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo, ownCame, stillAtFoot, linesCome, seenFromTop } from '../src/core/messages.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const said = (id: string, author: string, when: number, extra: Partial<Message> = {}): Message => ({ id, author, name: author, at: when, text: id, ...extra });
@@ -224,4 +224,52 @@ test('a faint one under a new id is always a new one; the same id sent again aft
 
 test('a faint one that was sent under its own id leaves the next of one’s own new', () => {
   assert.deepEqual(cameOver([old, [...old, faint('t')], [...old, sent('t')], [...old, sent('t'), sent('u')]]), [false, true, false, true]);
+});
+
+test('the new messages that are one’s own are named, the server’s under another id too, also with no me given', () => {
+  for (const me of ['me', null]) {
+    for (const lists of [
+      [old, [...old, faint('t')], [...old, sent('s')]],
+      [old, [...old, faint('t')], old, [...old, sent('s')]],
+      [old, [...old, faint('t')], [...old, faint('t'), sent('s')]],
+    ]) {
+      let had: HadMessages | null = null;
+      const mine = lists.map((list) => {
+        const answer = ownCame(had, list, me);
+        had = answer.had;
+        return [...answer.own];
+      });
+      assert.deepEqual([mine[1], mine.at(-1)], [['t'], ['s']], `me: ${me}`);
+    }
+    const first = ownCame(null, old, me);
+    assert.deepEqual([...ownCame(first.had, [...old, said('s', 'ana', at(13, 11))], me).own], []);
+  }
+});
+
+const lined = (...ids: string[]) =>
+  ids.map((id) => {
+    if (id.startsWith('day')) return { kind: 'day' as const, key: id, said: id };
+    if (id.startsWith('own:')) return { kind: 'own' as const, key: id, id: id.slice(4) };
+    return { kind: 'message' as const, key: id, message: said(id, 'ana', 0), carried: false };
+  });
+const NOBODY = new Set<string>();
+
+test('looked at are the messages and own lines not had before that stand under the first line that was in sight', () => {
+  const had = new Set(['a', 'b', 'c']);
+  assert.deepEqual(linesCome(had, ['b', 'c'], lined('old', 'a', 'own:far', 'b', 'own:near', 'c', 'day:1', 'd', 'own:e'), NOBODY), ['own:near', 'd', 'own:e']);
+  // The first in sight gone (a faint one replaced): the next that is still there.
+  assert.deepEqual(linesCome(had, ['gone', 'c'], lined('a', 'b', 'c', 'd'), NOBODY), ['d']);
+  assert.deepEqual(linesCome(had, ['b', 'c'], lined('a', 'b', 'c', 'mine'), new Set(['mine'])), []);
+});
+
+test('nothing had is none, but all of them come into a list known to be empty', () => {
+  assert.deepEqual(linesCome(null, [], lined('a', 'b'), NOBODY), []);
+  assert.deepEqual(linesCome(new Set(), [], lined('day:1', 'a', 'own:b'), NOBODY), ['a', 'own:b']);
+  assert.deepEqual(linesCome(new Set(['x']), ['x'], lined('a', 'b'), NOBODY), []);
+});
+
+test('the one seen from its top is the first taller than the room, of those measured', () => {
+  const heights = new Map([['a', 40], ['b', 400], ['c', 401], ['d', 900]]);
+  assert.equal(seenFromTop(['a', 'b', 'c', 'd'], (key) => heights.get(key), 400), 'c');
+  assert.equal(seenFromTop(['a', 'b', 'unmeasured'], (key) => heights.get(key), 400), null);
 });

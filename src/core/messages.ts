@@ -61,10 +61,11 @@ export function mergeMessages(had: readonly Message[], came: readonly Message[])
   return [...byId.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-/** What `ownCame` keeps of the messages had: whether each was on its way, and the faint ones the server's own has yet to come for. */
+/** What `ownCame` keeps of the messages had: whether each was on its way, the faint ones the server's own has yet to come for, and who said the faint ones. */
 export interface HadMessages {
   sending: ReadonlyMap<string, boolean>;
   awaited: ReadonlySet<string>;
+  faintBy: ReadonlySet<string>;
 }
 
 /**
@@ -72,8 +73,9 @@ export interface HadMessages {
  * after the first message had that is still there, so that older ones come above are not new. None is new where nothing had
  * is left: the first messages, or another conversation. One not `sending` that comes for a faint one, as an app puts the
  * server's id in its own id's place, is that message and no new one. `had` is what the last answer gave, or null.
+ * `own` names every new one that is theirs, that server's one too: where no `me` is given, by the author of a faint one.
  */
-export function ownCame(had: HadMessages | null, messages: readonly Message[], me?: string | null): { came: boolean; had: HadMessages } {
+export function ownCame(had: HadMessages | null, messages: readonly Message[], me?: string | null): { came: boolean; own: ReadonlySet<string>; had: HadMessages } {
   const first = had ? messages.findIndex((one) => had.sending.has(one.id)) : -1;
   const kept = first >= 0 ? had : null;
   const awaited = new Set(kept?.awaited);
@@ -87,6 +89,9 @@ export function ownCame(had: HadMessages | null, messages: readonly Message[], m
     else if (faint && !was) awaited.add(one.id);
     else if (!faint && was) awaited.delete(one.id);
   });
+  const faintBy = new Set(kept?.faintBy);
+  for (const one of messages) if (one.sending) faintBy.add(one.author);
+  const own = new Set(news.filter(({ one }) => one.sending || (me != null && one.author === me) || faintBy.has(one.author)).map(({ one }) => one.id));
   let came = false;
   for (const { one, at } of news) {
     if (one.sending) awaited.add(one.id);
@@ -95,7 +100,25 @@ export function ownCame(had: HadMessages | null, messages: readonly Message[], m
     if (!one.sending && waiting !== undefined) awaited.delete(waiting);
     else came = true;
   }
-  return { came, had: { sending, awaited } };
+  return { came, own, had: { sending, awaited, faintBy } };
+}
+
+/**
+ * The messages and the app's own lines come to a list read at its foot, by their keys (moonglass-457, decision 0238):
+ * those not `had` at the last drawing, standing under the first of the lines that were in `sight` and is still there, so
+ * that an older page or a line put in far up is none, and not `mine`. Null is nothing had, and none is new then; an empty
+ * `had` is a list known to be empty, and all that come are.
+ */
+export function linesCome(had: ReadonlySet<string> | null, sight: readonly string[], lines: readonly Entry[], mine: ReadonlySet<string>): string[] {
+  if (!had) return [];
+  const from = had.size ? lines.findIndex((one) => one.key === sight.find((key) => lines.some((line) => line.key === key))) : 0;
+  if (from < 0) return [];
+  return lines.slice(from).filter((one) => (one.kind === 'own' || (one.kind === 'message' && !mine.has(one.key))) && !had.has(one.key)).map((one) => one.key);
+}
+
+/** Of lines come, in their order, the one to be seen from its top: the first that measured taller than the room, or none. */
+export function seenFromTop(come: readonly string[], height: (key: string) => number | undefined, room: number): string | null {
+  return come.find((key) => (height(key) ?? 0) > room) ?? null;
 }
 
 /** The local day a moment falls on, as a key: `2026-12-13`. */

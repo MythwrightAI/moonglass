@@ -133,7 +133,8 @@ const comments: CommentSource = {
   resolve: (thread, resolved) => ((notes = notes.map((one) => (one.id === thread ? { ...one, resolved } : one))), tell(), true),
   listen,
 };
-const ownLines: readonly MessagingLine[] = [{ id: 'frost', at: NOW - 30 * MINUTE, says: 'Last night was above zero for the first time since November.' }];
+// `moonglassDemo.own(words)` puts one in after everything said, with the rota's card under its words.
+let ownLines: readonly MessagingLine[] = [{ id: 'frost', at: NOW - 30 * MINUTE, says: 'Last night was above zero for the first time since November.' }];
 const NO_LINES: readonly MessagingLine[] = [];
 
 // `?quiet=two` begins it on the first screen, nothing said yet, as after a refusal, with so many things to press in the line
@@ -270,4 +271,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew, comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, shed: shed?.check, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew, own: (says: string) => ((ownLines = [...ownLines, { id: 'card', at: NOW + 60 * MINUTE, says, made: [rota()] }]), tell()),comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, shed: shed?.check, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };
