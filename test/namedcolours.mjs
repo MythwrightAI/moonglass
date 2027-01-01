@@ -4,7 +4,10 @@
 // name and a taken one refused with the words kept; added in the chosen one's colour; put in order by its grip and by Alt
 // and the arrows; pressed to paint what is chosen; taken away at once where nothing uses it, asked about where something
 // does. On lists of the check's own: every refusal at once and late, uses not known, no handler, 200 colours scrolled by
-// one dragged to an end out of sight, a long name. Then by a finger, at flat, dark and light. The shot `named-colours`.
+// one dragged to an end out of sight, a long name; and what Esc and a refusal put back while an answer is still out. The
+// picker that offers them: a field tied to one by a press and the keys, following it, let go by hand; a swatch and a pair
+// telling each choice one way and Esc putting back a tie by its name; two of one colour, an id that is gone, 200 in a short
+// window. Then by a finger, at flat, dark and light. The shot `named-colours`.
 //
 //   node test/namedcolours.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -18,6 +21,7 @@ const pictures = baselines('namedcolours', said);
 const browser = await launch();
 const view = '.mg-view:not([hidden]) .demo-named';
 const picker = '.mg-swatch-picker:not([data-presence="leaving"])';
+const anyPicker = '.mg-colourpicker:not([data-presence="leaving"])';
 const dialog = '.mg-instead:not([data-presence="leaving"])';
 const mine = '#check-list';
 const errors = [];
@@ -65,7 +69,7 @@ const act = (name, does, root = view) => `${root} [aria-label="${does} ${name}"]
 const gone = (page, selector) => page.waitForSelector(selector, { state: 'detached' }).catch(() => {});
 /** The picker of the swatch that was pressed, its square with the keyboard. */
 const held = async (page) => {
-  await page.waitForSelector(`${picker} .mg-colour-square`);
+  await page.waitForSelector(`${anyPicker} .mg-colour-square`);
   await page.waitForFunction(() => document.activeElement?.classList.contains('mg-colour-square'));
 };
 const undo = (page) => page.click(`${view} .demo-named-steps button:has-text("Undo")`);
@@ -90,7 +94,7 @@ const mount = (page, given) =>
     };
     const all = {
       onShow: (id, value) => (state.told.push(['onShow', id, value]), (state.colours = kit.colourChanged(state.colours, id, value)), state.draw()),
-      onChange: (id, value) => answered('onChange', [id, value], () => (state.colours = kit.colourChanged(state.colours, id, value))),
+      onChange: (id, value) => answered('onChange', [id, value], () => ((state.holds = value), (state.colours = kit.colourChanged(state.colours, id, value)))),
       onRename: (id, name) => answered('onRename', [id, name], () => (state.colours = kit.colourRenamed(state.colours, id, name))),
       onAdd: (name, value) => answered('onAdd', [name, value], () => (state.colours = kit.colourAdded(state.colours, { id: `n${state.colours.length}`, name, value, uses: 0 }))),
       onOrder: (ids) => answered('onOrder', [ids.join()], () => (state.colours = kit.coloursOrdered(state.colours, ids))),
@@ -101,6 +105,40 @@ const mount = (page, given) =>
     state.draw = () => preact.render(preact.h(kit.SwatchList, { label: 'Checked', colours: state.colours, chosen: state.chosen, ...does }), holder);
     state.draw();
   }, given);
+
+/** A `kind` of swatch of the check's own over the page, tied as its app keeps it: what it is told is in `told`. */
+const mountSwatch = (page, given) =>
+  page.evaluate((given) => {
+    const { preact, kit } = window.moonglassParts;
+    const old = document.getElementById('check-list');
+    if (old) (preact.render(null, old), old.remove());
+    const holder = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-list' }));
+    holder.style.cssText = 'position:fixed;left:40px;top:60px;width:260px;padding:10px;z-index:50;background:var(--mg-panel-solid)';
+    const state = (window.checkTie = { value: given.value, named: given.named ?? null, told: [] });
+    const tell = (...what) => (state.told.push(what), draw());
+    const draw = () => {
+      const does = {
+        onChange: (value) => ((state.value = value), (state.named = null), tell('onChange', value)),
+        ...(given.names === false ? {} : { onNamed: (id, value) => ((state.value = value), (state.named = id), tell('onNamed', id, value)) }),
+      };
+      const pair = { front: state.value, back: '#ffffff', labels: { front: 'Front', back: 'Back' }, named: { front: state.named }, onChange: (which, value) => does.onChange(value), onNamed: (which, id, value) => does.onNamed(id, value) };
+      const one = { label: 'Front', value: state.value, named: state.named, onClosed: (...what) => tell('onClosed', ...what), ...does };
+      preact.render(preact.h(kit[given.kind ?? 'Swatch'], { swatches: given.swatches, ...(given.kind === 'SwatchPair' ? pair : given.kind === 'ColourField' ? { ...one, onClosed: undefined } : one) }), holder);
+    };
+    draw();
+  }, given);
+/** What is offered by name in the picker open now, and what is marked. */
+const offers = (page) =>
+  page.evaluate((picker) => {
+    const all = [...document.querySelectorAll(`${picker} .mg-colour-named [role="option"]`)];
+    return {
+      names: all.map((one) => one.textContent),
+      tips: all.map((one) => one.dataset.tip),
+      marked: all.filter((one) => one.getAttribute('aria-selected') === 'true').map((one) => one.dataset.named),
+      bare: [...document.querySelectorAll(`${picker} .mg-colour-swatches button`)].map((one) => `${one.getAttribute('aria-label')}${one.getAttribute('aria-pressed') === 'true' ? '*' : ''}`),
+      first: Boolean(document.querySelector(`${picker} .mg-colour-named`)?.compareDocumentPosition(document.querySelector(`${picker} .mg-colour-swatches`) ?? document.body) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  }, anyPicker);
 
 const FEW = [
   { id: 'a', name: 'Amber', value: '#d9a441', uses: 3 },
@@ -259,6 +297,161 @@ try {
   const all = await until(page, (one) => one.names.length === 4);
   said(all.names.join() === 'Sky,Rope,Sail,Planks' && all.fills.Flag === painted.fills.Flag && all.fills['Main sail'] === byKeys.fills['Main sail'], `each was one step of Undo (${all.names.join(', ')})`);
 
+  // The picker that offers named colours. The chosen shape's own field: the named ones first, by name, and the shape tied
+  // to the one chosen.
+  {
+  const field = `${view} .mg-colourfield`;
+  const tie = () => page.evaluate(([view, field]) => ({ name: document.querySelector(`${field} .mg-colourfield-tie`)?.textContent ?? null, value: document.querySelector(`${field} .mg-input`).value, says: document.querySelector(`${field} .mg-colour-swatch`).getAttribute('aria-label'), holds: document.querySelector(`${view} [data-shape="Flag"]`).dataset.held, step: document.querySelector(`${view} [data-said="step"]`).textContent }), [view, field]);
+  /** Undone until the picture is as it was first, and a shape chosen. */
+  const undoes = `${view} .demo-named-steps button:has-text("Undo")`;
+  while (await page.isEnabled(undoes)) await page.click(undoes);
+  await page.click(`${view} .demo-named-shapes button:has-text("Flag")`);
+  const begins = await tie();
+  await page.click(`${field} .mg-colour-swatch`);
+  await held(page);
+  const offered = await offers(page);
+  said(begins.name === 'Sail' && /Sail/.test(begins.says) && offered.first && offered.names.join() === 'Sky,Sail,Hull' && offered.marked.join() === 'sail' && offered.tips[0] === 'Sky: #4aa3df' && offered.bare.length === 3, `a field says the name its colour is tied to, and its picker offers the named ones first, each by its name and with it in its tip, that one marked (${begins.name}; ${offered.names.join(', ')}; then ${offered.bare.join(', ')})`);
+  await page.click(`${anyPicker} [data-named="sky"]`);
+  await gone(page, anyPicker);
+  const pressed = await tie();
+  const swatchHas = await page.evaluate(() => document.activeElement?.classList.contains('mg-colour-swatch'));
+  said(pressed.name === 'Sky' && pressed.holds === 'sky' && pressed.value === '#4aa3df' && pressed.step === 'Paint Flag' && swatchHas, `one chosen by a press ties the shape to it, with the keyboard back on the field's swatch (${pressed.name}, ${pressed.value}; ${pressed.step})`);
+  await page.keyboard.press('Enter');
+  await held(page);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const stopAt = await page.evaluate(() => document.activeElement?.dataset.named);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await gone(page, anyPicker);
+  const keyed = await tie();
+  said(stopAt === 'sky' && keyed.name === 'Hull' && keyed.holds === 'hull', `and by the keys: Tab to the one it is tied to, the arrows along them and Enter (${stopAt}, then ${keyed.holds})`);
+
+  // Changed in the list, it is followed by the field and by every shape at once, while the hand is still moving.
+  await page.focus(swatch('Hull'));
+  await page.keyboard.press('Enter');
+  await held(page);
+  await page.keyboard.press('Shift+ArrowUp');
+  const moved = await until(page, (one) => one.fills.Flag !== '#8a4b3c');
+  const followed = await tie();
+  said(moved.fills.Flag !== '#8a4b3c' && moved.fills.Flag === moved.fills.Boat && followed.value === moved.fills.Flag && followed.name === 'Hull', `its colour changed in the list is followed by the field and the shapes at once (${followed.value}; ${followed.name})`);
+  await page.keyboard.press('Escape');
+  await gone(page, anyPicker);
+
+  // Changed by hand it lets go of the name; Esc in a field closes its picker and tells nothing, a tie or none.
+  const handStep = (await tie()).step;
+  await page.click(`${field} .mg-colour-swatch`);
+  await held(page);
+  await page.keyboard.press('Escape');
+  await gone(page, anyPicker);
+  const kept_ = await tie();
+  await page.click(`${field} .mg-colour-swatch`);
+  await held(page);
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Escape');
+  await gone(page, anyPicker);
+  const loose = await tie();
+  await undo(page);
+  const tiedAgain = await tie();
+  said(kept_.name === 'Hull' && kept_.step === handStep, `Esc with nothing touched leaves the field tied (${kept_.name})`);
+  said(loose.name === null && loose.holds === '' && loose.value !== '#8a4b3c' && tiedAgain.name === 'Hull' && tiedAgain.value === '#8a4b3c', `moved by hand it is let go and stays so after Esc, and one Undo ties it again (${loose.value}; then ${tiedAgain.name})`);
+  await page.click(`${field} .mg-input`);
+  await page.fill(`${field} .mg-input`, '#123456');
+  const written = await tie();
+  said(written.name === null && written.value === '#123456', `written by hand it is let go too (${written.value})`);
+
+  // A swatch with names, on the check's own: one choice is told one way, and Esc puts back a tie by its name alone.
+  const SAME = [{ id: 'x', name: 'Ink', value: '#202020' }, { id: 'y', name: 'Night', value: '#202020' }, { id: 'z', name: 'Rust', value: '#a5483a' }];
+  const SOME = [...SAME, '#202020', '#ffffff'];
+  const told = () => page.evaluate(() => window.checkTie.told);
+  const plays = {
+    hand: () => page.keyboard.press('Shift+ArrowUp'),
+    rust: async () => (await page.click(`${picker} [data-named="z"]`), await page.focus(`${picker} .mg-colour-square`)),
+    white: async () => (await page.click(`${picker} [aria-label="#ffffff"]`), await page.focus(`${picker} .mg-colour-square`)),
+  };
+  const tries = [
+    // What it is tied to, what is done, how it is closed, what of it is told (the live ones as the last of each run).
+    ['none', ['rust'], 'Enter', 'onNamed z'],
+    ['none', ['rust', 'hand'], 'Enter', 'onNamed z,onChange,onClosed'],
+    ['none', ['hand', 'rust'], 'Enter', 'onChange,onNamed z'],
+    ['none', ['hand'], 'Enter', 'onChange,onClosed'],
+    ['none', ['rust'], 'Escape', 'onNamed z,onChange #202020,onClosed #202020 #202020'],
+    ['x', ['hand'], 'Escape', 'onChange,onNamed x'],
+    ['x', ['white'], 'Escape', 'onChange,onNamed x'],
+    ['x', ['rust'], 'Escape', 'onNamed z,onNamed x'],
+    ['x', ['hand'], 'Enter', 'onChange,onClosed'],
+    ['x', [], 'Escape', 'onClosed #202020 #202020'],
+    ['none', [], 'Escape', 'onClosed #202020 #202020'],
+    ['gone', ['hand'], 'Escape', 'onChange,onChange #202020,onClosed #202020 #202020'],
+  ];
+  for (const kind of ['Swatch', 'SwatchPair']) {
+    for (const [from, does, by, wanted] of tries) {
+      await mountSwatch(page, { kind, value: '#202020', named: from === 'none' ? null : from, swatches: SOME });
+      await page.focus(`${mine} .mg-swatch[aria-label^="Front"]`);
+      await page.keyboard.press('Enter');
+      await held(page);
+      for (const one of does) await plays[one]();
+      await page.keyboard.press(by);
+      await gone(page, picker);
+      const all = (await told()).map(([what, ...rest]) => `${what} ${rest.join(' ')}`);
+      const want = (kind === 'SwatchPair' ? wanted.split(',').filter((one) => !one.startsWith('onClosed')) : wanted.split(',')).filter(Boolean);
+      const wantsIt = want.length === all.length && want.every((one, i) => (/^onNamed (\w)$/.test(one) ? all[i].startsWith(`${one} `) : one.includes(' ') ? all[i] === one : all[i].startsWith(`${one} `)));
+      said(wantsIt, `${kind}, tied to ${from}, ${does.join(' then ') || 'nothing touched'}, ${by}: ${all.join(', ') || 'nothing told'}`);
+    }
+  }
+
+  // Two of one colour are two, only the one it is tied to marked; with no tie none is, and a bare one as ever.
+  const marks = async (given) => {
+    await mountSwatch(page, { value: '#202020', swatches: SOME, ...given });
+    await page.focus(`${mine} .mg-swatch`);
+    await page.keyboard.press('Enter');
+    await held(page);
+    const now = { ...(await offers(page)), says: await page.getAttribute(`${mine} .mg-swatch`, 'aria-label') };
+    return now;
+  };
+  const twins = await marks({ named: 'y' });
+  const noTie = await marks({});
+  const lost = await marks({ named: 'gone' });
+  said(twins.names.join() === 'Ink,Night,Rust' && twins.marked.join() === 'y' && twins.says === 'Front: Night, #202020', `two named colours of one value are two, and only the one it is tied to is marked (${twins.marked.join()}; ${twins.says})`);
+  said(noTie.marked.length === 0 && noTie.bare.join() === '#202020*,#ffffff' && noTie.says === 'Front: #202020', `with no tie no named one is marked for having the same value, and a bare one is as ever (${noTie.bare.join(', ')})`);
+  said(lost.marked.length === 0 && lost.says === 'Front: #202020', `an id that is not there any more is the bare value, with no name (${lost.says})`);
+  await marks({ names: false });
+  await plays.rust();
+  const nobody = await told();
+  said(JSON.stringify(nobody) === '[["onChange","#a5483a"]]', `with nobody to tell a name to, its colour is told as ever (${JSON.stringify(nobody)})`);
+  await page.keyboard.press('Escape');
+  await gone(page, picker);
+
+  // 200 named ones: the picker stays inside the window, a short one too, and every one can be reached.
+  const lots = Array.from({ length: 200 }, (_, i) => ({ id: `m${i}`, name: `Colour ${i + 1}`, value: '#4aa3df' }));
+  for (const height of [1000, 380]) {
+    await page.setViewportSize({ width: 1700, height });
+    for (const kind of ['Swatch', 'ColourField']) {
+      await mountSwatch(page, { kind, value: '#4aa3df', named: 'm150', swatches: lots });
+      await page.click(`${mine} ${kind === 'Swatch' ? '.mg-swatch' : '.mg-colour-swatch'}`, { clickCount: kind === 'Swatch' ? 2 : 1 });
+      if (!(await page.locator(anyPicker).count())) (await page.focus(`${mine} .mg-swatch`), await page.keyboard.press('Enter'));
+      await held(page);
+      const place = await page.evaluate((picker) => {
+        const [pane, list] = [document.querySelector(picker).getBoundingClientRect(), document.querySelector(`${picker} .mg-colour-named`)];
+        const [tied, within] = [list.querySelector('[aria-selected="true"]').getBoundingClientRect(), list.getBoundingClientRect()];
+        return { inside: pane.top >= 0 && pane.bottom <= innerHeight && pane.left >= 0, scrolls: list.scrollHeight > list.clientHeight, tied: tied.top >= within.top - 1 && tied.bottom <= within.bottom + 1 };
+      }, anyPicker);
+      await page.focus(`${anyPicker} [aria-selected="true"]`);
+      await page.keyboard.press('End');
+      const end_ = await page.evaluate(() => {
+        const box = document.activeElement.getBoundingClientRect();
+        return `${document.activeElement.dataset.named} ${document.elementFromPoint(box.left + 30, box.top + box.height / 2)?.closest('[data-named]') === document.activeElement}`;
+      });
+      said(place.inside && place.scrolls && place.tied && end_ === 'm199 true', `${kind}, 200 named ones in a window ${height} px tall: inside it, the tied one in sight, the last reached by End (${JSON.stringify(place)}, ${end_})`);
+      await page.keyboard.press('Escape');
+      await gone(page, anyPicker);
+    }
+  }
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  }
+
   // On lists of the check's own. Each way of closing keeps a change once, whether the app shows it meanwhile or the list does.
   for (const does of [undefined, ['onChange']]) {
     for (const way of ['Enter', 'outside', 'Tab', 'Shift+Tab', 'second press', 'nothing moved', 'Escape', 'taken off the page']) {
@@ -316,6 +509,74 @@ try {
     said(stays.refused === refuse.onRemove && stays.names.length === 4 && stays.keys === 'Cloud: mg-option-remove', `a removal refused ${when}, the line and the keyboard where they were (${stays.keys})`);
     said(more.refused === refuse.onAdd && more.names.length === 4 && wordsBack, `one more refused ${when}, its name back in the box`);
   }
+
+  // Opened again while the app has not answered yet: what Esc and a refusal put back is what the app holds, in the end.
+  for (const does of [undefined, ['onChange']]) {
+    const how = does ? 'with the list alone showing it' : 'with the app showing it';
+    /** Amber moved and kept by Enter, `no` or taken as the answer comes. */
+    const choose = async (no, key = 'Shift+ArrowDown') => {
+      await page.evaluate((no) => void (window.checkList.refuse = no ? { onChange: 'Not that one.' } : {}), no);
+      await page.focus(swatch('Amber', mine));
+      await page.keyboard.press('Enter');
+      await held(page);
+      await page.keyboard.press(key);
+      await page.keyboard.press('Enter');
+      await gone(page, picker);
+    };
+    /** Its picker opened again, moved (or not) and left by Esc. */
+    const again = async (moves = true) => {
+      await page.focus(swatch('Amber', mine));
+      await page.keyboard.press('Enter');
+      await held(page);
+      if (moves) await page.keyboard.press('Shift+ArrowLeft');
+    };
+    const esc = async () => (await page.keyboard.press('Escape'), await gone(page, picker));
+    const answers = () => page.waitForTimeout(800);
+    const cases = {
+      'opened again, moved and Esc before a refusal': async () => (await choose(true), await again(), await esc(), await answers()),
+      'opened again, not moved and Esc before a refusal': async () => (await choose(true), await again(false), await esc(), await answers()),
+      'opened again, moved and Esc after a refusal': async () => (await choose(true), await again(), await answers(), await esc()),
+      'opened again, not moved and Esc after a refusal': async () => (await choose(true), await again(false), await answers(), await esc()),
+      'a second one refused too': async () => (await choose(true), await choose(true, 'Shift+ArrowLeft'), await answers()),
+      'a second one taken after the first was refused': async () => (await choose(true), await choose(false, 'Shift+ArrowLeft'), await answers()),
+      'a second one refused after the first was taken': async () => (await choose(false), await choose(true, 'Shift+ArrowLeft'), await answers()),
+      'taken, opened again, moved and Esc before the answer': async () => (await choose(false), await again(), await esc(), await answers()),
+    };
+    for (const [name, plays] of Object.entries(cases)) {
+      await mount(page, { colours: FEW, does, late: 600 });
+      await plays();
+      const now = await seen(page, mine);
+      const holds = await page.evaluate(() => window.checkList.holds ?? '#d9a441');
+      said(now.values[0] === holds, `${how}, ${name}: the colour seen is the one the app holds (${now.values[0]}, ${holds})`);
+    }
+    await mount(page, { colours: FEW, does, late: 600 });
+    await choose(true);
+    const pending = (await seen(page, mine)).values[0];
+    await again(false);
+    await esc();
+    const still = (await seen(page, mine)).values[0];
+    said(pending !== '#d9a441' && still === pending, `${how}, left as it opened while the answer is out, the colour stays until it comes (${still})`);
+    await answers();
+  }
+
+  // An app that draws what it is told a frame later: a key and Esc in the same instant leave the old colour.
+  await page.evaluate(() => {
+    const { preact, kit } = window.moonglassParts;
+    const old = document.getElementById('check-list');
+    preact.render(null, old);
+    const state = (window.checkSwatch = { value: '#d9a441' });
+    const draw = () => preact.render(preact.h(kit.Swatch, { label: 'Late', value: state.value, onChange: (value) => ((state.value = value), requestAnimationFrame(draw)) }), old);
+    draw();
+  });
+  await page.focus(`${mine} .mg-swatch`);
+  await page.keyboard.press('Enter');
+  await held(page);
+  await page.evaluate(() => {
+    for (const key of ['ArrowDown', 'Escape']) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: key !== 'Escape', bubbles: true, cancelable: true }));
+  });
+  await viewOpened(page);
+  const late = await page.evaluate(() => window.checkSwatch.value);
+  said(late === '#d9a441', `a swatch whose app draws a frame later: a key and Esc in the same instant leave the old colour (${late})`);
 
   // Answered late and taken: two moves in a row are two, and the keyboard goes to the next line once the line has gone.
   await mount(page, { colours: FEW, late: 250 });
@@ -447,6 +708,23 @@ try {
   said(touched.fills.Sea === touched.fills.Cloud && tapped.step === 'Change Sky' && moved.names.join() === 'Sail,Hull,Sky', `by a finger: a colour changed with its shapes following, kept as one step, and a line carried to the foot (${moved.names.join(', ')})`);
   const coarse = await hand.evaluate(() => matchMedia('(pointer: coarse)').matches);
   said(!coarse || sizes.every((one) => one >= 44), `what is pressed is a finger tall where the pointer is one (${sizes.join(', ')}; ${coarse ? 'a finger' : 'a mouse'})`);
+  await mountSwatch(hand, { kind: 'ColourField', value: '#ffffff', swatches: Array.from({ length: 200 }, (_, i) => ({ id: `m${i}`, name: `Colour ${i + 1}`, value: '#4aa3df' })) });
+  await hand.focus(`${mine} .mg-colour-swatch`);
+  await hand.keyboard.press('Enter');
+  await held(hand);
+  // At rest: placed from its whole size, after it has grown in.
+  await hand.waitForSelector(`${anyPicker}[data-presence="shown"]`);
+  const names = await hand.locator(`${anyPicker} .mg-colour-named`).boundingBox();
+  await finger('touchStart', names.x + 60, names.y + names.height - 15);
+  for (let i = 1; i <= 8; i += 1) await finger('touchMove', names.x + 60, names.y + names.height - 15 - i * 15);
+  await finger('touchEnd');
+  const swiped = await hand.waitForFunction((picker) => document.querySelector(`${picker} .mg-colour-named`).scrollTop > 40, anyPicker).then(() => true, () => false);
+  const quiet = await hand.evaluate(() => window.checkTie.told.length);
+  const tall = await hand.evaluate((picker) => document.querySelector(`${picker} [data-named]`).getBoundingClientRect().height, anyPicker);
+  await hand.waitForTimeout(600);
+  await hand.touchscreen.tap(names.x + 60, names.y + 60);
+  const chose = await hand.waitForFunction(() => window.checkTie.told[0]?.[0] === 'onNamed').then(() => true, () => false);
+  said(swiped && quiet === 0 && tall >= 40 && chose, `the named ones scrolled by a finger with none chosen, each ${tall} px tall, and one chosen by a tap`);
   await hand.context().close();
 
   // Alike at the flat tier, and in a light look: the same lines, whatever they are drawn in.

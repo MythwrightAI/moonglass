@@ -11,6 +11,8 @@ import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { colourWritten, hexOf, readColourAlpha } from '../core/field.ts';
+import type { OfferedColour } from '../core/namedcolours.ts';
+import { tiedTo } from '../core/namedcolours.ts';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { Popover, useLeft } from './fields.tsx';
 import { useSentText } from './savedtext.ts';
@@ -23,9 +25,18 @@ export interface SwatchProps {
   onChange?: (colour: string) => void;
   /**
    * Told once as its picker closes, however it is closed: the colour it was left at, and the one it opened with (the same
-   * after Esc). For an app that shows a colour as it moves and keeps it as one change.
+   * after Esc). For an app that shows a colour as it moves and keeps it as one change. Not told where the last thing told was
+   * a name (`onNamed`), which is a choice already made: an app that kept the bare colour now would let go of it again. A
+   * colour moved by hand after that is told as ever.
    */
   onClosed?: (colour: string, before: string) => void;
+  /**
+   * A named colour chosen among `swatches`, by its id, told instead of `onChange`; and the one it was tied to as its picker
+   * opened, given back on Esc. Without it a named one is told as `onChange`, its colour alone.
+   */
+  onNamed?: (id: string, colour: string) => void;
+  /** The id of the named colour it is tied to: its name is said with the colour, and it is marked in the picker. The app lets go of it as `onChange` is told. */
+  named?: string | null;
   /** What the colour is, said to the reader and over the picker. */
   label: string;
   /** A single press: the app's (a pair's choice of the one in use). */
@@ -34,8 +45,8 @@ export interface SwatchProps {
   picker?: boolean;
   /** Whether the colour may be see-through (the picker's transparency strip). */
   alpha?: boolean;
-  /** Colours offered under the picker. */
-  swatches?: readonly string[];
+  /** Colours offered under the picker, an app's named ones (`NamedColour`) first. */
+  swatches?: readonly OfferedColour[];
   /** Marked as the one in use (a pair's). */
   chosen?: boolean;
   /** Whether a single press opens the picker too, where the app gives a press no other job (`onPress` is then not called). */
@@ -54,24 +65,35 @@ export interface SwatchProps {
  * see-through, its picker beside it by a double press or the keys.
  * @also color, palette
  */
-export function Swatch({ value, onChange, onClosed, label, onPress, picker = true, alpha = false, swatches, chosen, pressOpens = false, children, size, class: own, ...marks }: SwatchProps) {
+export function Swatch({ value, onChange, onClosed, onNamed, named, label, onPress, picker = true, alpha = false, swatches, chosen, pressOpens = false, children, size, class: own, ...marks }: SwatchProps) {
   const [open, setOpen] = useState(false);
   const [words, setWords] = useState(value);
   const button = useRef<HTMLButtonElement>(null);
   const square = useRef<HTMLDivElement>(null);
-  const before = useRef(value);
+  const tied = tiedTo(swatches, named);
+  /** What the picker opened with: the colour, and the named one it was tied to. */
+  const before = useRef<{ value: string; tie: string | null }>({ value, tie: null });
   // The colour told last while the picker is open, and null while it is not: what `onClosed` is told, once. A picker
   // still fading away changes nothing any more.
   const left = useRef<string | null>(null);
+  /** How it was told: as a colour, as a named one, or nothing yet. */
+  const told = useRef<'colour' | 'named' | null>(null);
   const change = (colour: string) => {
     if (left.current === null) return;
     left.current = colour;
+    told.current = 'colour';
     onChange?.(colour);
+  };
+  const choose = (id: string, colour: string) => {
+    if (left.current === null) return;
+    left.current = colour;
+    told.current = 'named';
+    onNamed?.(id, colour);
   };
   const closed = () => {
     const colour = left.current;
     left.current = null;
-    if (colour !== null) onClosed?.(colour, before.current);
+    if (colour !== null && told.current !== 'named') onClosed?.(colour, before.current.value);
   };
   // Taken off the page with its picker open, it has closed too.
   const closing = useRef(closed);
@@ -92,11 +114,14 @@ export function Swatch({ value, onChange, onClosed, label, onPress, picker = tru
   useLayoutEffect(() => {
     if (open) focusLater(() => square.current);
   }, [open]);
-  const named = children !== undefined && children !== null && children !== false;
+  const worded = children !== undefined && children !== null && children !== false;
+  const says = `${label}: ${tied ? `${tied.name}, ` : ''}${value}`;
   const sized = size ? { width: `${size}px`, height: `${size}px` } : {};
   const begin = () => {
     if (!opens || open) return;
-    before.current = left.current = value;
+    before.current = { value, tie: onNamed && tied ? tied.id : null };
+    left.current = value;
+    told.current = null;
     sent.forget();
     setWords(value);
     setOpen(true);
@@ -107,8 +132,14 @@ export function Swatch({ value, onChange, onClosed, label, onPress, picker = tru
   };
   const end = (keep: boolean) => {
     if (left.current === null) return;
-    if (!keep && before.current !== value) change(before.current);
-    if (!keep) left.current = before.current;
+    // Esc puts back what it opened with, where anything was told since: asked of what was told last as well as of the
+    // value, which an app that draws a frame later still gives as it was.
+    if (!keep && told.current) {
+      const was = before.current;
+      const tie = tiedTo(swatches, was.tie);
+      if (tie) choose(tie.id, tie.value);
+      else if (told.current === 'named' || was.value !== value || was.value !== left.current) change(was.value);
+    }
     shut();
     focusLater(() => button.current);
   };
@@ -120,9 +151,9 @@ export function Swatch({ value, onChange, onClosed, label, onPress, picker = tru
       <button
         ref={button}
         type="button"
-        class={`mg-swatch${named ? ' mg-swatch-named' : ''}${own ? ` ${own}` : ''}`}
-        style={named ? undefined : { ...swatchGround(value), ...sized }}
-        aria-label={`${label}: ${value}`}
+        class={`mg-swatch${worded ? ' mg-swatch-named' : ''}${own ? ` ${own}` : ''}`}
+        style={worded ? undefined : { ...swatchGround(value), ...sized }}
+        aria-label={says}
         aria-pressed={chosen}
         aria-haspopup={opens ? 'dialog' : undefined}
         aria-expanded={opens ? open : undefined}
@@ -141,9 +172,9 @@ export function Swatch({ value, onChange, onClosed, label, onPress, picker = tru
           if (open) end(true);
           else begin();
         }}
-        {...tooltip(opens ? `${label}: ${value}. ${pressOpens ? 'Press' : 'Double press'}, Enter or Space to change it` : `${label}: ${value}`)}
+        {...tooltip(opens ? `${says}. ${pressOpens ? 'Press' : 'Double press'}, Enter or Space to change it` : says)}
       >
-        {named && (
+        {worded && (
           <>
             <span class="mg-swatch-chip" style={{ ...swatchGround(value), ...sized }} />
             {children}
@@ -186,7 +217,7 @@ export function Swatch({ value, onChange, onClosed, label, onPress, picker = tru
                 }}
               />
             </div>
-            <ColourPicker picked={picked} value={value} alpha={alpha} swatches={swatches} square={square} onSwatch={change} onLeave={(key) => end(key === 'Enter')} />
+            <ColourPicker picked={picked} value={value} alpha={alpha} swatches={swatches} named={tied?.id} square={square} onSwatch={change} onNamed={onNamed && choose} onLeave={(key) => end(key === 'Enter')} />
           </div>
         </Popover>
       )}
@@ -208,15 +239,18 @@ export interface SwatchPairProps {
   swapSaid?: string;
   resetSaid?: string;
   alpha?: boolean;
-  swatches?: readonly string[];
+  swatches?: readonly OfferedColour[];
+  /** The ids of the named colours the two are tied to, and one chosen for either, as a `Swatch` has them. */
+  named?: { front?: string | null; back?: string | null };
+  onNamed?: (which: 'front' | 'back', id: string, colour: string) => void;
 }
 
 /** Two swatches overlapping, the front over the back, each a `Swatch`; a swap and a reset of the app's beside them. */
-export function SwatchPair({ front, back, onChange, labels = { front: 'Front colour', back: 'Back colour' }, chosen, onChoose, onSwap, onReset, swapSaid = 'Swap the colours', resetSaid = 'Put back the colours', alpha, swatches }: SwatchPairProps) {
+export function SwatchPair({ front, back, onChange, labels = { front: 'Front colour', back: 'Back colour' }, chosen, onChoose, onSwap, onReset, swapSaid = 'Swap the colours', resetSaid = 'Put back the colours', alpha, swatches, named, onNamed }: SwatchPairProps) {
   return (
     <div class="mg-swatchpair" role="group" aria-label={`${labels.front} and ${labels.back.toLowerCase()}`}>
-      <Swatch class="mg-swatchpair-back" value={back} label={labels.back} onChange={(one) => onChange('back', one)} onPress={onChoose && (() => onChoose('back'))} chosen={chosen ? chosen === 'back' : undefined} alpha={alpha} swatches={swatches} size={24} />
-      <Swatch class="mg-swatchpair-front" value={front} label={labels.front} onChange={(one) => onChange('front', one)} onPress={onChoose && (() => onChoose('front'))} chosen={chosen ? chosen === 'front' : undefined} alpha={alpha} swatches={swatches} size={24} />
+      <Swatch class="mg-swatchpair-back" value={back} label={labels.back} onChange={(one) => onChange('back', one)} named={named?.back} onNamed={onNamed && ((id, one) => onNamed('back', id, one))} onPress={onChoose && (() => onChoose('back'))} chosen={chosen ? chosen === 'back' : undefined} alpha={alpha} swatches={swatches} size={24} />
+      <Swatch class="mg-swatchpair-front" value={front} label={labels.front} onChange={(one) => onChange('front', one)} named={named?.front} onNamed={onNamed && ((id, one) => onNamed('front', id, one))} onPress={onChoose && (() => onChoose('front'))} chosen={chosen ? chosen === 'front' : undefined} alpha={alpha} swatches={swatches} size={24} />
       {onSwap && (
         <button type="button" class="mg-swatchpair-swap" aria-label={swapSaid} onClick={onSwap} {...tooltip(swapSaid)}>
           <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">

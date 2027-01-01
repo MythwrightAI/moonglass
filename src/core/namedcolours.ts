@@ -54,6 +54,18 @@ export function sameColour(a: string, b: string): boolean {
   return hexOf(one.rgb) === hexOf(other.rgb) && alphaKept(one.a) === alphaKept(other.a);
 }
 
+/** What a picker offers: a colour with a name, or a bare one. */
+export type OfferedColour = string | NamedColour;
+
+/** What is offered, the named ones apart from the bare ones, each in the order given. */
+export const offeredColours = (offered: readonly OfferedColour[]): { named: NamedColour[]; bare: string[] } => ({
+  named: offered.filter((one): one is NamedColour => typeof one !== 'string'),
+  bare: offered.filter((one): one is string => typeof one === 'string'),
+});
+
+/** The named colour a value is tied to by its id, among what is offered; null for no tie, or one to a colour that is gone. */
+export const tiedTo = (offered: readonly OfferedColour[] | undefined, id: string | null | undefined): NamedColour | null => (offered && id ? namedColour(offeredColours(offered).named, id) : null);
+
 const withOne = (colours: readonly NamedColour[], id: string, set: Partial<NamedColour>): readonly NamedColour[] => {
   const one = namedColour(colours, id);
   if (!one || Object.entries(set).every(([key, to]) => one[key as keyof NamedColour] === to)) return colours;

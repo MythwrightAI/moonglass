@@ -28,8 +28,17 @@ one away. The picker offers bare colours, so one that is picked loses its name a
   its picker is closed.
 - **Taking away one that is used, or may be, asks first**: the bare colour kept where it stood, which is chosen to begin
   with, or another named one in its place. One used 0 times goes at once. The app does the work.
-- **One choice is told one way.** Where the picker offers named colours (the second piece of moonglass-450), one that is
-  chosen is told as named, by its id, and not as a changed colour too.
+- **The picker offers them first, by name.** `swatches` of `ColourPicker`, `ColourField`, `Swatch` and `SwatchPair` takes
+  named colours beside bare ones: a line each with its colour and name, one stop of Tab and the arrows along them, scrolled
+  where they are many. Two of one colour are two.
+- **One choice is told one way.** One that is chosen is told as named, by its id (`onNamed`), and not as a changed colour
+  too, nor as `onClosed` when that was the last thing told. Without `onNamed` its colour alone is told, as a bare one's.
+- **A value is tied by `named`**, the id the app holds: that one is marked and its name stands at the field. Moved by hand,
+  typed or chosen from the bare ones, `onChange` is told and the app lets go. An id that is not offered any more is the bare
+  value. Esc in a `Swatch` puts back a tie by `onNamed` alone, and tells nothing where nothing was touched; a `ColourField`
+  keeps what was chosen, as it always has.
+- **What Esc and a refusal put back in the list is what stands**: the last change that is still waiting for its answer, else
+  the last colour the app kept, and never one it refused meanwhile.
 - **The grip, the order and the small acts are one piece** (`orderedlines.tsx`) for this list and `OptionsList`, which looks
   and answers as it did.
 
@@ -52,8 +61,15 @@ one away. The picker offers bare colours, so one that is picked loses its name a
   two share how they are ordered and little else.
 - **Refusing to take away one that is used.** The person would have to find each use first, which the app can do for them.
 
+- **The named ones as squares in a row, their names in their tips.** Two blues beside each other are told apart only by
+  pointing at each; a line with the name is read at once.
+- **Every part that hands swatches on taking named ones.** A sketch's slate, a page's palette and the image template have
+  nobody to tell a name to, and would lose it without a word: they go on taking bare colours.
+
 ## Consequences
 
+- A `Swatch`'s picker stays open after a name is chosen, so a name and then Esc are two things told; an app that makes a step
+  of Undo of each has two.
 - An app keeps the colour being moved apart from its steps, as the demo does.
 - An app that cannot count leaves `uses` out, and every removal then asks.
 - `OptionsList` keeps its own way of dragging over a long list, which does not scroll; `SwatchList` scrolls.
@@ -61,6 +77,7 @@ one away. The picker offers bare colours, so one that is picked loses its name a
 ## Where it lives
 
 `src/core/namedcolours.ts`, `src/core/drag.ts` (`dragPace`), `src/preact/swatchlist.tsx`, `src/preact/instead.tsx`,
-`src/preact/orderedlines.tsx`, `src/preact/options.tsx`, `src/preact/swatch.tsx` (`onClosed`), `src/styles/swatchlist.css`; the
-demo's Named colours (`demo/namedcolours.tsx`); `test/namedcolours.test.ts`, `test/namedcolours.mjs` with the shot
+`src/preact/orderedlines.tsx`, `src/preact/options.tsx`, `src/preact/swatch.tsx` and `src/preact/fields.tsx` (`named`,
+`onNamed`, `onClosed`), `src/preact/colourpicker.tsx`, `src/styles/swatchlist.css`, `src/styles/swatch.css`; the demo's Named
+colours (`demo/namedcolours.tsx`); `test/namedcolours.test.ts`, `test/namedcolours.mjs` with the shot
 `named-colours`.

@@ -3198,7 +3198,7 @@ wearAppearance(app, { init: 'dark' });                    // where it starts bef
   `colourWritten` and `swatchGround` are the rules.
 
 - `onClosed(colour, before)` (moonglass-450) is told once as a swatch's picker closes, however it is closed: for an app
-  that shows a colour as it moves (`onChange`) and keeps it as one change.
+  that shows a colour as it moves (`onChange`) and keeps it as one change. Not where a name was the last thing told.
 
 `test/field.test.ts`; `test/swatches.mjs` with the shot `swatch-picker` (the demo's Swatches).
 
@@ -3227,8 +3227,26 @@ const uses = usesOf(things.map((one) => one.colour));   // what uses a colour ho
   kept there (`{ value }`), or another named one in its place (`{ id }`). The app changes what used it.
 - The app's side of each change, pure: `colourChanged`, `colourRenamed`, `colourAdded`, `colourRemoved`, `coloursOrdered`
   (each the very same list where nothing changes), `namedColour` (the colour of an id), `usesOf` and `nameFree`.
+- What Esc and a refusal put back is what stands: the last change still waiting for its answer, else the last colour the app
+  kept, never one it refused meanwhile.
 - `orderedlines.tsx` is the grip, the order and the small acts it shares with `OptionsList`. A line held at the edge of a
   long list scrolls it.
+
+A named colour picked anywhere else stays tied to its name:
+
+```tsx
+<ColourField label="Fill" value={colourOfThing} swatches={[...colours, '#ffffff']} named={thing.colour}
+  onNamed={(id) => tie(thing, id)} onChange={(value) => letGo(thing, value)} />
+```
+
+- `swatches` of `ColourField`, `Swatch`, `SwatchPair` and `ColourPicker` takes named colours beside strings. The named ones
+  stand first, a line each, by the arrows, Home, End and Enter. One chosen is told `onNamed(id, value)` **and not**
+  `onChange`, nor `onClosed` when the picker closes on it. Without `onNamed`, `onChange(value)` as for any other.
+- `named` is the id the value is tied to (`{ front, back }` in a pair): marked in the picker, its name shown at a field and
+  said with a swatch's colour. The app works out `value` from it, and lets go of it as `onChange` is told: moved by hand,
+  typed, or chosen from the bare ones. An id that is not among the `swatches` is no tie.
+- Esc in a `Swatch` puts a tie back by `onNamed`, a bare colour by `onChange`, and tells neither where nothing was touched. In
+  a `ColourField` Esc closes the picker and keeps what was chosen, as ever.
 
 `test/namedcolours.test.ts`; `test/namedcolours.mjs` with the shot `named-colours` (the demo's Named colours, from the
 palette).

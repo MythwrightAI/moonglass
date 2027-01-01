@@ -139,7 +139,7 @@ export { SwatchList } from './swatchlist.tsx';
 export type { SwatchListProps } from './swatchlist.tsx';
 export type { Instead } from './instead.tsx';
 export { colourAdded, colourChanged, colourRemoved, colourRenamed, coloursOrdered, namedColour, nameFree, usesOf } from '../core/namedcolours.ts';
-export type { NamedColour } from '../core/namedcolours.ts';
+export type { NamedColour, OfferedColour } from '../core/namedcolours.ts';
 export { SketchCanvas, sketchPicture } from './sketch.tsx';
 export type { SketchCanvasProps, SketchControl } from './sketch.tsx';
 export { SketchBar, SKETCH_ICONS } from './sketchbar.tsx';

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dragPace } from '../src/core/drag.ts';
 import type { NamedColour } from '../src/core/namedcolours.ts';
-import { colourAdded, colourChanged, namedColour, colourRemoved, colourRenamed, coloursOrdered, knownUses, nameFree, nameRefused, sameColour, usesOf } from '../src/core/namedcolours.ts';
+import { colourAdded, colourChanged, namedColour, colourRemoved, colourRenamed, coloursOrdered, knownUses, nameFree, nameRefused, offeredColours, sameColour, tiedTo, usesOf } from '../src/core/namedcolours.ts';
 
 const colours: readonly NamedColour[] = [
   { id: 'a', name: 'Sky', value: '#4aa3df', uses: 2 },
@@ -68,6 +68,21 @@ test('a colour is the same however it is written, its transparency counted', () 
   assert.equal(sameColour('#4AA3DF', 'rgb(74, 163, 223)'), true);
   assert.equal(sameColour('#4aa3df', '#4aa3df80'), false);
   assert.equal(sameColour('tomato', 'tomato'), true);
+});
+
+test('what a picker offers has its named colours apart from its bare ones, two of one colour two', () => {
+  const twin = { id: 'd', name: 'Heaven', value: '#4aa3df' };
+  const offered = offeredColours(['#ffffff', ...colours, twin, '#4aa3df']);
+  assert.deepEqual(offered.named.map((one) => one.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(offered.bare, ['#ffffff', '#4aa3df']);
+});
+
+test('a value is tied by an id among the named ones offered, and by nothing once that one is gone', () => {
+  assert.equal(tiedTo(['#ffffff', ...colours], 'b')?.name, 'Skin');
+  assert.equal(tiedTo(colours, 'gone'), null);
+  assert.equal(tiedTo(['#ffffff'], '#ffffff'), null);
+  assert.equal(tiedTo(undefined, 'a'), null);
+  assert.equal(tiedTo(colours, null), null);
 });
 
 test('what is dragged scrolls a list only near its edges, faster the further past them, and never past a limit', () => {

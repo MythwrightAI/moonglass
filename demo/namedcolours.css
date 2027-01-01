@@ -28,6 +28,10 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+.demo-named-field {
+  width: 260px;
+}
+
 .demo-named-picture {
   display: grid;
   gap: 10px;

@@ -11,10 +11,15 @@ checked with, and its own check says when the moon glass beside it is another.
   arrows, and used for what is chosen by a press on its name. One that is used, or may be, is not taken away before it is
   asked what is to stand in its place: another named colour, or the bare one. Where the app does not know how often a
   colour is used, the list says so. What uses a colour holds its id, so a new name loses nothing.
+- The colour picker offers an app's named colours first, by name, and what is picked stays tied to the name: `swatches` of
+  `ColourField`, `Swatch`, `SwatchPair` and `ColourPicker` takes them beside bare colours. One chosen is told by its id to
+  `onNamed` and not to `onChange`; `named` is the id a value is tied to, marked in the picker and said at the field. Changed by
+  hand, `onChange` is told and the app lets go of the name. With bare colours alone nothing is different.
 - For the app's side of it: `NamedColour`, `usesOf`, `namedColour`, `nameFree`, `colourChanged`, `colourRenamed`,
   `colourAdded`, `colourRemoved` and `coloursOrdered`.
 - `Swatch onClosed`: told once as its picker closes, with the colour it was left at and the one it opened with. A picker
-  that is fading away no longer changes its colour, as an Esc in the same instant as the Enter that kept it could. An app
+  that is fading away no longer changes its colour, as an Esc in the same instant as the Enter that kept it could. Esc puts the
+  old colour back also where the app draws what it is told a frame later, and tells nothing where nothing was touched. An app
   has nothing to do.
 
 ## 0.463.0 (2026-12-31)

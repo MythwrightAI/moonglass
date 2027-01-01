@@ -268,5 +268,6 @@ export const COLOURS: readonly Asking[] = [
   ['global colours', ['SwatchList']],
   ['a palette of swatches to rename and reorder', ['SwatchList']],
   ['brand colours', ['SwatchList']],
+  ['a colour picker that offers named colours', ['ColourField', 'ColourPicker', 'SwatchList']],
 ];
 

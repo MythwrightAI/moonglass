@@ -28,7 +28,7 @@ export interface SwatchListProps {
   label: string;
   /** The colours in their order. `uses` is null or left out where the app does not know: a dash stands there, never a 0. */
   colours: readonly NamedColour[];
-  /** A colour as the hand moves it, to be drawn wherever it is used and not kept yet; the old one after Esc or a refusal. Without it the list alone shows the colour meanwhile. */
+  /** A colour as the hand moves it, to be drawn wherever it is used and not kept yet; after Esc or a refusal the one that stands, never one the app refused. Without it the list alone shows the colour meanwhile. */
   onShow?: (id: string, value: string) => void;
   /** A colour changed, told once as its picker closes, where it is another than it opened with. */
   onChange?: (id: string, value: string) => Answer;
@@ -85,8 +85,13 @@ export function SwatchList({ label, colours, onShow, onChange, onRename, onAdd, 
   // An order asked for and not answered yet: a next one is made from it.
   const [asking, setAsking] = useState<string[] | null>(null);
   const turns = useRef({ all: 0, order: 0 });
-  // How often each colour has been touched, so that a late answer leaves what the hand has done since.
-  const touched = useRef(new Map<string, number>());
+  // The colours the hand is moving, which a late answer leaves alone until their picker closes.
+  const inHand = useRef(new Set<string>());
+  // For each colour from its first change that is not answered yet: what the app kept last, what is still out, in the order
+  // it was sent, and what was shown last.
+  const changes = useRef(new Map<string, { kept: string; out: { value: string }[]; shown: string }>());
+  const showing = useRef(onShow);
+  showing.current = onShow;
   const going = useRef(new Set<string>());
   const now = useRef(colours);
   now.current = colours;
@@ -101,16 +106,38 @@ export function SwatchList({ label, colours, onShow, onChange, onRename, onAdd, 
   };
 
   const show = (id: string, value: string) => {
-    touched.current.set(id, (touched.current.get(id) ?? 0) + 1);
-    if (onShow) onShow(id, value);
+    const change = changes.current.get(id);
+    if (change) change.shown = value;
+    if (showing.current) showing.current(id, value);
     else setMoved((was) => new Map(was).set(id, value));
   };
-  const keep = async (id: string, value: string, before: string) => {
-    const mine = touched.current.get(id);
-    const refusal = sameColour(value, before) ? null : await put(() => onChange!(id, value));
-    if (touched.current.get(id) !== mine) return;
-    if (refusal !== null) onShow?.(id, before);
+  /**
+   * Shows what stands once the hand is off a colour: the last one sent that is not answered yet, else the last the app kept,
+   * and never one it refused meanwhile. `closes`: its picker closes now, though it is still drawn.
+   */
+  const settle = (id: string, closes = false) => {
+    if (inHand.current.has(id)) return;
+    const change = changes.current.get(id);
+    const out = change?.out.at(-1);
+    const stands = out?.value ?? change?.kept;
+    if (stands !== undefined && (showing.current ? !sameColour(change!.shown, stands) : out)) show(id, stands);
+    if (out) return;
     setMoved((was) => (was.has(id) ? new Map([...was].filter(([one]) => one !== id)) : was));
+    // Open again, its picker would put back what it opened with: what the app kept is held until it closes.
+    const open = !closes && list.current?.querySelector(`[data-option="${CSS.escape(id)}"] .mg-swatch[aria-expanded="true"]`);
+    if (!open) changes.current.delete(id);
+  };
+  const keep = async (id: string, value: string, before: string) => {
+    inHand.current.delete(id);
+    if (sameColour(value, before)) return settle(id, true);
+    const change = changes.current.get(id) ?? { kept: before, out: [], shown: value };
+    changes.current.set(id, change);
+    const sent = { value };
+    change.out.push(sent);
+    const refusal = await put(() => onChange!(id, value));
+    change.out = change.out.filter((one) => one !== sent);
+    if (refusal === null) change.kept = value;
+    settle(id);
   };
 
   const standing = asking ? coloursOrdered(colours, asking) : colours;
@@ -195,7 +222,7 @@ export function SwatchList({ label, colours, onShow, onChange, onRename, onAdd, 
         {shown.map((one, at) => (
           <div key={one.id} role="listitem" class="mg-option" data-option={one.id} data-carried={ordered.at === at ? 'true' : undefined} data-chosen={one.id === chosen ? '' : undefined}>
             {onOrder && <OrderGrip name={one.name} at={at} count={shown.length} ordered={ordered} />}
-            <Swatch value={valueOf(one)} label={one.name} pressOpens alpha={alpha} picker={Boolean(onChange)} onChange={onChange && ((value) => show(one.id, value))} onClosed={(value, before) => void keep(one.id, value, before)} />
+            <Swatch value={valueOf(one)} label={one.name} pressOpens alpha={alpha} picker={Boolean(onChange)} onChange={onChange && ((value) => (inHand.current.add(one.id), show(one.id, value)))} onClosed={(value, before) => void keep(one.id, value, before)} />
             {renaming?.id === one.id ? (
               <input
                 ref={word}

@@ -60,6 +60,11 @@ button.mg-swatchlist-name:focus-visible {
   text-align: right;
 }
 
+/* On the ground of the line in use the faint ink could not be read in three looks (test/errorink.test.ts). */
+.mg-swatchlist .mg-option[data-chosen] .mg-swatchlist-uses {
+  color: var(--mg-text);
+}
+
 /* Under a finger a line and what is pressed in it are a finger tall. */
 @media (pointer: coarse) {
   .mg-swatchlist .mg-option {

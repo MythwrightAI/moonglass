@@ -1,13 +1,14 @@
 // The demo's Named colours (from the palette, moonglass-450): a picture of shapes drawn in three colours with names. Each
 // shape holds its colour's id, so a colour changed in the list is changed in every shape as the hand moves, and a new name
 // loses nothing. The app counts the shapes, and keeps each change as one step of Undo. A shape is chosen by a press, and a
-// colour's name pressed paints it.
+// colour's name pressed paints it. The chosen shape's own field offers the named colours first: one chosen there ties the
+// shape to it, and a colour picked by hand lets go of the name.
 
 import { useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import { History } from '../src/core/history.ts';
 import type { Instead, NamedColour } from '../src/preact/index.ts';
-import { colourAdded, colourChanged, namedColour, colourRemoved, colourRenamed, coloursOrdered, SwatchList, usesOf } from '../src/preact/index.ts';
+import { colourAdded, colourChanged, ColourField, colourRemoved, colourRenamed, coloursOrdered, Field, namedColour, SwatchList, usesOf } from '../src/preact/index.ts';
 
 /** A shape in a named colour (`id`), or in a bare one (`value`). */
 interface Shape {
@@ -60,6 +61,15 @@ function NamedColours() {
   const drawn = (shape: Shape) => ('value' in shape.colour ? shape.colour.value : (namedColour(colours, shape.colour.id)?.value ?? 'none'));
   const painted = now.shapes.find((one) => one.name === at);
   const painting = (shape: Shape, colour: Instead) => now.shapes.map((one) => (one === shape ? { ...one, colour } : one));
+  // A shape's own colour, changed by hand in its field: one step for as long as the field is being used.
+  const byHand = useRef<Picture | null>(null);
+  const paintBare = (shape: Shape, value: string) => {
+    const next = { colours: now.colours, shapes: painting(shape, { value }) };
+    if (byHand.current === steps.now) steps.replace(next, `Paint ${shape.name}`);
+    else steps.push(next, `Paint ${shape.name}`);
+    byHand.current = next;
+    redraw((n) => n + 1);
+  };
   return (
     <div class="demo-named">
       <section class="demo-named-list" aria-label="The picture's colours">
@@ -100,6 +110,20 @@ function NamedColours() {
           ))}
         </div>
       </section>
+      {painted && (
+        <section class="demo-named-field" aria-label="The shape's colour" onFocusOut={(event) => !event.currentTarget.contains(event.relatedTarget as Node | null) && (byHand.current = null)}>
+          <Field label={`Colour of the ${painted.name.toLowerCase()}`} hint="A colour with a name stays tied to it; one of its own does not">
+            <ColourField
+              label={`Colour of the ${painted.name.toLowerCase()}`}
+              value={drawn(painted)}
+              swatches={[...colours, '#ffffff', '#1b1f2a', '#d23c3c']}
+              named={heldBy(painted)}
+              onNamed={(id) => heldBy(painted) !== id && push({ shapes: painting(painted, { id }) }, `Paint ${painted.name}`)}
+              onChange={(value) => paintBare(painted, value)}
+            />
+          </Field>
+        </section>
+      )}
     </div>
   );
 }
