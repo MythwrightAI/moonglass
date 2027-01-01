@@ -1,8 +1,9 @@
 // StagePicks (decision 0237, moonglass-448): laid over a stage the app draws (a canvas, an SVG, a `SceneView`), so that
-// the things on it can be picked, carried and pulled larger (or sized by Ctrl or ⌘ and an arrow), also while it plays. It draws nothing of the stage, only the
-// outline, the handles and the guides (`CanvasMarks`), and keeps nothing of it: `things()` says what is there now, and is
-// asked on a press, as the pointer moves, in the frames of a drag and for a few frames after it is drawn anew, never at
-// rest. The stage is its child and inert under it: one stop of Tab, and one that hears the pointer.
+// the things on it can be picked, carried and pulled larger (or sized by Ctrl or ⌘ and an arrow), also while it plays. It
+// draws nothing of the stage, only the outline, the handles and the guides (`CanvasMarks`), and keeps nothing of it:
+// `things()` says what is there now, and is asked on a press, as the pointer moves, in the frames of a drag and for a few
+// frames after it is drawn anew, never at rest. The stage is its child and inert under it: one stop of Tab, and one that
+// hears the pointer.
 //
 // What is moved is told the app (`onShow` as it goes, `onChange` once let go) and held until the app answers. A press on
 // the ground, and every key and gesture the part has no use for, go on to what is round it (a `ZoomArea`).
@@ -19,7 +20,7 @@ import type { FrameChange } from '../core/frameboard.ts';
 import { changesOf, chosenBy, nudged, refusalOf } from '../core/frameboard.ts';
 import type { Box, Guide, Handle } from '../core/snapping.ts';
 import type { Point, Size, StageThing } from '../core/stagepicks.ts';
-import { carried, fittedIn, grown, handleAt, pulled,STAGE, thingAt, turned } from '../core/stagepicks.ts';
+import { carried, fittedIn, grown, handleAt, pulled, STAGE, thingAt, turned } from '../core/stagepicks.ts';
 import { CanvasMarks } from './canvasmarks.tsx';
 import type { FrameAnswer } from './framecanvas.tsx';
 import { useKeptEsc } from './savedtext.ts';

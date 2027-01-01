@@ -142,7 +142,7 @@ async function sizedByKeys() {
   const outline = async () => (await s.boxOf(s.chosen('Sheet'))).width;
   await key('Alt+Control+ArrowRight');
   await key('Control+End');
-  said((await s.log()).length === told && (await heard()).join(' ') === 'Control+Alt+ArrowRight Control+End'&& (await words('Sheet')) === 'Card, 1 of 5', 'Ctrl with Alt, and Ctrl with another key, go on as ever');
+  said((await s.log()).length === told && (await heard()).join(' ') === 'Control+Alt+ArrowRight Control+End' && (await words('Sheet')) === 'Card, 1 of 5', 'Ctrl with Alt, and Ctrl with another key, go on as ever');
   await key('Escape');
   await heard();
   await key('Control+ArrowRight');

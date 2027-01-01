@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carried, fittedIn, grown, handleAt,pulled, roundOf, STAGE, thingAt, type StageThing } from '../src/core/stagepicks.ts';
+import { carried, fittedIn, grown, handleAt, pulled, roundOf, STAGE, thingAt, type StageThing } from '../src/core/stagepicks.ts';
 
 const thing = (id: string, x: number, y: number, width: number, height: number, more: Partial<StageThing> = {}): StageThing =>
   ({ id, name: id, box: { x, y, width, height }, ...more });
