@@ -11,8 +11,8 @@ accepted
 ## Context
 
 A list of messages read at its foot follows what comes (0082). A message or a card of the app's own that is taller than
-the list was therefore seen by its foot: its press was in sight and what one must know before pressing it was not. The
-card moonglass-457, from a wish of the owner's.
+the list was therefore seen by its foot: its press was in sight and what one must know before pressing it was not. An
+app built on moon glass met it with a card of its own (moonglass-457).
 
 ## Decision
 
