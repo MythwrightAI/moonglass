@@ -42,9 +42,11 @@ export function List({ desk, hidden, label }: { desk: MessagingDesk; hidden: boo
     const here = personOf(desk, room.person)?.here;
     return here ? <span class="msg-dot" data-here={here} title={hereSaid(here)} /> : null;
   };
-  const goWaiting = () => desk.go({ at: 'home', mark: source.waiting()[0]!.message });
+  // Not known (null) is not none, but there is nothing to mark or go to either: home's line has its quiet "?".
+  const waits = () => source.waiting()?.length ?? 0;
+  const goWaiting = () => desk.go({ at: 'home', mark: source.waiting()![0]!.message });
   const end = (node: OutlineNode) => {
-    const count = node.id === 'home' ? source.waiting().length : 0;
+    const count = node.id === 'home' ? waits() : 0;
     return count ? (
       <button type="button" class="msg-waits" tabIndex={-1} aria-label={`Go to what waits on you: ${count}`} onClick={goWaiting}>
         {count}
@@ -54,7 +56,7 @@ export function List({ desk, hidden, label }: { desk: MessagingDesk; hidden: boo
   const open = (node: OutlineNode) => {
     const where = whereOfLine(node.id);
     if (!where) return;
-    if (where.at === 'home' && source.waiting().length) return goWaiting();
+    if (where.at === 'home' && waits()) return goWaiting();
     desk.go(where);
     if (desk.phone && !byFinger()) focusLater(() => document.querySelector<HTMLElement>('.msg-room:not([hidden]) .mg-composer-field'));
   };

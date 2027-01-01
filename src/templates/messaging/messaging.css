@@ -281,6 +281,13 @@
   pointer-events: none;
 }
 
+/* How many wait is not known: quiet, as a count that is not known is in the list. */
+.msg-way-waits.is-unknown {
+  background: none;
+  color: var(--mg-faint);
+  font-weight: 400;
+}
+
 .msg-said {
   flex: 1 1 0;
   min-height: 0;

@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.475.0 (2027-01-01)
+
+- The messaging app can say that it does not know how many things wait on the reader: `MessagingSource.waiting()` may
+  answer null, which is not none. The main conversation's line then has a quiet `?`, read out as "how many wait on you is
+  not known", in place of what is unread there; on a phone the way back to the list says the same. A press on the line
+  goes to the main conversation, and the key to the next unread conversation does not go by it. An app that answers a list
+  has nothing to change, unless code of its own reads `waiting()` of a `MessagingSource`: that has to allow for null, and
+  the compiler says where.
+
 ## 0.474.0 (2027-01-01)
 
 - With `CommentedText` too, what is read now stays where it is on the screen when a new version of the text adds, takes

@@ -9,7 +9,7 @@ import { holds } from '../../core/finding.ts';
 import type { Message, MessageSource } from '../../core/messages.ts';
 import { dayKey, messageTime } from '../../core/messages.ts';
 import { addressOfMessaging, keyOfWhere } from '../../core/messaging.ts';
-import type { MessagingBoard, MessagingFound, MessagingPerson, MessagingRoom, MessagingSent, MessagingSource, MessagingThing, MessagingWhere, MessagingWork } from '../../core/messagingsource.ts';
+import type { MessagingBoard, MessagingFound, MessagingPerson, MessagingRoom, MessagingSent, MessagingSource, MessagingThing, MessagingWaiting, MessagingWhere, MessagingWork } from '../../core/messagingsource.ts';
 import type { MessagingOptions, SampleChannel, SamplePerson } from './info.ts';
 
 /** Does something later; the page's own timer unless a test gives one. */
@@ -39,6 +39,8 @@ const DOES: Record<string, string> = { document: 'Writing the plan', tasks: 'Put
 
 /** The sample and its hands: `stop` lets go of what it was still to say. */
 export interface SampleMessaging extends MessagingSource {
+  /** The sample always knows. */
+  waiting(): readonly MessagingWaiting[];
   stop(): void;
 }
 

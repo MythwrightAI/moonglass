@@ -280,7 +280,8 @@ mountTemplate(messaging, root, { options: { label: '' }, code: { source, section
 - `send` and `answer` answer yes, or no with a sentence; the words of a message refused go back to the box. One that may have
   arrived is a yes, and its message says so with `unsure`.
 - What the app does not know it says so: `unread: null` is a `?` in the list, and somebody with no `here` is "not known
-  whether here".
+  whether here". Where `waiting()` answers null, which is not none, home's line has a `?` read out as "how many wait on you
+  is not known", and so has a phone's way back to the list; nothing is marked, and a press on the line goes home.
 - What is made is a `document` (Markdown), a list of `tasks`, a `question` with its `acts`, somebody who `joined`, or a kind
   of the app's own, `app:invoice`. Any may have `facts`, lines of a name and a value on its card, and `acts`, pressed at the
   foot of what is opened. `things['app:invoice']` says how a kind is drawn: its `glyph`, its `card` if the small one will not

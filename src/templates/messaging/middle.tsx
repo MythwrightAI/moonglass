@@ -139,7 +139,8 @@ function QuietLine({ desk, onPicker }: Pick<ConversationProps, 'desk' | 'onPicke
 /** The head of a conversation or a board: its name, what it is for, and its menu; on a phone the way to the list. */
 function Head({ desk, where, title, about, shown = false, today, children }: { desk: MessagingDesk; where: MessagingWhere; title: string; about?: string; shown?: boolean; today?: number; children?: ComponentChildren }) {
   const home = where.at === 'home';
-  const waits = desk.source.waiting().length;
+  const waiting = desk.source.waiting();
+  const waits = waiting && waiting.length;
   const more = useRef<HTMLButtonElement>(null);
   const day = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLHeadingElement>(null);
@@ -151,9 +152,9 @@ function Head({ desk, where, title, about, shown = false, today, children }: { d
     <header key="head" class="msg-head" data-drag-region="">
       <span class="msg-way">
         <IconButton class="msg-back" label={home ? 'Conversations' : ['Back to the list', waitsSaid(waits)].filter(Boolean).join(', ')} icon={home ? 'menu' : 'chevron-left'} onPress={() => (home ? desk.go({ at: 'list' }) : desk.back())} />
-        {!home && waits > 0 && (
-          <span class="msg-way-waits" aria-hidden="true">
-            {waits}
+        {!home && waits !== 0 && (
+          <span class={`msg-way-waits${waits === null ? ' is-unknown' : ''}`} aria-hidden="true">
+            {waits ?? '?'}
           </span>
         )}
       </span>

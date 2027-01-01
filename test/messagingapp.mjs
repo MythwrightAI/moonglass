@@ -7,12 +7,14 @@
 // line under the first screen's box with none, one and several things to press (moonglass-435), at 1280 and at 400 under a finger;
 // and what a conversation is for, read whole where its line is cut short: by a tap, the keys and the pointer, and as it was
 // where it fits (moonglass-437); and what was opened, closed at 400, 900 and 1280 by each way out, with the keyboard back on
-// what it was opened from, drawn anew since or not, and in the box where nothing opened it (moonglass-440). Its shots `messaging-own`, `messaging-quiet-two` and `messaging-about`.
+// what it was opened from, drawn anew since or not, and in the box where nothing opened it (moonglass-440); and how many
+// things wait on the reader not known, then found out (moonglass-460). Its shots `messaging-own`, `messaging-quiet-two` and `messaging-about`.
 //
 //   node test/messagingapp.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter } from '../src/check/browser.mjs';
+import { waitsNotKnown } from './messagingwaits.mjs';
 import { ownPage } from './ownpage.mjs';
 
 const address = await ownPage();
@@ -265,6 +267,8 @@ try {
     return line.getBoundingClientRect().height > room.height && Math.abs(line.getBoundingClientRect().top - room.top) <= 1 && words.top >= room.top - 1 && words.top < room.top + 40 && press.top >= words.bottom;
   });
   said(seenFromTop, 'a line of the app’s own taller than the room, come at home while read at the foot, is seen from its first words, its press under them');
+
+  await waitsNotKnown({ browser, address, said, heardOf });
 
   // ---- With no sky behind it ----
   await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&nosky`);

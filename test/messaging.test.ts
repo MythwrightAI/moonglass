@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MessagingPlace } from '../src/core/messaging.ts';
 import type { MessagingBoard, MessagingRoom, MessagingWhere } from '../src/core/messagingsource.ts';
-import { addressOfMessaging, atWorkSaid, hereSaid, hintOf, messagingBack, messagingClose, messagingLines, messagingLink, messagingRound, messagingScreens, messagingSourceProblem, messagingStage, nextUnread, openedBefore, placeOfMessaging, pressesOf, tasksSaid, unreadSaid } from '../src/core/messaging.ts';
+import { addressOfMessaging, atWorkSaid, hereSaid, hintOf, messagingBack, messagingClose, messagingLines, messagingLink, messagingRound, messagingScreens, messagingSourceProblem, messagingStage, nextUnread, openedBefore, placeOfMessaging, pressesOf, tasksSaid, unreadSaid, waitsSaid } from '../src/core/messaging.ts';
 
 const main = { id: 'builder', name: 'Builder' };
 const rooms: MessagingRoom[] = [
@@ -140,6 +140,20 @@ test('a channel’s count is quiet, a person’s message is marked, and what wai
     [false, 3, 'not known whether here, 3 unread'],
   ]);
   assert.equal(messagingLines({ main: { ...main, unread: 140 }, rooms: [], boards: [], people, waiting: [] })[0]!.count, '99+');
+});
+
+test('where it is not known what waits, home says that alone, and never that nothing waits', () => {
+  const homeOf = (unread: number | null | undefined, waiting: [] | null) => messagingLines({ main: { ...main, unread }, rooms: [], boards: [], people, waiting })[0]!;
+  for (const unread of [undefined, 0, 3, null]) assert.deepEqual([homeOf(unread, null).count, homeOf(unread, null).note], ['?', 'how many wait on you is not known'], `with ${unread} unread`);
+  assert.deepEqual([homeOf(3, []).count, homeOf(3, []).note], [3, '3 unread'], 'none waiting is as before');
+  assert.equal(waitsSaid(null), 'how many wait on you is not known');
+  assert.deepEqual([waitsSaid(0), waitsSaid(1), waitsSaid(2)], ['', '1 thing waits on you', '2 things wait on you']);
+});
+
+test('the next with something unread does not go by what is not known to wait', () => {
+  const listed = { main: { ...main, unread: 0 }, rooms, boards, waiting: null };
+  assert.deepEqual(nextUnread(listed, { at: 'room', room: 'dm-clerk' }), { at: 'room', room: 'pages' });
+  assert.equal(nextUnread({ ...listed, rooms: [] }, { at: 'board', board: 'work' }), null);
 });
 
 test('not known is told apart from none', () => {

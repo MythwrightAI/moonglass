@@ -243,7 +243,8 @@ export interface MessagingSource extends SaysStands {
   people(): readonly MessagingPerson[];
   rooms(): readonly MessagingRoom[];
   boards?(): readonly MessagingBoard[];
-  waiting(): readonly MessagingWaiting[];
+  /** What waits on the reader; null where the app does not know, which is not none. */
+  waiting(): readonly MessagingWaiting[] | null;
   /** Who is at work: the main agent's own steps, and those of the others. */
   work(): readonly MessagingWork[];
   messages(room: string): MessageSource;

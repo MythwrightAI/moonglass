@@ -173,6 +173,11 @@ const anew = async (id: string) => {
   }
 };
 
+// `?untold` begins with it not known how many things wait on the reader, and `moonglassDemo.waits(null)` says so later;
+// `waits(1)` and `waits(0)` say one thing and none.
+let waits: number | null | undefined = asked.has('untold') ? null : undefined;
+const ROTA_WAITS = [{ id: 'rota', says: 'Who waters on Tuesday', message: 'h2' }];
+
 let sent = 0;
 const source: MessagingSource = {
   stands: () => 'here',
@@ -197,7 +202,7 @@ const source: MessagingSource = {
     ...(told ? [{ id: 'digging', name: 'Digging', about: 'What is still to be dug before the frost comes back, and who has said yes to it' }] : []),
     ...(shed && !closed ? [{ id: 'shed', name: 'The shed', about: 'What hangs there' }] : []),
   ],
-  waiting: () => (taken ? [] : [{ id: 'rota', says: 'Who waters on Tuesday', message: 'h2' }]),
+  waiting: () => (waits === null ? null : (waits ?? (taken ? 0 : 1)) ? ROTA_WAITS : []),
   work: () => (far ? atWork : NO_WORK),
   messages: (room) => sourceOf({ at: 'room', room }),
   thread: threadOf,
@@ -271,4 +276,4 @@ if (asked.has('out')) signed(true);
 
 // `?nosky` leaves the empty space behind it out.
 const handle = mountTemplate(messaging, document.getElementById('root')!, { code, options: { label: '', now: at, ...(asked.has('nosky') ? { backdrop: 'none' as const } : {}) }, keep: false });
-(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew, own: (says: string) => ((ownLines = [...ownLines, { id: 'card', at: NOW + 60 * MINUTE, says, made: [rota()] }]), tell()), comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, shed: shed?.check, quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };
+(window as unknown as Record<string, unknown>).moonglassDemo = { app: handle.app, signOut: () => signed(true), anew, own: (says: string) => ((ownLines = [...ownLines, { id: 'card', at: NOW + 60 * MINUTE, says, made: [rota()] }]), tell()), comments: { hold: () => (holding = true), answer: (why?: string) => ((holding = false), held.splice(0).forEach((one) => one(why))) }, shed: shed?.check, waits: (count: number | null) => ((waits = count), tell()), quiet: (what: string) => ((quiet = what), tell()), about: (words: string) => ((about = words), tell()) };

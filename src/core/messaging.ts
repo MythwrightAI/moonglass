@@ -206,8 +206,9 @@ export function unreadSaid(unread: number | null | undefined): string {
   return unread === null ? 'how many are unread is not known' : unread ? `${unread} unread` : '';
 }
 
-/** How many things wait on the reader, as it is read out; nothing where none does. */
-export const waitsSaid = (count: number): string => (count ? `${count} ${count === 1 ? 'thing waits' : 'things wait'} on you` : '');
+/** How many things wait on the reader, as it is read out: nothing where none does, and not known said as that. */
+export const waitsSaid = (count: number | null): string =>
+  count === null ? 'how many wait on you is not known' : count ? `${count} ${count === 1 ? 'thing waits' : 'things wait'} on you` : '';
 
 /** What may be pressed in the line under the first screen's box, in the app's order: one alone is a list of one. */
 export const pressesOf = ({ press }: Pick<MessagingQuiet, 'press'>): readonly MessagingPress[] => (!press ? [] : 'run' in press ? [press] : press);
@@ -252,7 +253,8 @@ export interface MessagingListed {
   rooms: readonly MessagingRoom[];
   boards: readonly MessagingBoard[];
   people: readonly MessagingPerson[];
-  waiting: readonly MessagingWaiting[];
+  /** Null where the app does not know, which is not none. */
+  waiting: readonly MessagingWaiting[] | null;
 }
 
 const roomAt = (one: MessagingRoom): MessagingWhere => ({ at: 'room', room: one.id });
@@ -273,9 +275,9 @@ export function messagingRound({ rooms, boards }: Pick<MessagingListed, 'rooms' 
 
 /**
  * The list at the left: home first and apart; one group with the channels and the boards, always there; the direct
- * messages and the archive, left out where they hold nothing. Counts are quiet, one not known a `?`, and only what waits on
- * the person marks home's line (the template draws the mark); a message from a person is strong, since a person waits. Each
- * is read out.
+ * messages and the archive, left out where they hold nothing. Counts are quiet, one not known a `?` (what waits on the
+ * person too), and only what is known to wait on the person marks home's line (the template draws the mark); a message
+ * from a person is strong, since a person waits. Each is read out.
  */
 export function messagingLines({ main, rooms, boards, people, waiting }: MessagingListed): OutlineNode[] {
   const line = (where: MessagingWhere, name: string, unread: number | null | undefined, said = '', strong = false): OutlineNode => {
@@ -291,8 +293,10 @@ export function messagingLines({ main, rooms, boards, people, waiting }: Messagi
   };
   const boardLine = (one: MessagingBoard) => line(boardAt(one), one.name, one.unread, 'board');
   const group = (id: string, name: string, children: OutlineNode[]): OutlineNode => ({ id, name, line: 'section', children });
-  const count = waiting.length;
-  const home = line({ at: 'home' }, main.name, count ? 0 : main.unread, waitsSaid(count), true);
+  const count = waiting && waiting.length;
+  // What is unread in home gives way to what waits, and to not knowing what does.
+  const home = line({ at: 'home' }, main.name, count === 0 ? main.unread : 0, waitsSaid(count), true);
+  if (count === null) home.count = '?';
   const channels = rooms.filter((one) => one.kind === 'channel' && !one.archived).map(roomLine);
   const listed = boards.filter((one) => !one.archived).map(boardLine);
   const record = channels.length && listed.length ? 'Channels and boards' : listed.length ? 'Boards' : 'Channels';
