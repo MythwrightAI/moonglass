@@ -1,6 +1,6 @@
 // The page of its own of the checks of comments on a page: the kit's sheets and a `CommentedProse`, or a `CommentedText`
-// (`layout: 'text'`), over whatever text and threads a step asks for, with no server; and where words stand on the screen, read in every frame as a new version of
-// the page comes in.
+// (`layout: 'text'`), over whatever text and threads a step asks for, with no server; and where words stand on the
+// screen, read in every frame as a new version of the page comes in.
 
 import { build } from 'esbuild';
 
