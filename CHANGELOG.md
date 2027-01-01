@@ -11,6 +11,12 @@ checked with, and its own check says when the moon glass beside it is another.
   now drawn a few times. An answer waits for the others at most a twentieth of a second, a slow one holds up none of them,
   and one line opened alone shows what is in it as soon as it comes, as before. An app has nothing to do.
 
+## 0.468.0 (2027-01-01)
+
+- With `CommentedProse` in the margin (the default) or with `layout="list"` too, what is read now stays where it is when
+  a new version of the page adds, takes away or changes words above it; in the list, so does the line that is read.
+  Anything else that grows or shrinks is held by the browser as before.
+
 ## 0.467.0 (2027-01-01)
 
 - With `CommentedProse layout="under"`, what is read now stays where it is when a new version of the page adds, takes away

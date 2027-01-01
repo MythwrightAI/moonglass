@@ -794,6 +794,9 @@ being put together, an app's offers, Tab, and a box with no step as before; it n
 `node test/commentedunder.mjs` (the Spec, under: in a narrow place each thread folded under its block or list item, what
 its line says seen and heard, opened and folded by the pointer, the keys and a finger with nothing above moving, the page
 written again with an answer half written; the shot `commented-under`).
+`node test/commentedstill.mjs` (comments beside a page or listed after it, on a page of its own: what is read stays in place
+as a new version comes in, the line of the list too, a comment kept beside its words, the browser's anchoring given back,
+each layout to each; it needs no server).
 `node test/ownwords.mjs` (Ctrl+A marking the words one is reading and not the page, each case by the keys and read from the
 clipboard: a menu's words, a code block, a table and printed words, a file and a dialog, a document, an app's own pane, the
 messaging template's line and what it opens; a box, a table of rows, a list that chooses, the image template and the page
@@ -808,7 +811,7 @@ told one way, Esc back to a tie, 200 in a short window; by a finger, at flat, in
 carried on; moved, pulled and nudged by the pointer, a finger and the keys alone; on an SVG in a field of small numbers,
 snapped, turned, locked, refused at once and late, Esc, dropped on; inside a `ZoomArea` at 50% and 200%; nothing asked
 at rest; the shot `stage-picks`),
-All two hundred and sixty-six use `src/check/browser.mjs`.
+All two hundred and sixty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

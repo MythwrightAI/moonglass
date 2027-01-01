@@ -22,7 +22,8 @@ import { headingsAfter, quoteAnchorOf, quoteFound } from '../core/quoted.ts';
 import type { CommentedTextProps } from './comments.tsx';
 import { useWriting } from './commentdrafts.tsx';
 import { CommentMargin, Discussion, NewThread, outgoingSaid, standLoose, Unfolded, useOpened } from './comments.tsx';
-import { placeFor, Standing, Under, useCaret, useStill } from './commentedunder.tsx';
+import { useStill } from './commentedstill.ts';
+import { placeFor, Standing, Under, useCaret } from './commentedunder.tsx';
 import { PlacesContext } from './proseplaces.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -226,7 +227,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   // Threads with no place among the words, under the page's end; and whether a new comment is one of them.
   const [loose, setLoose] = useState<string[]>([]);
   const caret = useCaret(root, under);
-  const { press: pressLine, hold } = useStill(root, page, under);
+  const { press: pressLine, hold } = useStill(root, page, layout);
   /** A new comment just begun is brought into sight as its box is drawn. */
   const begun = useRef(false);
 
@@ -517,7 +518,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
               <ul>
                 {listed.map(({ thread }) => (
                   <li key={thread.id}>
-                    <button type="button" class="mg-commented-line" aria-pressed={chosen === thread.id} onClick={() => setChosen(chosen === thread.id ? null : thread.id)}>
+                    <button type="button" class="mg-commented-line" data-line={thread.id} data-lost={lost.includes(thread.id) ? '' : undefined} aria-pressed={chosen === thread.id} onClick={() => setChosen(chosen === thread.id ? null : thread.id)}>
                       <q>{thread.anchor.quote}</q>
                       <span class="mg-commented-count">{thread.said.length === 1 ? '1 comment' : `${thread.said.length} comments`}</span>
                     </button>
