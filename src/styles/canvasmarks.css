@@ -37,6 +37,24 @@
   box-shadow: 0 0 0 calc(1.5px / var(--mg-zoom)) var(--mg-pick);
 }
 
+/* A turned box: the element is the upright box round it, and the ring is turned inside. */
+.mg-marks-hover:has(> .mg-marks-ring),
+.mg-marks-selected:has(> .mg-marks-ring) {
+  box-shadow: none;
+}
+
+.mg-marks-ring {
+  position: absolute;
+}
+
+.mg-marks-hover > .mg-marks-ring {
+  box-shadow: 0 0 0 calc(1px / var(--mg-zoom)) var(--mg-pick);
+}
+
+.mg-marks-selected > .mg-marks-ring {
+  box-shadow: 0 0 0 calc(1.5px / var(--mg-zoom)) var(--mg-pick);
+}
+
 .mg-marks-name {
   position: absolute;
   left: 0;

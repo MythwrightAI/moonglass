@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 ## Date
 
@@ -33,6 +33,7 @@ A replay can seek without a clock. Another painter can use the data unchanged.
 
 The canvas repaints only in app frames until settled. Flat and calm skip movement.
 The keyboard walks the list in order. Keep labels apart even at the 12 px minimum.
+A mark can be found where it is while the scene plays.
 
 ## Where it lives
 

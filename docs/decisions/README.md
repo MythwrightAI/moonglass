@@ -251,7 +251,7 @@ that exists, and this index to every entry with its status and date.
 | [0209](0209-an-agent-line-over-a-composer.md) | An agent line over a composer, fed by plain values | proposed | 2026-12-23 |
 | [0210](0210-room-below-the-last-line-of-code.md) | Room below the last line of code, real lines kept out of the text | proposed | 2026-12-23 |
 | [0211](0211-rows-a-finger-can-press.md) | Rows a finger can press, and a frame as tall as the browser shows | proposed | 2026-12-24 |
-| [0212](0212-scene.md) | A stage of keyed marks | proposed | 2026-12-19 |
+| [0212](0212-scene.md) | A stage of keyed marks | accepted | 2026-12-19 |
 | [0213](0213-command-lists.md) | List commands where the app has what they need | proposed | 2026-12-26 |
 | [0214](0214-going.md) | A removal warning lasts through the last day | proposed | 2026-12-26 |
 | [0215](0215-numbered-pages.md) | Optional numbered pages for tables | proposed | 2026-12-26 |
@@ -275,3 +275,4 @@ that exists, and this index to every entry with its status and date.
 | [0233](0233-empty-space-is-a-fifth-backdrop.md) | Empty space is a fifth backdrop: few stars, a slow drift forward | accepted | 2026-12-30 |
 | [0234](0234-comments-under-their-words.md) | In a narrow place, comments stand under the words they are about | accepted | 2026-12-31 |
 | [0235](0235-a-timeline-holds-moments.md) | A timeline holds moments beside its spans | accepted | 2026-12-31 |
+| [0237](0237-picking-on-any-stage-is-a-part-laid-over-it.md) | Picking on any stage is one part laid over it, not one more stage | proposed | 2026-12-31 |

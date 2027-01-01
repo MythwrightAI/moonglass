@@ -453,4 +453,6 @@ export type { SessionListProps } from './sessions.tsx';
 export type { ChatSession, SessionSource } from '../core/sessions.ts';
 export { SceneView } from './scene.tsx';
 export type { SceneViewProps } from './scene.tsx';
-export type { Mark, Tone as SceneTone, Route as SceneRoute } from '../core/scene.ts';
+export type { Mark, MarkPlace, Tone as SceneTone, Route as SceneRoute } from '../core/scene.ts';
+export { carried, fittedIn, handleAt, pulled, roundOf, STAGE, thingAt } from '../core/stagepicks.ts';
+export type { StageThing } from '../core/stagepicks.ts';

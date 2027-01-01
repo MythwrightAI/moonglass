@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.466.0 (2026-12-31)
+
+- `SceneView` says where its marks are: `onReady` is given `places`, to be asked at any moment for each mark's key,
+  words, box and turn as they were last drawn, half way through a glide too (`MarkPlace`). It draws nothing by itself.
+- `CanvasMarks` outlines a turned box: a selected or pointed at box may have an `angle`, its name standing upright over
+  the box round it, with no handles. Without one it is drawn as before.
+- The rules for picking, carrying and pulling things on a stage an app draws (`thingAt`, `carried`, `pulled`,
+  `handleAt`, `fittedIn`, `roundOf`, `StageThing`), for the part that is to lie over such a stage (decision 0237). The
+  scene is accepted (0212). An app has nothing to do.
+
 ## 0.464.0 (2026-12-31)
 
 - A timeline can hold moments beside its spans (`Timeline.moments`): what happens at one time, on a track, on its own or

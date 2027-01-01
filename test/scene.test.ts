@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changes, picture, along, eased, played, type Mark, type Step } from '../src/core/scene.ts';
-import { stageProblems } from '../src/core/simstage.ts';
+import { changes, picture, along, eased, placesOf, played, type Mark, type Step } from '../src/core/scene.ts';
+import { lookOf, stageProblems } from '../src/core/simstage.ts';
+import { fittedIn } from '../src/core/stagepicks.ts';
+import { paintScene, smallestText } from '../src/preact/scenepaint.ts';
 
 const a: Mark = { key:'a', kind:'circle', x:0, y:0, size:10, words:'A' };
 const b = { ...a, key:'b', x:100, y:50 };
@@ -236,4 +238,118 @@ test('A step of no milliseconds is there at once, and one step alone never plays
   assert.deepEqual(played(steps, 100), { poses: still(at(200)), done: true });
   assert.deepEqual(played([{ marks: at(7) }], 0), { poses: still(at(7)), done: true });
   assert.deepEqual(played([], 0), { poses: [], done: true });
+});
+
+const wide = (text: string, size: number) => text.length * size * .6;
+const placed = (poses: ReturnType<typeof still>) =>
+  placesOf(poses, wide).map(p => [p.id, p.box.x, p.box.y, p.box.width, p.box.height, p.angle]);
+
+test('A mark half way through a glide is found half way, and one that comes out of another where it is seen', () => {
+  const half = picture(changes(still([whole]), [{ ...whole, x:300 }]), .5);
+  assert.deepEqual(placed(half), [['whole',155,255,90,90,1]]);
+  assert.equal(placesOf(half, wide)[0]!.name, 'Whole');
+  assert.deepEqual(placed(picture(changes(still([whole]), parts), .5))[0], ['part0',370,170,60,60,0]);
+});
+
+test('A dot is found where it is on its bent link, and a link has no place', () => {
+  const marks: Mark[] = [a, b, { key:'wire', kind:'link', from:'a', to:'b', route:'step', size:2, words:'Wire' },
+    { key:'d', kind:'dot', link:'wire', at:.5, size:4, words:'Packet' },
+    { key:'lost', kind:'dot', link:'none', at:.5, size:4, words:'Lost' }];
+  assert.deepEqual(placed(still(marks)).map(p => p.slice(0, 5)),
+    [['a',-5,-5,10,10], ['b',95,45,10,10], ['d',48,23,4,4]]);
+});
+
+test('A mark that is leaving has no place, also where it goes back into another or the glide is interrupted', () => {
+  const ids = (poses: ReturnType<typeof still>) => placed(poses).map(p => p[0]);
+  const going = picture(changes(still([a, b]), [a]), .5);
+  assert.equal(going.length, 2);
+  assert.deepEqual(ids(going), ['a']);
+  // The one they go back into is not to be seen until they are there.
+  assert.deepEqual(ids(picture(changes(still(parts), [whole]), .5)), []);
+  assert.deepEqual(ids(picture(changes(still([whole]), parts), .5)), ['part0','part1','part2']);
+  assert.deepEqual(ids(picture(changes(going, [a]), .5)), ['a']);
+  // Back again before it was gone, it has its place again.
+  assert.deepEqual(ids(picture(changes(going, [a, b]), .5)), ['a','b']);
+});
+
+test('A box and a bar have their height, the others are as high as wide, and a text as wide as it measures', () => {
+  const at = (key: 'box' | 'bar' | 'icon' | 'text' | 'circle'): Mark =>
+    ({ key, kind:key, x:100, y:100, size:40, height:10, angle:2, value:'abcde', words:key });
+  assert.deepEqual(placed(still([at('box'), at('bar'), at('icon'), at('text'), at('circle')])), [
+    ['box',80,95,40,10,2], ['bar',80,95,40,10,2], ['icon',80,80,40,40,2], ['text',40,80,120,40,2],
+    ['circle',80,80,40,40,0]]);
+  // The painter's smallest letters, where the text's own are smaller.
+  assert.deepEqual(placesOf(still([at('text')]), wide, 60)[0]!.box, { x:10, y:70, width:180, height:60 });
+});
+
+/** A 2D context that keeps, of everything filled, stroked or written, its middle, size and turn on the canvas. */
+function recorder(width: number, height: number) {
+  type Matrix = [number, number, number, number, number, number];
+  const drawn: number[][] = [];
+  let m: Matrix = [1,0,0,1,0,0];
+  const kept: Matrix[] = [];
+  let path: [number, number][] = [];
+  const times = ([a,b,c,d,e,f]: Matrix, [g,h,i,j,k,l]: Matrix): Matrix =>
+    [a*g+c*h, b*g+d*h, a*i+c*j, b*i+d*j, a*k+c*l+e, b*k+d*l+f];
+  const draw = (points: [number, number][]) => {
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+    const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), foot = Math.max(...ys);
+    const x = (left+right)/2, y = (top+foot)/2;
+    drawn.push([m[0]*x+m[2]*y+m[4], m[1]*x+m[3]*y+m[5], (right-left)*Math.hypot(m[0],m[1]),
+      (foot-top)*Math.hypot(m[2],m[3]), Math.atan2(m[1],m[0])]);
+  };
+  const g = {
+    canvas: { width, height }, font: '',
+    resetTransform: () => { m = [1,0,0,1,0,0]; },
+    setTransform: (...next: Matrix) => { m = next; },
+    translate: (x: number, y: number) => { m = times(m, [1,0,0,1,x,y]); },
+    rotate: (t: number) => { m = times(m, [Math.cos(t),Math.sin(t),-Math.sin(t),Math.cos(t),0,0]); },
+    scale: (x: number, y: number) => { m = times(m, [x,0,0,y,0,0]); },
+    save: () => { kept.push(m); },
+    restore: () => { m = kept.pop()!; },
+    clearRect: () => {},
+    beginPath: () => { path = []; },
+    moveTo: (x: number, y: number) => { path.push([x,y]); },
+    lineTo: (x: number, y: number) => { path.push([x,y]); },
+    arc: (x: number, y: number, r: number) => { path.push([x-r,y-r], [x+r,y+r]); },
+    fill: (glyph?: unknown) => { if (!glyph) draw(path); },
+    stroke: (glyph?: unknown) => { draw(glyph ? [[0,0],[24,24]] : path); },
+    fillRect: (x: number, y: number, w: number, h: number) => { draw([[x,y], [x+w,y+h]]); },
+    fillText: (text: string) => {
+      const size = parseFloat(g.font), w = wide(text, size);
+      draw([[-w/2,-size/2], [w/2,size/2]]);
+    },
+  };
+  return { g: g as unknown as CanvasRenderingContext2D, drawn };
+}
+
+test('Where a pose is painted is where it is said to be, for every kind, at two sizes of the room', () => {
+  const held = globalThis.Path2D;
+  globalThis.Path2D = class {} as unknown as typeof Path2D;
+  try {
+    const kinds = ['circle','box','diamond','triangle','ring','bar','arc','path','icon','text'] as const;
+    const marks: Mark[] = kinds.map((kind, i) => ({ key:kind, kind, x:60+i*90, y:100+i*30, size:24+i, height:10,
+      angle:.4, path:'M0 0L24 24', value:'Words here', words:kind }));
+    marks.push({ key:'wire', kind:'link', from:'circle', to:'text', route:'curve', size:2, words:'Wire' },
+      { key:'dot', kind:'dot', link:'wire', at:.3, size:8, words:'Dot' });
+    const moved = marks.map(m => 'x' in m ? { ...m, y:m.y+100 } : m);
+    const poses = picture(changes(still(marks), moved), .5);
+    for (const [width, height, ratio] of [[1000,600,1], [500,420,1.25]] as const) {
+      const { g, drawn } = recorder(width, height);
+      paintScene(g, poses, lookOf(() => ''), 12, ratio);
+      const fit = fittedIn({ width:1000, height:600 }, { width, height })!;
+      const places = placesOf(poses, wide, smallestText(12, ratio, fit.scale));
+      assert.equal(places.length, kinds.length+1);
+      // The one link is drawn first, under the rest.
+      assert.equal(drawn.length, places.length+1);
+      places.forEach(({ id, box, angle }, i) => {
+        const said = [fit.x+(box.x+box.width/2)*fit.scale, fit.y+(box.y+box.height/2)*fit.scale,
+          box.width*fit.scale, box.height*fit.scale, angle];
+        said.forEach((value, at) => assert.ok(Math.abs(value-drawn[i+1]![at]!) < 1e-9,
+          `${id} at ${width} by ${height}: ${said} was painted as ${drawn[i+1]}`));
+      });
+    }
+  } finally {
+    globalThis.Path2D = held;
+  }
 });

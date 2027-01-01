@@ -1,5 +1,6 @@
 import { along, type Pose, type Tone } from '../core/scene.ts';
 import type { SimLook } from '../core/simstage.ts';
+import { fittedIn } from '../core/stagepicks.ts';
 import { glyphDrawing } from './glyphpaths.ts';
 
 function colour(look: SimLook, tone: Tone = 'accent') {
@@ -7,13 +8,20 @@ function colour(look: SimLook, tone: Tone = 'accent') {
     look[tone as Exclude<Tone, keyof SimLook['tints']>];
 }
 
+/** The field a scene's marks stand in. */
+export const FIELD = { width: 1000, height: 600 } as const;
+
+/** The smallest letters of a scene, in the field's units: 12 px on the screen, or the app's least where that is more. */
+export const smallestText = (least: number, ratio: number, scale: number) => Math.max(12, least)*ratio/scale;
+
 export function paintScene(g: CanvasRenderingContext2D, poses: readonly Pose[], look: SimLook, least: number, ratio: number, focus?: string) {
   const { width, height } = g.canvas;
-  const scale = Math.min(width/1000, height/600);
-  if (!scale) return;
+  const fit = fittedIn(FIELD, g.canvas);
+  if (!fit) return;
+  const { scale } = fit;
   g.resetTransform();
   g.clearRect(0,0,width,height);
-  g.setTransform(scale,0,0,scale,(width-1000*scale)/2,(height-600*scale)/2);
+  g.setTransform(scale,0,0,scale,fit.x,fit.y);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineJoin = g.lineCap = 'round';
@@ -93,7 +101,7 @@ export function paintScene(g: CanvasRenderingContext2D, poses: readonly Pose[], 
           g.stroke();
           break;
         case 'text':
-          g.font = `${Math.max(12*ratio/scale,least*ratio/scale,p.size)}px system-ui`;
+          g.font = `${Math.max(smallestText(least,ratio,scale),p.size)}px system-ui`;
           g.fillText(String(m.value ?? m.words),0,0);
           break;
         case 'icon': case 'path': {

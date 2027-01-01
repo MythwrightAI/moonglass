@@ -32,6 +32,8 @@ export type Pose = Point & {
   alpha: number;
   angle: number;
   light: number;
+  /** It is no longer in the list of marks, and is drawn only as it goes. */
+  leaving?: true;
 };
 
 function settled(mark: Mark): Pose {
@@ -77,7 +79,7 @@ export function changes(before: readonly Pose[], marks: readonly Mark[]) {
     return { from, to, effect, shows: to.alpha, unseen: !was?.alpha };
   });
   for (const was of old.values()) {
-    const row = { from: was, to: { ...was, alpha: 0 }, effect: undefined, shows: 0, unseen: false };
+    const row = { from: was, to: { ...was, alpha: 0, leaving: true } as Pose, effect: undefined, shows: 0, unseen: false };
     const key = source(was.mark);
     if (parents.has(was.key)) {
       // It has become those that came out of it: kept unseen, for the links that end at it.
@@ -85,7 +87,7 @@ export function changes(before: readonly Pose[], marks: readonly Mark[]) {
     } else if (key !== undefined) {
       const into = (listed ??= new Map(marks.map(m => [m.key,m]))).get(key);
       if (into && 'x' in into) {
-        row.to = { ...was, ...stands(settled(into)), alpha: 0 };
+        row.to = { ...was, ...stands(settled(into)), alpha: 0, leaving: true };
         row.shows = 1;
         returnedTo.add(key);
       }
@@ -139,7 +141,8 @@ export function picture(move: ReturnType<typeof changes>, fraction: number, ease
       y: mix(from.y,to.y,e), size: mix(from.size,to.size,e)*scale,
       height: mix(from.height,to.height,e)*scale, at: mix(from.at,to.at,e),
       angle: mix(from.angle,to.angle,e) + (effect === 'spin' ? Math.PI*2*t : 0),
-      light: from.light*(1-t) + (effect === 'light' ? wave : 0), alpha: mix(from.alpha,shows,e) });
+      light: from.light*(1-t) + (effect === 'light' ? wave : 0), alpha: mix(from.alpha,shows,e),
+      ...(to.leaving && { leaving: true }) });
   }
   return out;
 }
@@ -195,4 +198,47 @@ export function along(a: Point, b: Point, route: Route = 'straight', at = .5): P
   }
   const bend = route === 'curve' ? t*(1-t)*.65 : 0;
   return { x: x-(b.y-a.y)*bend, y: y+(b.x-a.x)*bend };
+}
+
+/** Where a mark is in a picture: its box in the field's units, turned by `angle` about its middle. */
+export interface MarkPlace {
+  /** The mark's key. */
+  id: string;
+  /** Its words. */
+  name: string;
+  box: { x: number; y: number; width: number; height: number };
+  angle: number;
+}
+
+/**
+ * Where each mark of a picture is, in the order they are drawn, as `poses` have them: half way through a glide, in a
+ * pulse or a shake too. A box and a bar are as high as their height, the others as high as wide, a dot is where it is on
+ * its link and a text is as wide as `wide` measures it, its letters never under `smallest` units. A link has no place,
+ * nor has a mark that is leaving or is not to be seen.
+ */
+export function placesOf(poses: readonly Pose[], wide: (text: string, size: number) => number, smallest = 0): MarkPlace[] {
+  const all = new Map(poses.map(p => [p.key, p]));
+  const places: MarkPlace[] = [];
+  for (const p of poses) {
+    const m = p.mark;
+    if (m.kind === 'link' || p.leaving || !p.alpha) continue;
+    let at: Point = p;
+    if (m.kind === 'dot') {
+      const link = all.get(m.link);
+      if (link?.mark.kind !== 'link') continue;
+      const a = all.get(link.mark.from), b = all.get(link.mark.to);
+      if (!a || !b) continue;
+      at = along(a, b, link.mark.route, p.at);
+    }
+    let width = p.size, height = p.size;
+    if (m.kind === 'box' || m.kind === 'bar') height = p.height;
+    if (m.kind === 'text') {
+      height = Math.max(p.size, smallest);
+      width = wide(String(m.value ?? m.words), height);
+    }
+    // A circle and a dot are drawn alike however far they are turned.
+    const angle = m.kind === 'circle' || m.kind === 'dot' ? 0 : p.angle;
+    places.push({ id: p.key, name: m.words, box: { x: at.x - width/2, y: at.y - height/2, width, height }, angle });
+  }
+  return places;
 }
