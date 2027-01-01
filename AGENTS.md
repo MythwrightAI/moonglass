@@ -628,7 +628,8 @@ states it names pictured, no words under 12 px, a key of the kit's taken told on
 `node test/pressedbeside.mjs` (a press released outside each list leaves the keyboard on the line it began on, without opening or choosing it),
 `node test/pressed.mjs` (a press ending on what it began on, though the lines under it are drawn anew: menus, tables, cards),
 `node test/timeline.mjs` (a timeline of tracks by the pointer and the keys, two thousand spans drawing only those in sight;
-the shot `timeline`),
+its moments by the pointer, a finger and the keys, at a job's edge, on a locked lane and two thousand of them; the shots
+`timeline` and `timeline-moments`),
 `node test/numberbox.mjs` (a number held to its limits, stepped by the arrows and by its − and +),
 `node test/totals.mjs` (totals under a table's columns, following a search, on a shared view a draft to save for everyone;
 the shot `totals`),

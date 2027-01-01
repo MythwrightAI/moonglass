@@ -141,9 +141,11 @@ function roomAt(at: number, from: number, by: number): number {
  */
 function withMoments<S extends Span>(before: Timeline<S>, next: Timeline<S>, free?: (at: number, track: string) => number, trimmed?: { id: string; by: number }): Timeline<S> {
   if (!before.moments) return next;
+  // Looked up once: a drag asks this of every moment each time the pointer moves.
+  const [olds, news] = [before, next].map((line) => new Map(line.clips.map((one) => [one.id, one])));
   const moments = before.moments.map((one) => {
-    const was = ownerOf(before, one);
-    const now = was && clipOf(next, was.id);
+    const was = one.span === undefined ? undefined : olds!.get(one.span);
+    const now = was && news!.get(was.id);
     const at = now ? held(one.at + (trimmed?.id === now.id ? trimmed.by : now.start - was.start), now, next.fps) : free ? tidy(free(one.at, one.track), next.fps) : one.at;
     const track = now ? now.track : one.track;
     return at === one.at && track === one.track ? one : { ...one, at, track };
@@ -271,7 +273,7 @@ export function moveClip<S extends Span>(line: Timeline<S>, id: string, start: n
   const clip = clipOf(line, id);
   const from = clip && trackOf(line, clip.track);
   const to = trackOf(line, track);
-  if (!clip || !from || !to || from.kind !== to.kind || to.locked) return line;
+  if (!clip || !from || !to || from.kind !== to.kind || from.locked || to.locked) return line;
   const wanted = Math.max(0, onFrame(start, line.fps));
   if (mode === 'free') {
     const at = tidy(freePlace(onTrack(line, track, id), wanted, clip.duration), line.fps);
@@ -283,8 +285,8 @@ export function moveClip<S extends Span>(line: Timeline<S>, id: string, start: n
   const at = tidy(insertPoint(others, wanted), line.fps);
   const opened = shifted(closed, track, at, clip.duration, line.fps, id);
   const next = { ...line, clips: opened.map((one) => (one.id === id ? { ...one, start: at, track } : one)) };
-  // Put back where it was, it has closed no room and opened none: the free moments under it stay.
-  if (track === clip.track && Math.abs(at - clip.start) < 1e-9) return withMoments(line, next);
+  // On its own track with every other span where it was, it has closed no room and opened none: the free moments stay.
+  if (track === clip.track && next.clips.every((one) => one.id === id || Math.abs(one.start - clipOf(line, one.id)!.start) < 1e-9)) return withMoments(line, next);
   return withMoments(line, next, (time, on) => {
     const left = on === clip.track ? roomAt(time, clip.start, -clip.duration) : time;
     return on === track ? roomAt(left, at, clip.duration) : left;
@@ -461,6 +463,32 @@ export function spanOrMomentBeside<S extends Span>(line: Timeline<S>, id: string
   // A span is still to come while it has not ended; a moment, while it is not past.
   const near = way > 0 ? all.find((each) => (each.to > each.from ? each.to > at : each.from >= at)) : [...all].reverse().find((each) => each.from <= at);
   return (near ?? all[0])?.one ?? null;
+}
+
+/** Moments of a track this near the first of them, in pixels, would cover it; how far apart they stand, and over how much at most. */
+const NEAR = 8;
+const STEP = 9;
+const WIDEST = 36;
+
+/**
+ * How far from their times, in pixels, the moments that would cover each other are drawn at `scale` pixels a second, side
+ * by side about the middle of their times; those that stand clear have none. In a crowd too thick to part, only those at
+ * one time are, by as much at every scale.
+ */
+export function besideEachOther(line: Timeline<Span>, scale: number, crowd = false): Map<string, number> {
+  const covers = (apart: number) => apart === 0 || (!crowd && apart * scale < NEAR);
+  const off = new Map<string, number>();
+  const sorted = [...(line.moments ?? [])].sort((a, b) => (a.track === b.track ? a.at - b.at : a.track < b.track ? -1 : 1));
+  for (let first = 0, next = 0; first < sorted.length; first = next) {
+    const head = sorted[first]!;
+    for (next = first + 1; next < sorted.length && sorted[next]!.track === head.track && covers(sorted[next]!.at - head.at); ) next += 1;
+    const near = sorted.slice(first, next);
+    if (near.length < 2) continue;
+    const middle = near.reduce((sum, one) => sum + one.at * scale, 0) / near.length;
+    const step = Math.min(STEP, WIDEST / (near.length - 1));
+    near.forEach((one, i) => off.set(one.id, middle + (i - (near.length - 1) / 2) * step - one.at * scale));
+  }
+  return off;
 }
 
 /** A time in a person's words: `0:07.5`, `12:30`, `1:02:30`, its parts of a second only where `fps` has them and `fine` asks. */

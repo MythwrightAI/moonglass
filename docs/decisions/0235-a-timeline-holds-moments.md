@@ -28,7 +28,7 @@ both included. A span that is named and not there counts as none.
 | Edit | Moments that belong to the span | Free moments |
 |---|---|---|
 | Move, free | Go with it, to another track too | Stay |
-| Move, ripple | Go with it; those of the spans that shift go with theirs | On the track, move as the spans after them do |
+| Move, ripple | Go with it; those of the spans that shift go with theirs | Move as the spans after them do; on its own track with no other span moved, stay |
 | Trim, free | Stay at their time; one the edge passes over goes to the edge | Stay |
 | Trim, ripple, end | As free: held inside | After what closes or opens, move with it; in what closes, go to the new end |
 | Trim, ripple, start | Move up with what is in the span, held at its start | The same stretch of the track closes or opens at the span's start |
@@ -36,9 +36,17 @@ both included. A span that is named and not there counts as none.
 | Take away | Go with it | Stay; with ripple, move up, one under the span to where it began |
 | Insert, ripple | Those of the spans that shift go with theirs | From where it goes in, move along |
 
-A span put back where it was in a ripple move closes and opens nothing for the free moments under it.
+A ripple move on a span's own track that leaves every other span of the track where it started moves no free moment:
+nothing has closed up or made room, and each press of an arrow would otherwise throw the moments under the span about.
 
-A locked track takes and gives no moment, and a moment goes only to a track of its own kind.
+A locked track takes and gives no moment, and a moment goes only to a track of its own kind. A span on a locked track
+cannot leave it either.
+
+**Drawn and worked** (`TimelineView`). A diamond over the spans at its time, in its tone, else its span's, else its
+track's, edged in the text's colour so that it reads on the lane and on a span in every look; or what the app draws.
+Those within a few pixels stand beside each other, the chosen on top. A press takes a moment before a span's edge, and an
+edge before its middle; under a finger its reach is 44 px where nothing else is nearer. It is dragged, snapped and moved
+by the keys as a span is.
 
 ## Reasons
 
@@ -57,8 +65,9 @@ start). A drag is worked out from the line before it, so an edge dragged back gi
 
 - Moments held at an edge by a trim that is then let go stay there: a later, separate drag does not give them back.
 - The id of a span made by a split or an insert passes over what moments are called and what they name.
-- Nothing is drawn of them yet.
+- Very many moments closer together than a diamond is wide overlap; zooming in parts them.
 
 ## Where it lives
 
-`src/core/timeline.ts`, `test/timeline.test.ts`.
+`src/core/timeline.ts`, `src/preact/timeline.tsx`, `src/styles/timeline.css`, `demo/timelines.tsx`;
+`test/timeline.test.ts`, `test/momentink.test.ts`, `test/timeline.mjs` with the shot `timeline-moments`.

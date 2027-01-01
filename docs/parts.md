@@ -3373,6 +3373,12 @@ layer?.rush(); // at the first words
 - `line` is plain data: `{ fps, next, tracks: [{ id, name, kind?, locked?, muted? }], clips: [{ id, track, start, duration, name,
   tone? }] }`. `fps` is how many steps a second has; 1 where whole steps are counted. `tone` is one of the look's eight
   colours, the track's own where none is said.
+- `moments: [{ id, track, at, name, tone?, span? }]` beside them is what happens at one time: a mark, a cue. No id is a
+  span's. One with `span` belongs to that span: it goes with it, on its track, and stays inside it. Each is drawn as a
+  diamond over the spans, or as `moment` says, its name in a tip; several at one time stand side by side. It is chosen,
+  dragged, snapped and moved by the keys as a span is; `onPointMoment` is told the one pointed at. `addMoment`,
+  `moveMoment` and `removeMoments` change them, and the edits of spans take them along. It holds no value and there are
+  no curves between them. The demo's day has four with `?moments` in its address.
 - With `onChange` a span is dragged along its lane and to another of its kind, never over another; trimmed at its edges; and
   nudged by the arrows. `mode="ripple"` moves what comes after. Each edit is told once, as it is let go, and Esc calls one
   off. `onShow` is told the line as a drag goes on, for an app that draws it elsewhere too. Without `onChange` it is looked at.
@@ -3381,9 +3387,10 @@ layer?.rush(); // at the first words
 - `says` writes a time, `tall` a track's height, `span` what a span draws, `trackEnd` what stands in a track's head, `onPoint` is
   told the span under the pointer. `accepts` and `onDropped` take something dropped on a lane.
 - Ctrl and the wheel, = and - zoom; 0 fits; the wheel or a drag on an empty lane pans; Page Up and Page Down go from span to
-  span, each said to a screen reader.
+  span and moment, each said to a screen reader; F brings the one chosen into the middle.
 
-`test/timeline.test.ts`; `test/timeline.mjs`, shot `timeline`. In the demo's Timelines view, and in the video editor.
+`test/timeline.test.ts`; `test/timeline.mjs`, shots `timeline` and `timeline-moments`. In the demo's Timelines view, and in
+the video editor.
 
 ## A number held to its limits
 

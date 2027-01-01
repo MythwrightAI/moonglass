@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Clip, Moment, Span, Timeline } from '../src/core/timeline.ts';
-import { addMoment, clipOf, clipsAt, editPoints, freePlace, insertClip, lengthOf, momentOf, moveClip, moveMoment, onFrame, overlaps, removeClips, removeMoments, rulerMarks, shownAt, snapPoints, snapTo, spanBeside, spanOrMomentBeside, splitAt, stretchOf, timecode, timeSaid, trimClip } from '../src/core/timeline.ts';
+import { addMoment, besideEachOther, clipOf, clipsAt, editPoints, freePlace, insertClip, lengthOf, momentOf, moveClip, moveMoment, onFrame, overlaps, removeClips, removeMoments, rulerMarks, shownAt, snapPoints, snapTo, spanBeside, spanOrMomentBeside, splitAt, stretchOf, timecode, timeSaid, trimClip } from '../src/core/timeline.ts';
 
 const clip = (id: string, track: string, start: number, duration: number, extra: Partial<Clip> = {}): Clip => ({ id, track, start, duration, in: 0, length: 20, source: id, name: id, hue: 200, ...extra });
 const line = (): Timeline => ({
@@ -275,6 +275,21 @@ test('a ripple move closes and opens room for free moments as it does for the sp
   assert.deepEqual(moveClip(was, 'b', 4, 'V1', 'ripple').moments, was.moments, 'a span put back where it was moves nothing');
 });
 
+test('a ripple move on its own track that moves no other span moves no free moment', () => {
+  const was: Timeline = { ...line(), clips: [clip('a', 'V1', 0, 2), clip('b', 'V1', 4, 3), clip('c', 'V1', 10, 2)], moments: [moment('in', 'V1', 4.4, 'b'), moment('out', 'V1', 6, 'b'), moment('f3', 'V1', 3), moment('f6', 'V1', 6), moment('f7', 'V1', 7.04), moment('f9', 'V1', 9)] };
+  for (const to of [4.08, 5, 3.96, 3]) {
+    const moved = moveClip(was, 'b', to, 'V1', 'ripple');
+    assert.deepEqual([at(moved, 'a')[1], at(moved, 'b')[1], at(moved, 'c')[1]], [0, to, 10], String(to));
+    assert.deepEqual(where(moved, 'f3', 'f6', 'f7', 'f9'), [3, 6, 7.04, 9], String(to));
+    assert.deepEqual(where(moved, 'in', 'out'), [to + 0.4, to + 2].map((time) => onFrame(time, 25)), String(to));
+  }
+});
+
+test('a span on a locked track cannot leave it', () => {
+  const was = lock(marked(), 'V1');
+  for (const mode of ['free', 'ripple'] as const) assert.equal(moveClip(was, 'b', 4, 'V2', mode), was);
+});
+
 test('a free trim leaves moments at their time, and takes along those the edge passes over', () => {
   const was = marked();
   assert.deepEqual(where(trimClip(was, 'b', 'start', 5, 'free'), 'in', 'out', 'f2'), [5, 6, 5]);
@@ -343,6 +358,19 @@ test('from one thing to the next goes through spans and moments by time, then tr
   assert.equal(spanBeside(small, 'a', 1)?.id, 'b', 'spans alone stay as they were');
 });
 
+test('moments within a few pixels of each other are drawn side by side, and part as the line is zoomed in', () => {
+  const held = { ...day(), moments: [moment('x', 'p', 1), moment('y', 'p', 1), moment('z', 'p', 1.25), moment('far', 'p', 5), moment('other', 'q', 1)] };
+  const near = besideEachOther(held, 12);
+  assert.deepEqual(['x', 'y', 'z', 'far', 'other'].map((id) => near.get(id) ?? 0), [-8, 1, 7, 0, 0]);
+  const zoomed = besideEachOther(held, 100);
+  assert.deepEqual(['x', 'y', 'z'].map((id) => zoomed.get(id) ?? 0), [-4.5, 4.5, 0]);
+  const only = besideEachOther(held, 12, true);
+  assert.deepEqual(['x', 'y', 'z'].map((id) => only.get(id) ?? 0), [-4.5, 4.5, 0], 'in a crowd, only those at one time, by as much at any zoom');
+  const crowd = { ...day(), moments: Array.from({ length: 20 }, (_, i) => moment(`n${i}`, 'p', 1)) };
+  const spread = [...besideEachOther(crowd, 10).values()];
+  assert.equal(Math.round(Math.max(...spread) - Math.min(...spread)), 36,'never far from their time');
+});
+
 test('through many edits in a row no moment is lost, none stands outside its span and none off a step', () => {
   for (let seed = 1; seed <= 40; seed += 1) {
     let state = seed;
@@ -359,7 +387,14 @@ test('through many edits in a row no moment is lost, none stands outside its spa
       let gone: string[] = [];
       let added: string[] = [];
       const edit = roll(8);
-      if (edit === 0) now = moveClip(now, span, time, track, mode);
+      if (edit === 0) {
+        const was = now;
+        now = moveClip(now, span, time, track, mode);
+        const own = clipOf(was, span)?.track;
+        if (mode === 'ripple' && now !== was && clipOf(now, span)!.track === own && now.clips.every((c) => c.id === span || c.track !== own || Math.abs(c.start - clipOf(was, c.id)!.start) < 1e-6)) {
+          assert.deepEqual(now.moments!.filter((m) => !m.span), was.moments!.filter((m) => !m.span), `seed ${seed}, step ${step}: a free moment moved`);
+        }
+      }
       else if (edit === 1) now = trimClip(now, span, roll(2) ? 'start' : 'end', time, mode);
       else if (edit === 2) now = splitAt(now, time).line;
       else if (edit === 3) {

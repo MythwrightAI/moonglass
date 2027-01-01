@@ -6,10 +6,14 @@ checked with, and its own check says when the moon glass beside it is another.
 
 ## 0.464.0 (2026-12-31)
 
-- A timeline's data can hold moments beside its spans (`Timeline.moments`): what happens at one time, on a track, on its
-  own or belonging to a span. `addMoment`, `moveMoment` and `removeMoments` change them, the edits of spans take them
-  along, `snapPoints` and `lengthOf` count them, and `spanOrMomentBeside` goes from one thing to the next. `TimelineView`
-  does not draw them yet. A line without moments gets what it had: an app has nothing to do.
+- A timeline can hold moments beside its spans (`Timeline.moments`): what happens at one time, on a track, on its own or
+  belonging to a span, which it goes with and stays inside. `TimelineView` draws each as a diamond over the spans, or as
+  the app says by `moment`, and it is chosen, dragged, snapped to and moved by the keys as a span is; `onPointMoment`
+  tells the one pointed at. `addMoment`, `moveMoment` and `removeMoments` change them, the edits of spans take them along,
+  `snapPoints` and `lengthOf` count them, and `spanOrMomentBeside` goes from one thing to the next. A line without moments
+  gets what it had: an app has nothing to do.
+- A span on a locked track can no longer leave it: `moveClip` gives the line back, as `trimClip` does. The arrows ↑ and ↓
+  on a chosen span of a locked track moved it to another.
 
 ## 0.463.0 (2026-12-31)
 

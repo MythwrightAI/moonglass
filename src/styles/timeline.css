@@ -160,6 +160,58 @@
   white-space: nowrap;
 }
 
+/*
+ * A moment (decision 0235): a diamond in its colour about the middle of its time, edged in the text's colour so that it
+ * stands out on the lane and on a span in every look. The lanes are a stack of their own, under the ruler and the playhead.
+ */
+.mg-timeline-lanes {
+  isolation: isolate;
+}
+
+.mg-timeline-moment {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  /* Its box is the same whatever it holds: two thousand are laid out without looking into each. */
+  contain: layout style size;
+}
+
+.mg-timeline-moment::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--mg-text);
+  background: var(--mg-span);
+  transform: rotate(45deg);
+}
+
+.mg-timeline-moment[data-chosen] {
+  z-index: 2;
+}
+
+.mg-timeline-moment[data-chosen]::before {
+  box-shadow: 0 0 0 1.5px var(--mg-panel-solid), 0 0 0 3.5px var(--mg-accent);
+}
+
+.mg-timeline-moment[data-own]::before {
+  display: none;
+}
+
+.mg-timeline-moment[data-own][data-chosen] {
+  outline: 2px solid var(--mg-accent);
+}
+
+.mg-timeline-moment[data-muted] {
+  opacity: 0.6;
+}
+
 .mg-timeline-playhead {
   position: absolute;
   top: 0;

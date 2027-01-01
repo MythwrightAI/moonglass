@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import { History } from '../src/core/history.ts';
-import type { Span, Stretch, Timeline } from '../src/core/timeline.ts';
+import type { Moment, Span, Stretch, Timeline } from '../src/core/timeline.ts';
 import { drawn } from '../src/core/simulation.ts';
 import { TimelineView } from '../src/preact/index.ts';
 
@@ -24,9 +24,16 @@ const DAY: Timeline<Span> = {
 };
 const clock = (at: number) => `${String(6 + Math.floor(at / HOUR)).padStart(2, '0')}:${String(Math.round((at % HOUR) / 60)).padStart(2, '0')}`;
 
+const moment = (id: string, track: string, hours: number, name: string, span?: string): Moment => ({ id, track, at: hours * HOUR, name, ...(span ? { span } : {}) });
+/** With `?moments` (decision 0235): one on the locked lane, two of the roof panels' job, and one at the same time as one of them. */
+const MOMENTS = [moment('m1', 'night', 5, 'Lights out'), moment('m2', 'p2', 2, 'Check the fold', 'c'), moment('m3', 'p2', 3, 'First panel out', 'c'), moment('m4', 'p2', 3, 'Inspector calls')];
+/** `?moments`, or `?moments=many` for two thousand on the machine's line too. */
+const asked = () => new URLSearchParams(location.search).get('moments');
+
 function Day({ app }: { app: MoonGlass }) {
-  const steps = useRef(new History<Timeline<Span>>(DAY));
-  const [line, setLine] = useState(DAY);
+  const first = useMemo(() => (asked() === null ? DAY : { ...DAY, moments: MOMENTS }), []);
+  const steps = useRef(new History<Timeline<Span>>(first));
+  const [line, setLine] = useState(first);
   const [at, setAt] = useState(2 * HOUR);
   const [chosen, setChosen] = useState<string | null>('b');
   const [marked, setMarked] = useState<Stretch | null>({ from: 3 * HOUR, to: 4.5 * HOUR });
@@ -66,7 +73,10 @@ function machine(): Timeline<Span> {
       at += duration;
     }
   }
-  return { fps: 1, next: 0, tracks, clips };
+  const line = { fps: 1, next: 0, tracks, clips };
+  if (asked() !== 'many') return line;
+  // One for nearly every span, part of the way into it.
+  return { ...line, moments: clips.slice(0, 2000).map((one, i): Moment => ({ id: `n${i}`, track: one.track, at: one.start + Math.floor(one.duration / 2), name: `Note ${i + 1}` })) };
 }
 
 function Machine({ app }: { app: MoonGlass }) {
