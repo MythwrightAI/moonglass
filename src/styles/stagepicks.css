@@ -1,0 +1,48 @@
+/*
+ * StagePicks (decision 0237): laid over a stage the app draws, which fills it. Its marks are `CanvasMarks` in the part's
+ * own pixels. Under it may be a canvas that draws, so its focus is a plain ring (0189), inside the box.
+ */
+
+.mg-stagepicks {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mg-stagepicks:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--mg-focus-ink, var(--mg-accent));
+  outline-offset: -2px;
+}
+
+.mg-stagepicks-stage {
+  width: 100%;
+  height: 100%;
+}
+
+.mg-stagepicks-refused {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--mg-error);
+  background: var(--mg-bg);
+  pointer-events: none;
+}
+
+.mg-stagepicks-said {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

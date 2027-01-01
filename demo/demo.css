@@ -31,6 +31,7 @@
 @import './linkcards.css';
 @import './smalllooks.css';
 @import './namedcolours.css';
+@import './stage.css';
 
 .mg-backdrop {
   position: fixed;

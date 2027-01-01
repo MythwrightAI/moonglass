@@ -45,6 +45,7 @@ const OPENED = [
   ['dealers', ['.demo-places-line']],
   ['design', ['.mg-layer[data-depth="1"]'], ['Inspector']],
   ['', ['[role="treeitem"]:has-text("Paint")'], ['PropertyView']],
+  ['stage', ['.mg-stagepicks', { press: 'PageDown' }, { press: 'PageDown' }], ['StagePicks']],
   ['lanes', ['.mg-find button'], ['FindWords']],
   ['stream', [{ wait: 1500 }], ['LogView']],
   ['model', [{ wait: 2500 }], ['ModelStage']],

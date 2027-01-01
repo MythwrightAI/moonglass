@@ -12,6 +12,8 @@
     "src/preact/graphpaint#GraphPaint.stoodOff": "as before",
     "src/core/tour#TourHeard.panel": "as before",
     "src/core/timeline#Timeline.moments": "as before",
+    "src/preact/canvasmarks#CanvasMarksProps.angle": "as before",
+    "src/preact/canvasmarks#MarkedBox.angle": "as before",
     "src/preact/timeline#TimelineViewProps.moment": "as before",
     "src/preact/timeline#TimelineViewProps.onPointMoment": "as before",
     "src/core/tour#TourStep.within": "as before",

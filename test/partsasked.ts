@@ -107,6 +107,10 @@ export const FIRST: readonly Asking[] = [
   ['refused error notice', ['AppToasts', 'Field', 'Standing']],
   ['severity badge', ['Badge']],
   ['empty state', ['Standing']],
+  // Asked by the card that made the part (moonglass-448).
+  ['select and move shapes on my own canvas', ['StagePicks']],
+  ['drag and resize things in an animation while it plays', ['StagePicks']],
+  ['handles to resize what is drawn on a stage', ['StagePicks']],
 ];
 
 /** Asked on the same day by another fresh agent, of the list as `FIRST` had left it: a fire brigade, a museum, a furnace. */

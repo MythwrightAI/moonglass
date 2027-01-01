@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.466.0 (2026-12-31)
+
+- `StagePicks` is laid over a stage the app draws (a canvas, an SVG, a `SceneView`): things on it are pointed at, chosen,
+  carried and pulled larger by the pointer, a finger and the keys, also while it plays, snapping to each other. The app
+  says what is there (`things`), draws what is moved (`onShow`) and keeps or refuses it (`onChange`); something dragged in
+  from beside is told with where (`accepts`, `onDropped`).
+- A frame or thing pulled by a handle holds only the side that moves to the smallest (8), and never to more than it had:
+  on `FrameCanvas` a thin frame no longer grows on the side nobody pulled.
+- `SceneView` says where its marks are: `onReady` is given `places`, to be asked at any moment for each mark's key,
+  words, box and turn as they were last drawn, half way through a glide too (`MarkPlace`). It draws nothing by itself.
+- `CanvasMarks` outlines a turned box: a selected or pointed at box may have an `angle`, its name standing upright over
+  the box round it, with no handles. Without one it is drawn as before.
+- The rules for picking, carrying and pulling things on a stage an app draws (`thingAt`, `carried`, `pulled`,
+  `handleAt`, `fittedIn`, `roundOf`, `StageThing`) come with it (decision 0237). The scene is accepted (0212). An app has
+  nothing to do.
+
 ## 0.465.0 (2026-12-31)
 
 - `SwatchList`: a list of an app's own colours, each with a name and how often it is used. A colour is changed in one place,

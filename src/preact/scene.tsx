@@ -1,11 +1,12 @@
 // <SceneView app={app} marks={marks} label="Waiting for service" />
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import { changes, picture, type Ease, type Mark, type Pose } from '../core/scene.ts';
+import { changes, picture, placesOf, type Ease, type Mark, type MarkPlace, type Pose } from '../core/scene.ts';
+import { fittedIn } from '../core/stagepicks.ts';
 import { calmOf } from '../core/presence.ts';
 import { lookOf } from '../core/simstage.ts';
 import { leastWords } from './scale.ts';
-import { paintScene } from './scenepaint.ts';
+import { FIELD, paintScene, smallestText } from './scenepaint.ts';
 
 /** A glide between two lists of marks, where none is said. */
 const GLIDE = { ms: 180, ease: 'linear' } as const;
@@ -21,17 +22,22 @@ export interface SceneViewProps {
    * no keys, and new marks are there at once.
    */
   still?: boolean;
+  /**
+   * Told once the stage is there, with `places`, to be asked whenever somebody wants to know where the marks are as they
+   * were last drawn, half way through a glide too, in the field's 1000 by 600. Asking draws nothing.
+   */
+  onReady?: (places: () => MarkPlace[]) => void;
 }
 
 /** A stage of moving shapes, icons, words and packets on links from plain data. @panel */
-export function SceneView({ app, marks, label, glide, still = false }: SceneViewProps) {
+export function SceneView({ app, marks, label, glide, still = false, onReady }: SceneViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [chosen, choose] = useState<string | null>(null);
   const index = Math.max(0, marks.findIndex(m => m.key === chosen));
   const active = still || chosen === null ? undefined : marks[index];
   const update = useRef<(list: readonly Mark[], focus?: string) => void>(() => {});
-  const asked = useRef({ glide, still });
-  asked.current = { glide, still };
+  const asked = useRef({ glide, still, onReady });
+  asked.current = { glide, still, onReady };
 
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -103,6 +109,17 @@ export function SceneView({ app, marks, label, glide, still = false }: SceneView
     const observer = new MutationObserver(resize);
     observer.observe(document.documentElement, { attributes:true, attributeFilter:['style','class','data-motion','data-motion-choice','data-theme','data-light','data-tier'] });
     window.addEventListener('resize',resize);
+    const wide = (text: string, size: number) => {
+      g.save();
+      g.font = `${size}px system-ui`;
+      const width = g.measureText(text).width;
+      g.restore();
+      return width;
+    };
+    asked.current.onReady?.(() => {
+      const fit = fittedIn(FIELD, el);
+      return fit ? placesOf(poses, wide, smallestText(least,ratio,fit.scale)) : [];
+    });
     return () => {
       stop();
       size.disconnect();

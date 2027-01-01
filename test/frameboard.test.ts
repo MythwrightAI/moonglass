@@ -147,3 +147,14 @@ test('Enter chooses by centre, keeping the first tie and looking beyond what is 
   assert.equal(nearestFrame(BOARD3, { x: 251, y: 50 })?.id, 'b');
   assert.equal(nearestFrame(BOARD3, { x: 0, y: 9000 })?.id, 'c');
 });
+
+test('A thin frame pulled holds only the side that moves to the smallest, and never to more than it had', () => {
+  const bar = { x: 10, y: 10, width: 200, height: 5 };
+  const dot = { x: 400, y: 10, width: 4, height: 4 };
+  const thin = [{ id: 'bar', name: 'Bar', box: bar }, { id: 'dot', name: 'Dot', box: dot }];
+  assert.deepEqual(resizedBy(thin, 'bar', 'e', 0, 0, 1).boxes.get('bar'), bar);
+  assert.deepEqual(resizedBy(thin, 'dot', 'nw', 0, 0, 1).boxes.get('dot'), dot);
+  assert.deepEqual(resizedBy(thin, 'bar', 's', 0, -3, 1).boxes.get('bar'), bar);
+  assert.deepEqual(resizedBy(thin, 'bar', 'w', 500, 0, 1).boxes.get('bar'), { x: 202, y: 10, width: BOARD.smallest, height: 5 });
+  assert.deepEqual(resizedBy(thin, 'dot', 'se', -100, 20, 1).boxes.get('dot'), { x: 400, y: 10, width: 4, height: 24 });
+});
