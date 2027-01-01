@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.464.0 (2026-12-31)
+
+- A timeline's data can hold moments beside its spans (`Timeline.moments`): what happens at one time, on a track, on its
+  own or belonging to a span. `addMoment`, `moveMoment` and `removeMoments` change them, the edits of spans take them
+  along, `snapPoints` and `lengthOf` count them, and `spanOrMomentBeside` goes from one thing to the next. `TimelineView`
+  does not draw them yet. A line without moments gets what it had: an app has nothing to do.
+
 ## 0.463.0 (2026-12-31)
 
 - A board in the messaging template's list can be of the app's own kind. A kind registered in `things` draws it in the

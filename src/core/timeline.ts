@@ -3,6 +3,9 @@
 // where it is put, and never over another) and ripple (what comes after on the track moves up or down to close the
 // gap or make room). Times are in seconds and land on frames.
 //
+// Beside the spans a line may hold moments (decision 0235): what happens at one time, on a track, on its own or belonging
+// to a span. One that belongs goes with its span and is held inside it, and no edit but taking away loses one.
+//
 // Each edit takes a timeline and gives a new one; a drag calls it again with the timeline from before the drag, so
 // calling it off is giving that one back. `TimelineView` draws it; the video template is one over clips of media.
 
@@ -53,13 +56,28 @@ export interface Clip extends Span {
   transition?: string;
 }
 
+/** Something that happens at one time, on a track. Its id is no span's. */
+export interface Moment {
+  id: string;
+  track: string;
+  /** When it is on the timeline. */
+  at: number;
+  name: string;
+  /** One of the look's eight colours, 1 to 8. */
+  tone?: number;
+  /** The span it belongs to, by its id: it goes with that span and stays inside it. One that is not there counts as none. */
+  span?: string;
+}
+
 export interface Timeline<S extends Span = Clip> {
   /** Top to bottom as drawn: the video tracks (the top one over the others), then the audio. */
   tracks: Track[];
   clips: S[];
+  /** What happens at one time, beside what lasts; none where the key is left out. */
+  moments?: Moment[];
   /** How many steps a second has: every time lands on one. 1 where what is counted is whole (steps, days). */
   fps: number;
-  /** The number the next clip made by a split or an insert is given. */
+  /** The number the next clip made by a split or an insert, or the next moment added, is given. */
   next: number;
 }
 
@@ -91,9 +109,87 @@ export function onTrack<S extends Span>(line: Timeline<S>, track: string, except
   return line.clips.filter((one) => one.track === track && one.id !== except).sort((a, b) => a.start - b.start);
 }
 
-/** Where the last clip ends. */
+export const momentOf = (line: Timeline<Span>, id: string) => line.moments?.find((one) => one.id === id);
+
+/** The span a moment belongs to, where it names one that is there. */
+const ownerOf = <S extends Span>(line: Timeline<S>, moment: Pick<Moment, 'span'>) => (moment.span === undefined ? undefined : clipOf(line, moment.span));
+
+/** A time for a moment: on a step, never before 0, and inside the span it belongs to. */
+const held = (at: number, owner: Span | undefined, fps: number) => tidy(owner ? Math.min(end(owner), Math.max(owner.start, at)) : Math.max(0, at), fps);
+
+/**
+ * The number of the next id made with `prefix`, from `line.next` on, passing over what a moment is called or names as its
+ * span, and over `taken`.
+ */
+function freeNumber(line: Timeline<Span>, prefix: string, from: number, taken: readonly Span[] = []): number {
+  const used = new Set([...taken.map((one) => one.id), ...(line.moments ?? []).flatMap((one) => [one.id, one.span])]);
+  let n = from;
+  while (used.has(`${prefix}${n}`)) n += 1;
+  return n;
+}
+
+/** Where a time goes as room `by` long opens at `from`, or, less than 0, as the stretch that long from `from` is closed. */
+function roomAt(at: number, from: number, by: number): number {
+  if (by >= 0) return at >= from - 1e-9 ? at + by : at;
+  return at >= from - by - 1e-9 ? at + by : Math.min(at, from);
+}
+
+/**
+ * `next`, an edit of the spans of `before`, with the moments brought after it. One that belongs to a span goes by as far as
+ * the span's start went (what is in the span `trimmed` names goes as far as that says), held in the span and on its track;
+ * a free one goes where `free` says for its track.
+ */
+function withMoments<S extends Span>(before: Timeline<S>, next: Timeline<S>, free?: (at: number, track: string) => number, trimmed?: { id: string; by: number }): Timeline<S> {
+  if (!before.moments) return next;
+  const moments = before.moments.map((one) => {
+    const was = ownerOf(before, one);
+    const now = was && clipOf(next, was.id);
+    const at = now ? held(one.at + (trimmed?.id === now.id ? trimmed.by : now.start - was.start), now, next.fps) : free ? tidy(free(one.at, one.track), next.fps) : one.at;
+    const track = now ? now.track : one.track;
+    return at === one.at && track === one.track ? one : { ...one, at, track };
+  });
+  return { ...next, moments };
+}
+
+/**
+ * A moment put on `track` at `at`, and given the next id. One that belongs to a span stands on that span's track, held
+ * from its start to its end. A locked track takes none: the line is given back, and no id.
+ */
+export function addMoment<S extends Span>(line: Timeline<S>, moment: Omit<Moment, 'id' | 'track' | 'at'>, track: string, at: number): { line: Timeline<S>; id: string } {
+  const owner = ownerOf(line, moment);
+  const into = trackOf(line, owner?.track ?? track);
+  if (!into || into.locked) return { line, id: '' };
+  const n = freeNumber(line, 'm', line.next, line.clips);
+  const made: Moment = { ...moment, id: `m${n}`, track: into.id, at: held(onFrame(at, line.fps), owner, line.fps) };
+  return { line: { ...line, next: n + 1, moments: [...(line.moments ?? []), made] }, id: made.id };
+}
+
+/**
+ * A moment moved to `at` on `track`, a track of its own kind. One that belongs to a span stays on the span's track and
+ * inside the span, whatever is asked. A locked track gives none and takes none.
+ */
+export function moveMoment<S extends Span>(line: Timeline<S>, id: string, at: number, track: string): Timeline<S> {
+  const moment = momentOf(line, id);
+  if (!moment) return line;
+  const owner = ownerOf(line, moment);
+  const from = trackOf(line, owner?.track ?? moment.track);
+  const to = owner ? from : trackOf(line, track);
+  if (!from || !to || from.locked || to.locked || from.kind !== to.kind) return line;
+  const time = held(onFrame(at, line.fps), owner, line.fps);
+  if (time === moment.at && to.id === moment.track) return line;
+  return { ...line, moments: line.moments!.map((one) => (one.id === id ? { ...one, at: time, track: to.id } : one)) };
+}
+
+/** Moments taken away, but for those on a locked track. */
+export function removeMoments<S extends Span>(line: Timeline<S>, ids: readonly string[]): Timeline<S> {
+  const left = line.moments?.filter((one) => !ids.includes(one.id) || trackOf(line, one.track)?.locked);
+  return !left || left.length === line.moments!.length ? line : { ...line, moments: left };
+}
+
+/** Where the last clip ends, or the last moment is. */
 export function lengthOf(line: Timeline<Span>): number {
-  return line.clips.reduce((most, one) => Math.max(most, end(one)), 0);
+  const clips = line.clips.reduce((most, one) => Math.max(most, end(one)), 0);
+  return (line.moments ?? []).reduce((most, one) => Math.max(most, one.at), clips);
 }
 
 /** The clips under a time. */
@@ -107,10 +203,14 @@ export function shownAt<S extends Span>(line: Timeline<S>, time: number): S[] {
   return line.tracks.filter((one) => one.kind === 'video').flatMap((track) => at.filter((clip) => clip.track === track.id));
 }
 
-/** The times a drag sticks to: the start, the playhead, and each clip's edges but those of `except`. */
+/**
+ * The times a drag sticks to: the start, the playhead, each clip's edges and each moment, but those of `except` and the
+ * moments that belong to a span named there.
+ */
 export function snapPoints(line: Timeline<Span>, playhead: number, except: readonly string[] = []): number[] {
   const points = new Set([0, playhead]);
   for (const one of line.clips) if (!except.includes(one.id)) points.add(one.start).add(end(one));
+  for (const one of line.moments ?? []) if (!except.includes(one.id) && !(one.span !== undefined && except.includes(one.span))) points.add(one.at);
   return [...points].sort((a, b) => a - b);
 }
 
@@ -129,7 +229,7 @@ export function snapTo(time: number, points: readonly number[], within: number):
 
 /** The edit points, every clip's edges, for going from one to the next. */
 export function editPoints(line: Timeline<Span>): number[] {
-  return snapPoints(line, 0).filter((one, i, all) => i === 0 || one - all[i - 1]! > 1e-9);
+  return snapPoints({ ...line, moments: [] }, 0).filter((one, i, all) => i === 0 || one - all[i - 1]! > 1e-9);
 }
 
 /** The start nearest `start` where a clip `duration` long fits among `others` (on one track, earliest first). */
@@ -175,14 +275,20 @@ export function moveClip<S extends Span>(line: Timeline<S>, id: string, start: n
   const wanted = Math.max(0, onFrame(start, line.fps));
   if (mode === 'free') {
     const at = tidy(freePlace(onTrack(line, track, id), wanted, clip.duration), line.fps);
-    return { ...line, clips: line.clips.map((one) => (one.id === id ? { ...one, start: at, track } : one)) };
+    return withMoments(line, { ...line, clips: line.clips.map((one) => (one.id === id ? { ...one, start: at, track } : one)) });
   }
   // Ripple: close the gap where it was, then open one where it goes.
   const closed = shifted(line.clips, clip.track, end(clip), -clip.duration, line.fps, id);
   const others = closed.filter((one) => one.track === track && one.id !== id).sort((a, b) => a.start - b.start);
   const at = tidy(insertPoint(others, wanted), line.fps);
   const opened = shifted(closed, track, at, clip.duration, line.fps, id);
-  return { ...line, clips: opened.map((one) => (one.id === id ? { ...one, start: at, track } : one)) };
+  const next = { ...line, clips: opened.map((one) => (one.id === id ? { ...one, start: at, track } : one)) };
+  // Put back where it was, it has closed no room and opened none: the free moments under it stay.
+  if (track === clip.track && Math.abs(at - clip.start) < 1e-9) return withMoments(line, next);
+  return withMoments(line, next, (time, on) => {
+    const left = on === clip.track ? roomAt(time, clip.start, -clip.duration) : time;
+    return on === track ? roomAt(left, at, clip.duration) : left;
+  });
 }
 
 /**
@@ -200,12 +306,15 @@ export function trimClip<S extends Span>(line: Timeline<S>, id: string, edge: 's
   /** Where in its source it starts, moved by `by`; nothing for one cut from nothing. */
   const cutBy = (by: number) => (clip.in === undefined ? {} : { in: tidy(cut + by, line.fps) });
   let shift = 0;
+  /** In ripple mode: the time from which room opens or closes on the track, and how far what is in the span moves up. */
+  let [from, up] = [end(clip), 0];
   if (edge === 'end') {
     let most = clip.start + whole - cut;
     if (mode === 'free') most = Math.min(most, others.find((one) => one.start >= end(clip) - 1e-9)?.start ?? Infinity);
     const now = Math.min(most, Math.max(clip.start + min, time));
     changed = { ...clip, duration: tidy(now - clip.start, line.fps) };
     shift = mode === 'ripple' ? changed.duration - clip.duration : 0;
+    from = Math.min(end(clip), end(changed));
   } else if (mode === 'free') {
     const before = [...others].reverse().find((one) => end(one) <= clip.start + 1e-9);
     const lowest = Math.max(before ? end(before) : 0, clip.in === undefined ? 0 : clip.start - cut);
@@ -217,9 +326,10 @@ export function trimClip<S extends Span>(line: Timeline<S>, id: string, edge: 's
     const by = Math.max(clip.in === undefined ? -Infinity : -cut, Math.min(clip.duration - min, time - clip.start));
     changed = { ...clip, ...cutBy(by), duration: tidy(clip.duration - by, line.fps) };
     shift = -by;
+    [from, up] = [clip.start, by];
   }
   const clips = shifted(line.clips, clip.track, end(clip), shift, line.fps, id).map((one) => (one.id === id ? changed : one));
-  return { ...line, clips };
+  return withMoments(line, { ...line, clips }, (time, on) => (on === clip.track && shift ? roomAt(time, from, shift) : time), { id, by: -up });
 }
 
 /**
@@ -231,6 +341,8 @@ export function splitAt<S extends Span>(line: Timeline<S>, time: number, only: r
   const min = least(line);
   let next = line.next;
   const made: string[] = [];
+  /** The second half's id, by the first's. */
+  const halves = new Map<string, string>();
   const clips: S[] = [];
   for (const one of line.clips) {
     const cut = (!only.length || only.includes(one.id)) && !trackOf(line, one.track)?.locked && at - one.start >= min - 1e-9 && end(one) - at >= min - 1e-9;
@@ -239,36 +351,51 @@ export function splitAt<S extends Span>(line: Timeline<S>, time: number, only: r
       continue;
     }
     const first = tidy(at - one.start, line.fps);
+    next = freeNumber(line, 'c', next);
     const id = `c${next}`;
     next += 1;
     made.push(id);
+    halves.set(one.id, id);
     clips.push({ ...one, duration: first }, { ...one, id, start: tidy(at, line.fps), ...(one.in === undefined ? {} : { in: tidy(one.in + first, line.fps) }), duration: tidy(one.duration - first, line.fps) });
   }
-  return { line: { ...line, clips, next }, made };
+  const moments = line.moments?.map((one) => {
+    const second = one.span === undefined || one.at < tidy(at, line.fps) - 1e-9 ? undefined : halves.get(one.span);
+    return second ? { ...one, span: second } : one;
+  });
+  return { line: { ...line, clips, next, ...(moments ? { moments } : {}) }, made };
 }
 
-/** Clips taken away. Free: their places stay empty. Ripple: what came after each moves up to close its gap. */
+/**
+ * Clips taken away, and the moments that belong to them. Free: their places stay empty. Ripple: what came after each moves
+ * up to close its gap.
+ */
 export function removeClips<S extends Span>(line: Timeline<S>, ids: readonly string[], mode: EditMode): Timeline<S> {
   const going = line.clips.filter((one) => ids.includes(one.id) && !trackOf(line, one.track)?.locked).sort((a, b) => b.start - a.start);
   let clips = line.clips.filter((one) => !going.includes(one));
   if (mode === 'ripple') for (const one of going) clips = shifted(clips, one.track, end(one), -one.duration, line.fps);
-  return { ...line, clips };
+  const moments = line.moments?.filter((one) => !going.some((clip) => clip.id === one.span));
+  const before = moments ? { ...line, moments } : line;
+  // The latest first, as the spans close up.
+  const free = (time: number, on: string) => (mode === 'ripple' ? going.reduce((at, one) => (one.track === on ? roomAt(at, one.start, -one.duration) : at), time) : time);
+  return withMoments(before, { ...before, clips }, free);
 }
 
 /** A new clip put on `track` at `at`, free or rippling what comes after; it is given the next id. */
 export function insertClip<S extends Span>(line: Timeline<S>, clip: Omit<S, 'id' | 'track' | 'start'>, track: string, at: number, mode: EditMode): { line: Timeline<S>; id: string } {
-  const id = `c${line.next}`;
+  const n = freeNumber(line, 'c', line.next);
+  const id = `c${n}`;
   const into = trackOf(line, track);
   if (!into || into.locked) return { line, id: '' };
   const others = onTrack(line, track);
   const wanted = Math.max(0, onFrame(at, line.fps));
   if (mode === 'free') {
     const start = tidy(freePlace(others, wanted, clip.duration), line.fps);
-    return { line: { ...line, next: line.next + 1, clips: [...line.clips, { ...clip, id, track, start } as unknown as S] }, id };
+    return { line: { ...line, next: n + 1, clips: [...line.clips, { ...clip, id, track, start } as unknown as S] }, id };
   }
   const start = tidy(insertPoint(others, wanted), line.fps);
   const clips = shifted(line.clips, track, start, clip.duration, line.fps);
-  return { line: { ...line, next: line.next + 1, clips: [...clips, { ...clip, id, track, start } as unknown as S] }, id };
+  const next = { ...line, next: n + 1, clips: [...clips, { ...clip, id, track, start } as unknown as S] };
+  return { line: withMoments(line, next, (time, on) => (on === track ? roomAt(time, start, clip.duration) : time)), id };
 }
 
 /** Whether two clips on one track overlap anywhere: never, after any edit here. */
@@ -318,6 +445,22 @@ export function spanBeside<S extends Span>(line: Timeline<S>, id: string | null,
   const now = all.findIndex((one) => one.id === id);
   if (now < 0) return (way > 0 ? all.find((one) => end(one) > at) : [...all].reverse().find((one) => one.start <= at)) ?? all[0] ?? null;
   return all[now + way] ?? null;
+}
+
+/**
+ * The span or moment before or after one, by time, then by track, a span before a moment; the first at or after `at` where
+ * none is chosen.
+ */
+export function spanOrMomentBeside<S extends Span>(line: Timeline<S>, id: string | null, way: -1 | 1, at = 0): S | Moment | null {
+  const place = (track: string) => line.tracks.findIndex((one) => one.id === track);
+  const all = [...line.clips.map((one) => ({ one: one as S | Moment, from: one.start, to: end(one) })), ...(line.moments ?? []).map((one) => ({ one: one as S | Moment, from: one.at, to: one.at }))].sort(
+    (a, b) => a.from - b.from || place(a.one.track) - place(b.one.track),
+  );
+  const now = all.findIndex((each) => each.one.id === id);
+  if (now >= 0) return all[now + way]?.one ?? null;
+  // A span is still to come while it has not ended; a moment, while it is not past.
+  const near = way > 0 ? all.find((each) => (each.to > each.from ? each.to > at : each.from >= at)) : [...all].reverse().find((each) => each.from <= at);
+  return (near ?? all[0])?.one ?? null;
 }
 
 /** A time in a person's words: `0:07.5`, `12:30`, `1:02:30`, its parts of a second only where `fps` has them and `fine` asks. */

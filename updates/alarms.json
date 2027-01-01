@@ -11,6 +11,7 @@
     "src/core/graph#GraphNode.beside": "as before",
     "src/preact/graphpaint#GraphPaint.stoodOff": "as before",
     "src/core/tour#TourHeard.panel": "as before",
+    "src/core/timeline#Timeline.moments": "as before",
     "src/core/tour#TourStep.within": "as before",
     "src/core/tour#tourFind.open": "as before",
     "src/core/tour#tourFind.within": "as before",
