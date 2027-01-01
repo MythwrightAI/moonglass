@@ -18,7 +18,9 @@ export type Mark = Common & (
       /** How far it stands turned about its centre (0); it glides by the number, so 2π more is a whole turn. */
       angle?: number;
       /** The mark it comes out of as it arrives, and goes back into as it leaves, by its key. */
-      from?: string })
+      from?: string;
+      /** Its path goes from the old one to the new as its place does, every point straight to where it will be: an arm and what it holds. */
+      bends?: boolean })
   | { kind: 'link'; from: string; to: string; route?: Route; arrow?: boolean }
   | { kind: 'dot'; link: string; at: number }
 );
@@ -42,6 +44,29 @@ function settled(mark: Mark): Pose {
     at: mark.kind === 'dot' ? mark.at : 0, alpha: 1, angle: 'x' in mark && Number.isFinite(mark.angle) ? mark.angle! : 0,
     light: 0 };
 }
+
+/** What a path is written with: its letters, and its numbers. */
+function written(path: string): { letters: string; numbers: number[] } {
+  const numbers: number[] = [];
+  const letters = path.replace(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/gi, n => (numbers.push(Number(n)), '#')).replace(/[\s,]+/g, '');
+  return { letters, numbers };
+}
+
+/**
+ * The path between two that are written alike, with the same letters and as many numbers to each, or nothing where they are
+ * not, or are the same. An arc's flags have nothing between them, so one with an arc never bends.
+ */
+export function bending(from: string, to: string): ((t: number) => string) | undefined {
+  if (from === to) return undefined;
+  const a = written(from), b = written(to);
+  if (a.letters !== b.letters || a.numbers.length !== b.numbers.length || /a/i.test(a.letters)) return undefined;
+  const parts = a.letters.split('#');
+  return t => parts.map((part,i) => part + (i < b.numbers.length ? ' ' + Number(mix(a.numbers[i]!,b.numbers[i]!,t).toFixed(3)) : '')).join('');
+}
+
+/** How the path of `was` bends into that of `mark`, where this one asks for it. */
+const bendOf = (was: Mark | undefined, mark: Mark) =>
+  was && 'x' in was && 'x' in mark && mark.bends && was.path !== undefined && mark.path !== undefined ? bending(was.path, mark.path) : undefined;
 
 /** The key a mark with a place says it comes out of, where that is not its own; a link's `from` is its end. */
 const source = (mark: Mark) => ('x' in mark && mark.from !== mark.key ? mark.from : undefined);
@@ -76,10 +101,10 @@ export function changes(before: readonly Pose[], marks: readonly Mark[]) {
     }
     const effect = was?.mark.effect !== mark.effect ? mark.effect : undefined;
     // `shows` is the alpha it goes to on the way; at the end, `to` alone says what is there.
-    return { from, to, effect, shows: to.alpha, unseen: !was?.alpha };
+    return { from, to, effect, bend: bendOf(was?.mark, mark), shows: to.alpha, unseen: !was?.alpha };
   });
   for (const was of old.values()) {
-    const row = { from: was, to: { ...was, alpha: 0, leaving: true } as Pose, effect: undefined, shows: 0, unseen: false };
+    const row = { from: was, to: { ...was, alpha: 0, leaving: true } as Pose, effect: undefined, bend: undefined, shows: 0, unseen: false };
     const key = source(was.mark);
     if (parents.has(was.key)) {
       // It has become those that came out of it: kept unseen, for the links that end at it.
@@ -102,7 +127,7 @@ export function changes(before: readonly Pose[], marks: readonly Mark[]) {
       row.shows = 0;
       row.effect = undefined;
     }
-    moving ||= !!row.effect || from.alpha !== 1 || from.x !== to.x || from.y !== to.y || from.size !== to.size ||
+    moving ||= !!row.effect || !!row.bend || from.alpha !== 1 || from.x !== to.x || from.y !== to.y || from.size !== to.size ||
       from.height !== to.height || from.at !== to.at || from.angle !== to.angle || !!from.light;
   }
   return { rows, moving: moving || old.size > 0 };
@@ -122,21 +147,21 @@ export function eased(t: number, ease: Ease = 'linear'): number {
 }
 
 /**
- * The exact target at completion, including after interrupting a glide. Places, sizes, angles, fading and the dots go by
- * the eased time; a gesture (pulse, shake, light, spin) by the plain one, so that it keeps its shape.
+ * The exact target at completion, including after interrupting a glide. Places, sizes, angles, paths that bend, fading and
+ * the dots go by the eased time; a gesture (pulse, shake, light, spin) by the plain one, so that it keeps its shape.
  */
 export function picture(move: ReturnType<typeof changes>, fraction: number, ease: Ease = 'linear'): Pose[] {
   const t = Math.max(0, Math.min(1, fraction));
   const e = eased(t, ease);
   const wave = Math.sin(Math.PI*t);
   const out: Pose[] = [];
-  for (const { from, to, effect, shows } of move.rows) {
+  for (const { from, to, effect, bend, shows } of move.rows) {
     if (t === 1) {
       if (to.alpha) out.push(to);
       continue;
     }
     const scale = effect === 'pulse' ? 1 + wave*.35 : 1;
-    out.push({ key: to.key, mark: to.mark,
+    out.push({ key: to.key, mark: bend ? { ...to.mark, path: bend(e) } as Mark : to.mark,
       x: mix(from.x,to.x,e) + (effect === 'shake' ? wave*Math.sin(t*8*Math.PI)*8 : 0),
       y: mix(from.y,to.y,e), size: mix(from.size,to.size,e)*scale,
       height: mix(from.height,to.height,e)*scale, at: mix(from.at,to.at,e),

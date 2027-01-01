@@ -210,7 +210,10 @@ mountTemplate(simulation, root, { options: { title: 'A wood' }, code: { model: w
   so 2π more is a whole turn and less turns it back; `spin` turns once on top of it. It may say `from`, the key of the
   mark it comes out of: as it arrives it begins at that one's place, size and angle, and as it leaves while that one is in
   the new list it goes back into it, so a run stepped back shows the same way backwards. A mark that others come out of
-  and that is gone itself is no longer drawn; a link and a dot fade as ever. Arrow keys walk the list. For a drawing by itself, in a drawer for one, `glide={{ ms: 900, ease:
+  and that is gone itself is no longer drawn; a link and a dot fade as ever. A `path` may say `bends: true`: its outline then goes
+  point by point from the old one to the new as its place does, so that an arm and the stick in its hand move as one. Both
+  outlines are written with the same letters and as many numbers, and with no arc (`A`); any other changes at once, as
+  without the word. Arrow keys walk the list. For a drawing by itself, in a drawer for one, `glide={{ ms: 900, ease:
   'in-out' }}` says how long the glide to new marks takes (180 ms) and how it goes (`linear`, `in`, `out` or `in-out`;
   `linear` where not said), and `still` makes it a picture and nothing else: said by its label (hidden from a screen
   reader where that is empty), no Tab stop and no keys, new marks there at once. Try Queue, Network, Rally and Split in Parameters at

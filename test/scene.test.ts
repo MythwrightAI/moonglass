@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changes, picture, along, eased, placesOf, played, type Mark, type Step } from '../src/core/scene.ts';
+import { bending, changes, picture, along, eased, placesOf, played, type Mark, type Step } from '../src/core/scene.ts';
 import { lookOf, stageProblems } from '../src/core/simstage.ts';
 import { fittedIn } from '../src/core/stagepicks.ts';
 import { paintScene, smallestText } from '../src/preact/scenepaint.ts';
@@ -359,4 +359,44 @@ test('Where a pose is painted is where it is said to be, for every kind, at two 
   } finally {
     globalThis.Path2D = held;
   }
+});
+
+const arm = (path: string, more = {}): Mark => ({ key: 'arm', kind: 'path', x: 50, y: 50, size: 24, words: 'an arm', path, ...more });
+test('a path that bends goes point by point with the place of what it holds, and is exactly itself at the end', () => {
+  const stick = (x: number): Mark => ({ key: 'stick', kind: 'path', x, y: 0, size: 24, words: 'a stick', path: 'M0 0l4 0' });
+  const [low, high] = [arm('M0 0l4 8', { bends: true }), arm('M0 0l8-4', { bends: true })];
+  const move = changes(picture(changes([], [low, stick(4)]), 1), [high, stick(8)]);
+  const numbers = (path: string) => path.match(/-?[\d.]+/g)!.map(Number);
+  for (const at of [0, .25, .5, .9]) {
+    const [bent, held] = picture(move, at);
+    const [, , x] = numbers((bent!.mark as { path: string }).path);
+    assert.ok(Math.abs(x! - held!.x) < .001, `at ${at} the hand is where the stick is`);
+  }
+  assert.equal((picture(move, 1)[0]!.mark as { path: string }).path, 'M0 0l8-4');
+});
+test('a path alone is enough to move, and one broken off goes on from where it was', () => {
+  const first = picture(changes([], [arm('M0 0l4 8')]), 1);
+  const move = changes(first, [arm('M0 0l8 0', { bends: true })]);
+  assert.equal(move.moving, true);
+  const back = changes(picture(move, .5), [arm('M0 0l4 8', { bends: true })]);
+  assert.equal((picture(back, 0)[0]!.mark as { path: string }).path, 'M 0 0l 6 4');
+});
+test('a path that does not ask for it, or is written otherwise, changes at once as before', () => {
+  const first = picture(changes([], [arm('M0 0l4 8')]), 1);
+  assert.equal(changes(first, [arm('M0 0l8 0')]).moving, false);
+  for (const other of ['M0 0L4 8', 'M0 0l4 8 1 1', 'M0 0l4 8z']) assert.equal(bending('M0 0l4 8', other), undefined, other);
+  assert.equal(bending('M0 0a4 4 0 0 1 2 2', 'M0 0a4 4 0 1 0 2 2'), undefined, 'the flags of an arc have nothing between them');
+  assert.equal(bending('M10.4 7.7l3.2-2.8 2.7-4.1', 'M10.4 7.7l3.2-.9 2.7-2.3')!(1), 'M 10.4 7.7l 3.2 -0.9 2.7 -2.3');
+});
+test('a path that bends also turns, and one that leaves keeps the outline it had got to', () => {
+  const first = picture(changes([], [arm('M0 0l4 8')]), 1);
+  const half = picture(changes(first, [arm('M0 0l8 0', { bends: true, angle: 1 })]), .5);
+  assert.deepEqual([half[0]!.angle, (half[0]!.mark as { path: string }).path], [.5, 'M 0 0l 6 4']);
+  const going = picture(changes(half, []), .5)[0]!;
+  assert.deepEqual([going.leaving, (going.mark as { path: string }).path], [true, 'M 0 0l 6 4']);
+});
+test('a picture that plays bends at the ease of its step', () => {
+  const steps: Step[] = [{ marks: [arm('M0 0l4 8')], rest: 0 }, { marks: [arm('M0 0l8 0', { bends: true })], ms: 100, ease: 'in' }];
+  const path = (time: number) => (played(steps, time).poses[0]!.mark as { path: string }).path;
+  assert.deepEqual([path(50), path(100)], ['M 0 0l 5 6', 'M0 0l8 0']);
 });

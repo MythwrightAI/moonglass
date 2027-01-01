@@ -278,3 +278,4 @@ that exists, and this index to every entry with its status and date.
 | [0236](0236-named-colours-tied-by-id.md) | An app's named colours are tied by their id, told one way, and asked about before they go | accepted | 2026-12-31 |
 | [0237](0237-picking-on-any-stage-is-a-part-laid-over-it.md) | Picking on any stage is one part laid over it, not one more stage | accepted | 2026-12-31 |
 | [0238](0238-a-tall-message-is-seen-from-its-top.md) | A message taller than the list is seen from its top as it comes | accepted | 2027-01-01 |
+| [0239](0239-an-outline-may-bend-into-the-next.md) | An outline may bend into the next, where it says so | accepted | 2027-01-01 |

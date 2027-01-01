@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.472.0 (2027-01-01)
+
+- In a drawing of marks a shape given as a `path` can go from its old outline to its new one as softly as shapes go from
+  place to place, so that an arm and the stick in its hand move as one. An app asks for it shape by shape, with `bends`;
+  both outlines are written with the same letters and as many numbers, and one with an arc changes at once. Drawings that
+  do not ask for it move as they did, and an app has nothing to do. The same is in 0.438.1, a version of its own beside
+  this line, where a path that bends could not yet also say `angle` or `from`.
+
 ## 0.471.0 (2027-01-01)
 
 - A `MessageList` read at its end now shows a message taller than its room from its first line as it comes, and a line
