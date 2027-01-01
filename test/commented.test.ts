@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countSaid, heardSaid, placeOf, readNow } from '../src/core/commented.ts';
+import { countSaid, heardSaid, paragraphsOf, placeOf, readNow } from '../src/core/commented.ts';
 
 const said = (...who: string[]) => who.map((one, at) => ({ id: `${at}`, who: one, text: 'x' }));
 
@@ -34,6 +34,16 @@ test('a thread stands under the innermost item or note round its last words, els
   assert.equal(placeOf(['P', 'BLOCKQUOTE']), 1);
   assert.equal(placeOf(['TD', 'TR', 'TBODY', 'TABLE', 'DIV']), 4);
   assert.equal(placeOf([]), -1);
+});
+
+test('a plain text’s paragraphs are its lines that say something, each with where its first and last letters are', () => {
+  const text = 'Kale.\n\n  Beans \n \nLeeks.\r\nx\n';
+  const all = paragraphsOf(text);
+  assert.deepEqual(all.words, ['Kale.', 'Beans', 'Leeks.', 'x']);
+  assert.deepEqual(all.words.map((_, at) => text.slice(all.first[at], all.last[at]! + 1)), all.words);
+  assert.deepEqual(paragraphsOf('No line break'), { words: ['No line break'], first: [0], last: [12] });
+  assert.deepEqual(paragraphsOf(' \n\n'), { words: [], first: [], last: [] });
+  assert.deepEqual(paragraphsOf(''), { words: [], first: [], last: [] });
 });
 
 const PAGE = ['Beds', 'The kale is netted.', 'The beans are watered at dusk.', 'A line on the fence.', 'The hose is coiled.'];

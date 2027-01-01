@@ -3,7 +3,8 @@
 // scrolling: a paragraph put in or taken away further up, the block read changed or taken away, two versions at once, the
 // line of the list that is read, an app that puts the words back itself, a scroll as a version comes in, a comment opened,
 // sent and closed, what grows above held by the browser as ever, its anchoring given back, each layout to each, and code
-// the app draws in its page.
+// the app draws in its page. The same with a plain text (`CommentedText`, moonglass-459), by its lines: one with commented
+// words, one a comment runs into, the same words twice, one taller than the view, and a text of 5,000.
 //
 //   node test/commentedstill.mjs      needs no server
 
@@ -68,9 +69,9 @@ const readAt = (page, words, at = 12) => page.evaluate(({ words, at }) => (windo
 const sizes = (width) => ({ width, height: width > 500 ? 800 : 700 });
 
 /** A page with one thread far below what is read, opened, half an answer written in it, and read at `words`. */
-async function start(own, { layout, width, bare, words, putsBack, more = {} }) {
+async function start(own, { layout, width, bare, words, putsBack, blocks = BLOCKS, threads = [], more = {} }) {
   const page = await own({ viewport: sizes(width) }, { bare });
-  await page.evaluate(({ layout, text, putsBack, more }) => window.show({ layout, text, putsBack, ...more, threads: [window.thread('o', 'put away')] }), { layout, text: text(BLOCKS), putsBack, more });
+  await page.evaluate(({ layout, text, putsBack, threads, more }) => window.show({ layout, text, putsBack, ...more, threads: [['o', 'put away'], ...threads].map((each) => window.thread(...each)) }), { layout, text: text(blocks), putsBack, threads, more });
   await settle(page);
   if (layout === 'list') await page.click(LINE('put away'));
   else await page.$eval('.mg-thread[data-thread-id="o"]', (card) => card.click());
@@ -353,8 +354,222 @@ async function ownCode(own) {
   }
 }
 
+const TALL = Array.from({ length: 90 }, (_, n) => `Sentence ${n} of a paragraph taller than the view.`).join(' ');
+/** A plain text: lines with one break between them, a comment over a break, the same words twice, one taller than the view. */
+const PLAIN = [
+  ...filler(0, 8),
+  'The kale by the gate is netted.',
+  'The beans along the fence are watered at dusk.',
+  'The first bed is for the chard.\nThe second bed is for leeks.\nThe third bed rests.',
+  'The hose hangs by the tap.\nThe tap drips at night.',
+  'Water them.',
+  'The pots are in the shade.',
+  'Water them.',
+  'Close the gate.',
+  TALL,
+  'A line on the gatepost.',
+  'The hose is coiled and put away.',
+  ...filler(20, 25),
+];
+/** With a mark in sight the browser holds the text by it, and may be wrong: the other kinds have none in sight. */
+const MARKED = [['k', 'kale by'], ['t', 'tap.\nThe tap drips']];
+const without = (...gone) => text(PLAIN.filter((_, at) => !gone.includes(at)));
+const plainPut = (from, to) => text(PLAIN.map((block) => block.replace(from, to)));
+const plainAdded = added(NEW, PLAIN);
+const LINES = [
+  { kind: 'a paragraph', words: 'The beans along', changed: plainPut('The beans along the fence are watered at dusk.', 'The beans along the fence are watered at dusk, and once more at dawn where the ground is dry.'), gone: without(9), after: 'The first bed' },
+  { kind: 'a paragraph with commented words', threads: MARKED, words: 'The kale by', changed: plainPut('is netted.', 'is netted, and so is the cabbage.'), gone: without(8), after: 'The beans along' },
+  { kind: 'a line with one break before it', words: 'The second bed', changed: plainPut('for leeks.', 'for leeks and a row of onions.'), gone: plainPut('The second bed is for leeks.\n', ''), after: 'The third bed' },
+  { kind: 'a line its comment runs into', threads: MARKED, words: 'The tap drips', changed: plainPut('at night.', 'at night and has to be mended.'), gone: plainPut('\nThe tap drips at night.', ''), after: 'Water them' },
+  { kind: 'the second of two with the same words', words: 'again:Water them.', changed: text(PLAIN.map((block, at) => (at === 14 ? 'Water them. Twice.' : block))), now: 'Water them. Twice.', gone: without(14), after: 'Close the gate' },
+  { kind: 'one taller than the view', words: 'Sentence 45 of', changed: plainPut('Sentence 80 of a paragraph', 'Sentence 80, with more to say than it had before, of a paragraph'), gone: without(16), after: 'A line on the gatepost' },
+];
+
+/** A `CommentedText`: its paragraphs have no element of their own, and are held by where their first letter stands. */
+async function plainText(own) {
+  const beside = (page) => page.evaluate(() => document.querySelector('.mg-thread[data-thread-id="o"]').getBoundingClientRect().top - window.topOf('put away'));
+  for (const width of [1280, 400]) {
+    for (const bare of [false, true]) {
+      const how = `a plain text, ${width} px, ${bare ? 'the window scrolling' : 'in a box'}`;
+      const begin = (words, more = {}) => start(own, { layout: 'text', width, bare, words, blocks: PLAIN, ...more });
+      for (const one of LINES) {
+        for (const [what, next, watched, changed] of [
+          ['a paragraph added further up', [plainAdded]],
+          ['one taken away further up', [without(2)]],
+          ['the very one read changed', [one.changed], one.now, true],
+          ['the one read taken away', [one.gone], one.after],
+          ['something changed further down', [plainPut('Paragraph 30 of the page about the beds.', NEW)]],
+          ['two versions one right after the other', [plainAdded, added('And a second one.', [...PLAIN.slice(0, 2), NEW, ...PLAIN.slice(2)])]],
+        ]) {
+          const name = `${how}, ${one.kind}, ${what}`;
+          await step(name, async () => {
+            const page = await begin(one.words, { threads: one.threads });
+            await played(page, name, { words: one.words, next, watched, changed });
+            const apart = await beside(page);
+            said(Math.abs(apart) <= 2, `${name}: the comment stands beside its words (${apart.toFixed(0)} px apart)`);
+            await page.context().close();
+          });
+        }
+      }
+
+      const words = 'The beans along';
+      for (const [what, putsBack] of [['by where they stand', words], ['by how much taller its page is', 'height']]) {
+        const name = `${how}, an app that puts the words back itself ${what}`;
+        await step(name, async () => {
+          const page = await begin(words, { putsBack });
+          await played(page, name, { words, next: [plainAdded] });
+          await played(page, `${name}, with words put in below too`, { words, next: [added('One more.', [...PLAIN.slice(0, 2), NEW, ...PLAIN.slice(2), 'And one at the end.'])] });
+          await page.context().close();
+        });
+      }
+      // In a box of its own, the whole box goes down with what comes over it, as ever.
+      if (bare) {
+        const name = `${how}, a version that comes with a line over the text`;
+        await step(name, async () => {
+          const page = await begin(words);
+          await played(page, name, { words, next: [{ text: plainAdded, says: 'A new version' }] });
+          await page.context().close();
+        });
+      }
+      await step(`${how}, an app that goes elsewhere`, async () => {
+        const page = await begin(words, { more: { goesTo: 'Close the gate' } });
+        const tops = await page.evaluate(({ next }) => window.watch('Close the gate', next), { next: [plainAdded] });
+        const moved = furthest(tops, 100);
+        said(tops.length > 8 && Math.abs(moved) <= 1 && (await anchoring(page)) === '', `${how}: an app that goes to other words as it draws a version is left there (${moved.toFixed(0)} px off)`);
+        await page.context().close();
+      });
+
+      await step(`${how}, a scroll as a version comes in`, async () => {
+        for (const sameFrame of [false, true]) {
+          const page = await begin(words);
+          const told = await page.evaluate(({ words, next, sameFrame }) => new Promise((done) => {
+            requestAnimationFrame(() => {
+              const read = window.topOf(words);
+              window.scroller().scrollTop += 40;
+              const come = () => (window.again({ text: next }), setTimeout(() => done(window.topOf(words) - (read - 40)), 250));
+              if (sameFrame) come();
+              else requestAnimationFrame(come);
+            });
+          }), { words, next: plainAdded, sameFrame });
+          said(Math.abs(told) <= 1, `${how}: a reader’s scroll ${sameFrame ? 'in the very frame of a version' : 'a frame before a version'} is left as it is (${told.toFixed(0)} px off)`);
+          await page.context().close();
+        }
+      });
+
+      await step(`${how}, a text that becomes empty and comes back`, async () => {
+        const page = await begin(words);
+        for (const next of ['', text(PLAIN)]) {
+          await page.evaluate((next) => window.again({ text: next }), next);
+          await settle(page);
+          said((await anchoring(page)) === '' && page.errors.length === 0, `${how}: ${next ? 'a text that comes back' : 'a text that becomes empty'} fails nothing and leaves the anchoring on ${page.errors.join('; ')}`);
+        }
+        await readAt(page, words);
+        await settle(page);
+        const read = await page.evaluate((words) => window.topOf(words), words);
+        const moved = furthest(await page.evaluate(({ words, next }) => window.watch(words, next), { words, next: [plainAdded] }), read);
+        said(Math.abs(moved) <= 1, `${how}: and is held again after (${moved.toFixed(0)} px off)`);
+        await page.context().close();
+      });
+
+      await step(`${how}, a text with no line break`, async () => {
+        const page = await begin('Sentence 45 of', { blocks: [`${TALL} The hose is put away.`], threads: [] });
+        await played(page, `${how}, a text with no line break, its end changed`, { words: 'Sentence 45 of', next: [`${TALL} The hose is coiled and put away.`] });
+        await played(page, `${how}, a text with no line break, a paragraph put over it`, { words: 'Sentence 45 of', next: [`${NEW}\n${TALL} The hose is coiled and put away.`] });
+        await page.context().close();
+      });
+
+      await step(`${how}, comments`, async () => {
+        const page = await begin(words, { threads: MARKED });
+        await page.evaluate(() => {
+          const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+          window.scrolls = 0;
+          Object.defineProperty(Element.prototype, 'scrollTop', { ...own, set(to) { window.scrolls += 1; own.set.call(this, to); } });
+        });
+        // With the box in sight, and read by where each paragraph stands in the page: the browser may keep a caret in sight.
+        const places = () => page.evaluate(() => [window.scrolls, ...['Paragraph 0', 'The beans', 'Close the', 'put away', 'Paragraph 44'].map((each) => Math.round(window.topOf(each) + window.scroller().scrollTop))].join());
+        const was = await places();
+        const moved = [];
+        const note = async (what) => (await settle(page), (await places()) === was && (await anchoring(page)) === '' || moved.push(what));
+        await page.$eval('.mg-commented-text', (one) => {
+          one.focus({ preventScroll: true });
+          const walker = document.createTreeWalker(one, NodeFilter.SHOW_TEXT);
+          let node = walker.nextNode();
+          while (!node.data.includes('beans along')) node = walker.nextNode();
+          getSelection().setBaseAndExtent(node, node.data.indexOf('beans along'), node, node.data.indexOf('beans along') + 5);
+        });
+        await page.keyboard.press('Control+Alt+m');
+        await note('begun');
+        const box = '.mg-thread[data-thread="new"] textarea';
+        await page.fill(box, 'One\nTwo\nThree');
+        await note('written');
+        await page.press(box, 'Enter');
+        await settle(page);
+        const sent = await page.$$eval('.mg-thread', (all) => all.length);
+        await note('sent');
+        await page.$eval('.mg-thread[data-thread-id="k"]', (card) => card.click());
+        await note('opened');
+        await page.evaluate(() => window.settle('k'));
+        await note('resolved');
+        said(sent === 4 && moved.length === 0 && page.errors.length === 0, `${how}: a comment begun, sent, opened and resolved moves nothing of the text (${moved.join(', ') || 'none'}, ${sent} threads) ${page.errors.join('; ')}`);
+        await page.context().close();
+      });
+
+      await step(`${how}, as the part goes`, async () => {
+        const page = await begin(words);
+        const during = await page.evaluate((next) => {
+          window.again({ text: next });
+          const box = window.scroller();
+          const off = box.style.overflowAnchor;
+          window.gone();
+          return [off, box.style.overflowAnchor].join('>');
+        }, plainAdded);
+        said(during === 'none>' && page.errors.length === 0, `${how}: the anchoring is off as a version is drawn and given back as the part goes (${during})`);
+        await page.context().close();
+      });
+
+      await step(`${how}, 5,000 paragraphs`, async () => {
+        const many = filler(0, 5000);
+        const page = await begin('Paragraph 4000 of', { blocks: [...many, 'The hose is put away.'], threads: [] });
+        const name = `${how}, 5,000 paragraphs, one added further up`;
+        await played(page, name, { words: 'Paragraph 4000 of', next: [added(NEW, [...many, 'The hose is put away.'])] });
+        await page.context().close();
+      });
+    }
+
+    await step(`a plain text, ${width} px, below it`, async () => {
+      const page = await own({ viewport: sizes(width) });
+      const short = (many) => text(filler(0, many));
+      await page.evaluate(({ text }) => window.show({ layout: 'text', text, threads: Array.from({ length: 40 }, (_, n) => window.thread('t' + n, 'Paragraph 9 of')) }), { text: short(10) });
+      await settle(page);
+      const was = await page.$eval('.mg-commented', (one) => ((one.scrollTop = one.scrollHeight), one.scrollTop));
+      await settle(page);
+      const read = await page.evaluate(() => window.topOf('Paragraph 9 of'));
+      await page.evaluate((text) => window.again({ text }), short(11));
+      const off = await anchoring(page);
+      await settle(page);
+      const now = await page.$eval('.mg-commented', (one) => one.scrollTop);
+      said(was > 1000 && read < 0 && off === '' && Math.abs(now - was) <= 1 && page.errors.length === 0, `a plain text, ${width} px: read below its end, a version moves nothing and leaves the anchoring on (${was.toFixed(0)} to ${now.toFixed(0)})`);
+      await page.context().close();
+    });
+
+    // One that fitted its box until now: what a version adds over what is read is scrolled past there.
+    await step(`a plain text, ${width} px, that fitted its box`, async () => {
+      const page = await own({ viewport: sizes(width) });
+      const few = ['Kale.', 'Beans.', 'Leeks.'];
+      await page.evaluate((text) => window.show({ layout: 'text', text, threads: [] }), text(few));
+      await settle(page);
+      const read = await page.evaluate(() => window.topOf('Kale.'));
+      const tops = await page.evaluate((next) => window.watch('Kale.', [next]), text([...filler(0, 20), ...few, ...filler(20, 40)]));
+      const moved = furthest(tops, read);
+      said(tops.length > 8 && Math.abs(moved) <= 1 && (await anchoring(page)) === '', `a plain text, ${width} px: one that fitted its box until now stands still too (${moved.toFixed(0)} px off)`);
+      await page.context().close();
+    });
+  }
+}
+
 try {
   const own = await ownBundle(browser);
+  await plainText(own);
   await table(own);
   await listLines(own);
   await around(own);

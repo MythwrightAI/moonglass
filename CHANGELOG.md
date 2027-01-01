@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.474.0 (2027-01-01)
+
+- With `CommentedText` too, what is read now stays where it is on the screen when a new version of the text adds, takes
+  away or changes words above it; before, it jumped by as much as was added. Comments, half-written answers and the
+  keyboard stay as they are. An app that puts the words back itself is not moved twice, and one that goes to other words
+  as it draws a version stays there. An app has nothing to do.
+
 ## 0.472.0 (2027-01-01)
 
 - In a drawing of marks a shape given as a `path` can go from its old outline to its new one as softly as shapes go from

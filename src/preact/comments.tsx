@@ -16,6 +16,7 @@ import { markOwnWords } from '../core/ownwords.ts';
 import type { Offer } from '../core/compose.ts';
 import { Attachments } from './attachments.tsx';
 import { DraftedComposer, useWriting } from './commentdrafts.tsx';
+import { useStillText } from './commentedstill.ts';
 import { Composer, Sending } from './composer.tsx';
 import { motionNow } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
@@ -106,7 +107,8 @@ function chosenIn(root: HTMLElement): { start: number; end: number } | null {
 }
 
 /**
- * Comments in the margin of a plain text: words are chosen, commented on, answered and resolved.
+ * Comments in the margin of a plain text: words are chosen, commented on, answered and resolved. What is read stays
+ * where it is on the screen as a new version of the text comes in.
  * @panel
  * @also review, annotate, feedback, notes in the margin
  */
@@ -156,6 +158,7 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
     }
     side.style.minHeight = `${standLoose(side, tops, lowest)}px`;
   });
+  useStillText(root, words, text);
 
   // Words chosen in the text offer Comment beside them.
   const lookAtChoice = () => {

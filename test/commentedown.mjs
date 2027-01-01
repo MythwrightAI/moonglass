@@ -1,5 +1,5 @@
-// The page of its own of the checks of comments on a page: the kit's sheets and a `CommentedProse` over whatever text and
-// threads a step asks for, with no server; and where words stand on the screen, read in every frame as a new version of
+// The page of its own of the checks of comments on a page: the kit's sheets and a `CommentedProse`, or a `CommentedText`
+// (`layout: 'text'`), over whatever text and threads a step asks for, with no server; and where words stand on the screen, read in every frame as a new version of
 // the page comes in.
 
 import { build } from 'esbuild';
@@ -8,7 +8,7 @@ const contents = `
 import './src/styles/moonglass.css';
 import { h, render } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CodeView, CommentedProse, Prose } from './src/preact/index.ts';
+import { CodeView, CommentedProse, CommentedText, Prose } from './src/preact/index.ts';
 
 // Where the first of the words stand on the screen, found by the text and never by an element; \`block\` for the top of
 // what holds them, as one block takes the place of another of a different size of letter. "line:" and a quote is that
@@ -18,6 +18,8 @@ window.topOf = (words, block) => {
     const line = [...document.querySelectorAll('.mg-commented-list .mg-commented-line')].find((one) => one.querySelector('q').textContent === words.slice(5));
     return line ? line.getBoundingClientRect().top : NaN;
   }
+  const plain = document.querySelector('#stage .mg-commented-text');
+  if (plain) return window.topIn(plain, words, block);
   const walker = document.createTreeWalker(document.getElementById('stage'), NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const from = node.data.indexOf(words);
@@ -26,6 +28,25 @@ window.topOf = (words, block) => {
     range.setStart(node, from);
     range.setEnd(node, from + words.length);
     return (block ? node.parentElement.closest('p, li, h1, h2, table') : range).getBoundingClientRect().top;
+  }
+  return NaN;
+};
+// The same in a plain text, whose words may be cut by marks: \`block\` for the first letter of their line, "again:" before
+// them for where they are said last.
+window.topIn = (plain, words, block) => {
+  const all = plain.textContent;
+  const at = words.startsWith('again:') ? all.lastIndexOf(words.slice(6)) : all.indexOf(words);
+  if (at < 0) return NaN;
+  let from = block ? all.lastIndexOf('\\n', at) + 1 : at;
+  const walker = document.createTreeWalker(plain, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (from < node.length) {
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, from + 1);
+      return range.getBoundingClientRect().top;
+    }
+    from -= node.length;
   }
   return NaN;
 };
@@ -69,6 +90,25 @@ function PutsBack({ source, words }) {
   return h(Prose, { source });
 }
 
+/**
+ * A plain text with comments (\`layout: 'text'\`), and what an app may do as it draws a new version: put the words read
+ * back itself, by where they stand (\`putsBack\`: the words) or by how much taller its page is (\`putsBack: 'height'\`),
+ * go to other words (\`goesTo\`), or say something over the text in the same drawing (\`says\`).
+ */
+function Plain({ putsBack, goesTo, says, ...props }) {
+  const drawn = useRef(null);
+  const before = drawn.current !== null && putsBack ? [window.topOf(putsBack), window.scroller().scrollHeight] : [];
+  useLayoutEffect(() => {
+    if (drawn.current !== null && drawn.current !== props.text) {
+      if (putsBack === 'height') window.scroller().scrollTop += window.scroller().scrollHeight - before[1];
+      else if (putsBack) window.scroller().scrollTop += window.topOf(putsBack) - before[0];
+      if (goesTo) window.scroller().scrollTop += window.topOf(goesTo) - 100;
+    }
+    drawn.current = props.text;
+  });
+  return [says && h('p', { key: 'says', style: 'height:60px;margin:0' }, says), h(CommentedText, { key: 'text', ...props })];
+}
+
 // Code the app draws itself in its page, as lines with numbers of their own.
 const fences = { beds: ({ text }) => h(CodeView, { text, label: 'Code', find: false }) };
 
@@ -94,9 +134,14 @@ const stage = () => document.getElementById('stage');
 window.show = (ask) => {
   now = ask;
   threads = ask.threads ?? threads;
+  const common = { source, label: 'Beds', people: ['Ada', 'Lin'], offers: () => [{ label: 'Ada', insert: '@Ada ' }, { label: 'Lin', insert: '@Lin ' }], me: 'Sol', onOpens: (open) => (window.openThread = open) };
+  if (ask.layout === 'text') {
+    render(h(Plain, { text: ask.text, putsBack: ask.putsBack, goesTo: ask.goesTo, says: ask.says, ...common }), stage());
+    return tell();
+  }
   const page = ask.plain ? h('div', null, ask.plain.map((words) => h('p', null, words))) : ask.putsBack ? h(PutsBack, { source: ask.text, words: ask.putsBack }) : h(Prose, { source: ask.text, look: ask.look, fences });
   const children = ask.picture ? [h('img', { id: 'picture', alt: '', style: 'display:block' }), page] : page;
-  render(h(CommentedProse, { layout: ask.layout ?? 'under', source, label: 'Beds', people: ['Ada', 'Lin'], offers: () => [{ label: 'Ada', insert: '@Ada ' }, { label: 'Lin', insert: '@Lin ' }], me: 'Sol', onOpens: (open) => (window.openThread = open) }, children), stage());
+  render(h(CommentedProse, { layout: ask.layout ?? 'under', ...common }, children), stage());
   tell();
 };
 window.again = (more) => window.show({ ...now, threads: undefined, ...more });
