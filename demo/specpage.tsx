@@ -50,14 +50,29 @@ function firstThreads(): Thread[] {
   ];
 }
 
+/** A source's answers let go by hand, for a check: `hold()` keeps them until `answer()` has let each go, the oldest first. */
+interface ByHand {
+  hold(): void;
+  /** How many answers wait to be let go. */
+  held(): number;
+  answer(): void;
+}
+
 /** The page's comments, kept in memory, answering after 300 ms and refusing a mention of someone not on the project. */
-export function pageComments(first: () => Thread[] = firstThreads): CommentSource & { reset(): void } {
+export function pageComments(first: () => Thread[] = firstThreads): CommentSource & ByHand & { reset(): void } {
   let threads = first();
+  let holding = false;
+  const waiting: (() => void)[] = [];
   let made = 0;
   const heard = new Set<() => void>();
   const tell = () => heard.forEach((one) => one());
   const kept = (files: readonly File[]) => files.map((file) => ({ name: file.name, type: file.type, size: file.size, file }));
-  const later = <T,>(work: () => T) => new Promise<T>((done) => setTimeout(() => done(work()), 300));
+  const later = <T,>(work: () => T) =>
+    new Promise<T>((done) => {
+      const answer = () => done(work());
+      if (holding) waiting.push(answer);
+      else setTimeout(answer, 300);
+    });
   const refusal = (text: string) => {
     const strangers = strangersIn(text, PEOPLE);
     return strangers.length ? `@${strangers[0]} is not on this project: mention someone who is.` : null;
@@ -95,11 +110,21 @@ export function pageComments(first: () => Thread[] = firstThreads): CommentSourc
       threads = first();
       tell();
     },
+    hold: () => void (holding = true),
+    held: () => waiting.length,
+    answer() {
+      waiting.shift()?.();
+      holding = waiting.length > 0;
+    },
   };
 }
 
 function SpecPage() {
-  const source = useMemo(pageComments, []);
+  const source = useMemo(() => {
+    const comments = pageComments();
+    (window as unknown as { moonglassSpecPage: ByHand }).moonglassSpecPage = comments;
+    return comments;
+  }, []);
   const [edited, setEdited] = useState(false);
   return (
     <div class="demo-specpage">
