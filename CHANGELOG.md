@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.469.0 (2027-01-01)
+
+- Where many lines of an `Outline` are opened at once (Expand all) and each fetches what is in it, answers that come close
+  together are drawn together, and no longer the whole outline once for each: with 135 lines it was drawn 137 times and is
+  now drawn a few times. An answer waits for the others at most a twentieth of a second, a slow one holds up none of them,
+  and one line opened alone shows what is in it as soon as it comes, as before. An app has nothing to do.
+
 ## 0.467.0 (2027-01-01)
 
 - With `CommentedProse layout="under"`, what is read now stays where it is when a new version of the page adds, takes away

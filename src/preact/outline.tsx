@@ -35,8 +35,8 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import { sightOf } from './sight.ts';
-import type { FoldMark, Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, keptInSight, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
+import type { FoldMark, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
+import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, keptInSight, litOf, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, underShown } from '../core/outline.ts';
 import type { Choice, ChoiceCalled, OutlineChoiceKeys } from '../core/outlinechoice.ts';
 import { altMoveSeveral, carriedFrom, carriedSaid, chooseAll, chooseClick, chooseStretch, chooseToggle, contextOfChoice, drawnAsSeveral, dropPlaceSeveral, followed, keptChoice, letsGo, lineBeside, NO_CHOICE, OUTLINE_CHOICE_BINDINGS, outlineChoiceAction, outlineChoiceKeys, pinnedChoice, shownChoice } from '../core/outlinechoice.ts';
 import { pictureOf, tileDrop, tileStep } from '../core/outlinetiles.ts';
@@ -48,6 +48,7 @@ import { Glyph } from './glyphs.tsx';
 import { IconButton } from './head.tsx';
 import { ListStanding } from './liststanding.tsx';
 import { mac } from './palette.tsx';
+import { useOutlineLoads } from './outlineloads.ts';
 import { OutlineTile } from './outlinetile.tsx';
 import { OutlineSaid } from './outlinesaid.tsx';
 import { useHeard } from './workbench.tsx';
@@ -250,18 +251,17 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   const shows = listShows(had.length, source.stands?.());
+  const [own, setOwn] = useState<Set<string>>(() => new Set(expanded ?? []));
+  // Kept by the app where it gives them, else by the outline; either way the app is told each change.
+  const open = useMemo(() => (expanded ? new Set(expanded) : own), [expanded, own]);
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
-  const [loads, setLoads] = useState<ReadonlyMap<string, Loaded>>(() => new Map());
-  const nodes = useMemo(() => withLoaded(had, loads), [had, loads]);
+  const { nodes, askAgain: askFor } = useOutlineLoads(source, had, open);
   const columns = source.columns ?? [];
   const fold = foldMarkOf(foldSaid, sections, nodes);
   // Groups with nothing in them yet that were folded: open until they are, since no app counts them among its open branches.
   const [shutBare, setShutBare] = useState<ReadonlySet<string>>(() => new Set());
   const bare = (node: OutlineNode) => foldsBare(node, sections, Boolean(underOf?.(node)));
   const turnBare = (id: string, to: boolean) => setShutBare((was) => new Set(to ? [...was].filter((one) => one !== id) : [...was, id]));
-  const [own, setOwn] = useState<Set<string>>(() => new Set(expanded ?? []));
-  // Kept by the app where it gives them, else by the outline; either way the app is told each change.
-  const open = useMemo(() => (expanded ? new Set(expanded) : own), [expanded, own]);
   // With fold motion (decision 0207) the lines of a branch shut here shrink away first; those of any branch opened, here or
   // by the app, grow in as they are first drawn.
   const setOpen = (change: (was: ReadonlySet<string>) => Set<string>) => {
@@ -372,25 +372,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     moving.current = true;
     setCursor(id);
   };
-  // A lazy thing opened whose children were never asked for: asked now, once.
-  useEffect(() => {
-    if (!source.load) return;
-    for (const id of toLoad(had, open, loads)) {
-      setLoads((was) => new Map(was).set(id, { state: 'loading' }));
-      const settle = (loaded: Loaded) => setLoads((was) => (was.get(id)?.state === 'loading' ? new Map(was).set(id, loaded) : was));
-      Promise.resolve()
-        .then(() => source.load!(id))
-        .then((children) => settle({ state: 'done', children }), (failed: unknown) => settle({ state: 'refused', why: loadRefusal(failed) }));
-    }
-  }, [had, open, loads]);
-  /** A refused line asked again: its refusal let go, so the thing open asks for its children once more. */
+  /** A refused line asked again, for the thing it stands under. */
   const askAgain = (node: OutlineNode) => {
     const parent = lines.find((line) => line.node.id === node.id)?.parent;
-    if (parent) setLoads((was) => {
-      const next = new Map(was);
-      next.delete(parent);
-      return next;
-    });
+    if (parent) askFor(parent);
   };
   const toggle = (id: string, to: boolean) => setOpen((was) => toggled(was, id, to));
   const openThing = (node: OutlineNode) => {
