@@ -84,11 +84,7 @@ export function shedOf(tell: () => void, listen: (heard: () => void) => () => vo
         fit="face"
         reveal={mark}
         onOpen={(card) => hands.open({ kind: 'thing', id: card.id })}
-        face={(card) => (
-          <span data-thing={card.id} data-card-title="">
-            {card.title}
-          </span>
-        )}
+        face={(card) => <span data-card-title="">{card.title}</span>}
       />
     );
   }

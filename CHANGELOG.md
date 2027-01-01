@@ -7,7 +7,8 @@ checked with, and its own check says when the moon glass beside it is another.
 ## 0.470.0 (2027-01-01)
 
 - In the messaging template the keyboard is no longer lost on the way to a board: by a card or a link in a conversation,
-  by the keys to the next conversation, by the search or by an address, it is on the board, or on the card where the
+  by the keys to the next conversation, by the search, by an address, or from the list where a narrow window shows one
+  screen at a time, it is on the board, or on the card where the
   board gives it to one. Nothing changes by a finger.
 - A card of the kit's `Board` that moved to another column while it was open has the keyboard again once it is closed,
   in its new column and brought into sight; so is a card of the app's own drawing that carries `data-thing` and stands

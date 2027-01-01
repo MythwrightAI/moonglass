@@ -1,5 +1,5 @@
 // A board of the app's own kind in the messaging template's list (moonglass-445), on the allotments' example page with `?own`,
-// in a headless Chromium at 1280, at 900 and at 400 under a finger: chosen in the list, it stands in the middle with its foot;
+// in a headless Chromium at 1280, at 900 and at 400 under a finger, and from its list at 400 by the keys: chosen in the list, it stands in the middle with its foot;
 // a card on it opened beside it and closed by each way out, with the keyboard back on that card, drawn anew meanwhile or not;
 // scrolled and written in as it was after another conversation; reached by an address, the search and F6; drawn by what its
 // kind has opened, by its words where nobody draws it, gone, and signed out. Its shots `messaging-board-own`.
@@ -23,7 +23,7 @@ const card = (n) => (n === 1 ? `${BOARD} [data-thing="tool-1"]` : `${BOARD} [dat
 const wrong = [];
 
 try {
-  for (const { width, finger } of [{ width: 1280 }, { width: 900 }, { width: 400, finger: true }]) {
+  for (const { width, finger } of [{ width: 1280 }, { width: 900 }, { width: 400 }, { width: 400, finger: true }]) {
     const own = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce', hasTouch: Boolean(finger), isMobile: Boolean(finger) });
     const page = await own.newPage();
     page.on('pageerror', (error) => wrong.push(error.message));
@@ -63,6 +63,28 @@ try {
       await page.goto(`${address}/examples/messaging/?now=2026-12-30%2010:00&own${hash}`);
       await page.waitForSelector(hash.includes('/thing/') ? OPENED : '[data-messaging="app"]');
     };
+
+    // One screen at a time, by the keys: the list goes out of sight with the line that had the keyboard (moonglass-456).
+    if (width === 400 && !finger) {
+      const lost = [];
+      for (const [from, title, right] of [
+        ['Enter on the line of a board', 'The shed', (at) => at === 'the board'],
+        ['Enter on the line of a channel', '#plots', (at) => at.includes('mg-composer-field')],
+      ]) {
+        await begin('#/in/plots');
+        await page.evaluate(() => (location.hash = '#/list'));
+        await there('.msg-list:not([hidden])');
+        await page.focus(line(from.includes('board') ? 'The shed' : 'plots'));
+        await keyboard();
+        await page.keyboard.press('Enter');
+        const arrived = await titled(title);
+        const now = await keyboard();
+        if (!arrived || !right(now)) lost.push(`${from}: arrived ${arrived}, ${now}`);
+      }
+      said(lost.length === 0, `${name}: from the list, which goes out of sight, the keyboard is on the board or in the channel’s box${lost.length ? `; but ${lost.join('; ')}` : ''}`);
+      await own.close();
+      continue;
+    }
 
     // From the list.
     await begin('#/list');

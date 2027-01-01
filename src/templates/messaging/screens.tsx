@@ -165,9 +165,10 @@ function Screens({ desk, options, kinds, onPicker, now }: ScreensProps) {
   // The first screen has nothing but its box; and the keyboard is in a conversation's as it is opened, or on a board's body,
   // but not a phone's own. One in sight again since what lay over it is closed was not come to: there the keyboard goes back,
   // as above. A message gone to takes the keyboard itself; a card on a board only where the board gives it, so a board is
-  // given it still, unless something in it has it already.
+  // given it still, unless something in it has it already. Chosen in the list it stays on the list's line, but where the
+  // list goes out of sight with it, one screen at a time.
   useLayoutEffect(() => {
-    const came = reading && !closed && (!desk.mark || where.at === 'board') && !opened && !byFinger() && !root.current?.querySelector('.msg-list')?.contains(document.activeElement);
+    const came = reading && !closed && (!desk.mark || where.at === 'board') && !opened && !byFinger() && !(sight.list && root.current?.querySelector('.msg-list')?.contains(document.activeElement));
     if (!first && !came) return;
     const board = () => {
       const body = inSight('.msg-board');
