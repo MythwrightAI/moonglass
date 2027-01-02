@@ -238,6 +238,7 @@
     "src/preact/comments#CommentMarginProps.drafts": "as before",
     "src/preact/comments#DiscussionProps.drafts": "as before",
     "src/preact/comments#CommentMarginProps.onStarted": "as before",
+    "src/preact/composerbar#BarMenu.tabCloses": "as before",
     "src/preact/composerbar#ClipMark gone": "clip-mark-moved",
     "src/preact/composerbar#ComposerBarProps.wideLabel": "as before",
     "src/preact/composertools#ComposerToolsProps.look": "as before",

@@ -10,6 +10,7 @@
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { tabRound } from './tabround.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -117,6 +118,9 @@ try {
   await page.focus(`${part} .mg-attachment-open[aria-label="View paint-booth.png"]`);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('.mg-viewer.is-plain')?.contains(document.activeElement));
+  const round = await tabRound(page, '.mg-viewer.is-plain', 8);
+  said(round.out.length === 0, `Tab and Shift+Tab go round inside the plain look (${round.left})`);
+  await page.focus('.mg-viewer.is-plain');
   await page.keyboard.press('Escape');
   await page.waitForSelector('.mg-viewer', { state: 'detached' });
   // The keyboard is given back as the viewer's effect is let go, a frame after it leaves the page.

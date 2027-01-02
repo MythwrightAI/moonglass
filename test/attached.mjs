@@ -9,6 +9,7 @@
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { tabRound } from './tabround.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -111,6 +112,28 @@ try {
   await page.waitForTimeout(400);
   const back = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
   said(fromStrip === 'parts.csv' && (await viewer()) === 0 && back === 'View coupe-side.svg', `the strip goes to any (${fromStrip}); Esc closes, the keyboard back on the chip (${back})`);
+
+  // Tab and Shift+Tab go round inside the window, whatever file it shows; the first is begun from the window itself.
+  await page.locator('.mg-attachment-open').first().click();
+  await page.waitForSelector('.mg-viewer-picture img');
+  for (let i = 0; i < chips; i++) {
+    await page.locator('.mg-viewer').focus();
+    const shown = await name();
+    const round = await tabRound(page, '.mg-viewer');
+    said(round.out.length === 0, `Tab and Shift+Tab go round inside the window with ${shown} (${round.left})`);
+    await page.locator('.mg-viewer').focus();
+    await page.keyboard.press('ArrowRight');
+  }
+  // An arrow pressed on the picture itself takes that element away: the keyboard stays in the window.
+  await page.locator('.mg-viewer-picture').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForSelector('.mg-viewer-table .mg-row');
+  const kept = await page.evaluate(() => Boolean(document.activeElement?.closest('.mg-viewer')));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  const after = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  said(kept && (await viewer()) === 0 && after === 'View coupe-side.svg', `→ on the picture goes to the next with the keyboard still in the window (${kept}), and Esc closes it, the keyboard back on the chip (${after})`);
+  if (await viewer()) await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Sending: each file's progress, then sent.
   await page.click('.demo-attached-send');

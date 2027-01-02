@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.476.0 (2027-01-01)
+
+- While the `Viewer` is open, in both looks, Tab and Shift+Tab now go round inside it, also past a video or a page shown
+  in it; before, they walked out to the page behind. Going to another file with an arrow keeps the keyboard in the
+  window, so that Esc and the arrows still work. In a narrow window Tab in More actions closes the menu and gives the
+  keyboard back to "…".
+- In the list of commands Tab stays in its box, and in the sheet of keys it goes round inside the sheet.
+- Nothing looks different. An app that holds the keyboard in these windows itself may leave that out, and need not.
+- The copyright line of `LICENSE-MIT` names "The moon glass authors". An app that shows the kit's licence shows this line
+  from now on.
+
 ## 0.475.0 (2027-01-01)
 
 - The messaging app can say that it does not know how many things wait on the reader: `MessagingSource.waiting()` may
