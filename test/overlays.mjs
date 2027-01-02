@@ -9,6 +9,7 @@
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { tabRound } from './tabround.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -187,6 +188,36 @@ try {
   const sizes = await touch.locator('.mg-palette-id, .mg-keycap, .mg-keycaps-plus, .mg-overlay-foot kbd').evaluateAll((all) => all.map((one) => parseFloat(getComputedStyle(one).fontSize)));
   said(Math.min(...sizes) === 12, 'IDs, caps, separators and footer keys respect the default 12 px minimum');
   await touch.close();
+  // Tab and Shift+Tab stay in the commands and go round the sheet of keys, and Esc then gives the keyboard back.
+  await page.setViewportSize({ width: W, height: H });
+  const was = () => page.evaluate(() => document.activeElement?.hasAttribute('data-was'));
+  await page.evaluate(() => {
+    const one = [...document.querySelectorAll('button')].find((el) => el.tabIndex === 0 && el.checkVisibility({ visibilityProperty: true }));
+    one.dataset.was = '';
+    one.focus();
+  });
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field:focus');
+  await steady('.mg-palette');
+  await page.keyboard.type('Zoom');
+  await page.keyboard.press('ArrowDown');
+  const lit = () => page.evaluate(() => `${document.querySelector('.mg-palette-field').value}: ${document.querySelector('.mg-palette-list [aria-selected="true"]')?.id}`);
+  const before = await lit();
+  const inPalette = await tabRound(page, '.mg-palette', 8);
+  said(inPalette.out.length === 0 && inPalette.seen.join() === 'input.mg-palette-field' && (await lit()) === before, `Tab and Shift+Tab stay in the commands' box, words and line lit unchanged (${inPalette.left}; ${await lit()})`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-palette', { state: 'detached', timeout: 3000 }).catch(() => {});
+  said((await page.locator('.mg-palette').count()) === 0 && await was(), 'Esc closes the commands and gives the keyboard back');
+  await page.evaluate(() => document.querySelector('[data-was]').focus());
+  await page.keyboard.press('?');
+  await page.waitForSelector('.mg-sheet-field:focus');
+  await steady('.mg-sheet');
+  const inSheet = await tabRound(page, '.mg-sheet', 8);
+  said(inSheet.out.length === 0 && inSheet.seen.includes('input.mg-sheet-field') && inSheet.seen.includes('div.mg-sheet-body'), `Tab and Shift+Tab go round the sheet of keys, its box and its list (${inSheet.left}; reached ${inSheet.seen.join(', ')})`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-sheet', { state: 'detached', timeout: 3000 }).catch(() => {});
+  said((await page.locator('.mg-sheet').count()) === 0 && await was(), 'Esc closes the sheet and gives the keyboard back');
+
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

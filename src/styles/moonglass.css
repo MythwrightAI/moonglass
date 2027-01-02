@@ -841,6 +841,19 @@ input[type='search']::-webkit-search-cancel-button {
   background: rgba(2, 4, 10, 0.55);
 }
 
+/* The stops at the ends of a window that keeps the keyboard (moonglass-461): out of the flow, taking no room, unseen. */
+.mg-round-stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  outline: none;
+}
+
 .mg-palette {
   width: var(--mg-palette-width, min(560px, 92vw));
   border-radius: var(--mg-radius);

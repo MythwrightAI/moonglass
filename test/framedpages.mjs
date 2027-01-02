@@ -12,6 +12,7 @@ import { TIP_WAIT_MS } from '../src/core/tooltip.ts';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { ownPage } from './ownpage.mjs';
+import { tabRound } from './tabround.mjs';
 
 const address = await ownPage();
 const { said, end } = reporter();
@@ -77,6 +78,9 @@ try {
   const larger = await page.evaluate(() => ({ width: document.querySelector('.mg-viewer.is-plain').getBoundingClientRect().width, line: document.querySelector('.mg-viewer.is-plain .mg-viewer-line')?.textContent }));
   await page.waitForFunction(() => document.activeElement?.closest('.mg-viewer') !== null, null, { timeout: 3000 }).catch(() => {});
   said(near(larger.width, 620) && /booth-readings\.html/.test(larger.line) && /Add to project…/.test(larger.line), `Open larger: the viewer's plain look ${larger.width} px wide with the page in it (${larger.line})`);
+  const through = await tabRound(page, '.mg-viewer.is-plain');
+  said(through.out.length === 0 && through.seen.includes('iframe.mg-view-frame') && through.seen.some((one) => one.startsWith('button.')), `Tab goes through the page and out of it into the window again, both ways (${through.left}; reached ${through.seen.join(', ')})`);
+  await page.focus('.mg-viewer.is-plain');
   await page.keyboard.press('Escape');
   await page.waitForSelector('.mg-viewer.is-plain', { state: 'detached', timeout: 3000 }).catch(() => {});
   said((await page.locator('.mg-viewer.is-plain').count()) === 0, 'Esc puts it away');
@@ -117,6 +121,18 @@ try {
   const more = head.getByRole('button', { name: 'More actions' });
   await more.waitFor({ timeout: 2000 });
   said(await head.evaluate(el => el.scrollWidth <= el.clientWidth) && !(await source.isVisible()), 'the buttons fold and the head fits');
+  await page.focus('.mg-viewer');
+  const folded = await tabRound(page, '.mg-viewer', 12);
+  said(folded.out.length === 0, `with its buttons folded Tab and Shift+Tab go round inside the window (${folded.left})`);
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await more.click();
+    await page.waitForSelector('[role="menu"]:focus-within');
+    await page.keyboard.press(key);
+    await page.waitForSelector('[role="menu"]', { state: 'detached', timeout: 2000 }).catch(() => {});
+    const shut = (await page.locator('[role="menu"]').count()) === 0;
+    said(shut && await more.evaluate(el => el === document.activeElement), `${key} in More actions closes it (${shut}) and gives the keyboard back to …`);
+    if (!shut) await page.keyboard.press('Escape');
+  }
   await more.click();
   const line = page.getByRole('menuitem', { name: 'Source' });
   await line.waitFor();

@@ -17,6 +17,7 @@ import type { Row, TableSource } from '../core/windowed.ts';
 import { BarMenu } from './composerbar.tsx';
 import { OnBody } from './onbody.tsx';
 import { Presence, keepFocus } from './presence.tsx';
+import { RoundStop } from './roundstops.tsx';
 import { TableView } from './table.tsx';
 
 /** A thing to view: a file, or what an app has of one (a name, a type, an address or its bytes). */
@@ -87,7 +88,7 @@ function ViewerActions({ actions }: { actions: ViewerActionsList }) {
       {folded && (
         <>
           <button ref={more} type="button" class="mg-viewer-button" aria-label="More actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>…</button>
-          <BarMenu open={open} opener={more} label="More actions" lines={actions.map(({ label }, i) => ({ id: String(i), name: label }))}
+          <BarMenu open={open} opener={more} tabCloses label="More actions" lines={actions.map(({ label }, i) => ({ id: String(i), name: label }))}
             close={() => setOpen(false)} choose={(id) => {
               setOpen(false);
               more.current?.focus();
@@ -123,6 +124,10 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
     panel.current?.focus({ preventScroll: true });
     return () => back.current?.focus?.();
   }, [open]);
+  // Going to another file takes away what was shown, the keyboard with it where it was there: the window takes it then.
+  useLayoutEffect(() => {
+    if (open && (!document.activeElement || document.activeElement === document.body)) panel.current?.focus({ preventScroll: true });
+  }, [at, item?.name]);
   const actions = item && open && look !== 'plain' ? acts?.(at) : null;
   const onKeyDown = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement).closest('input, textarea, video, audio, [role="grid"]') && event.key !== 'Escape') return;
@@ -139,6 +144,7 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
     <OnBody>
     <Presence show={open} kind="fade">
       <div class={`mg-scrim mg-viewer-scrim${look === 'plain' ? ' is-plain' : ''}`} onPointerDown={(event) => event.target === event.currentTarget && onClose()} onMouseDown={keepFocus}>
+        <RoundStop of={panel} to="last" />
         <div ref={panel} class={`mg-viewer${look === 'plain' ? ' is-plain' : ''}`} role="dialog" aria-modal="true" aria-label={item ? `${item.name}, ${at + 1} of ${items.length}` : 'Nothing to view'} tabIndex={-1} onKeyDown={onKeyDown}>
           {item && look === 'plain' && (
             <>
@@ -205,6 +211,7 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
             </>
           )}
         </div>
+        <RoundStop of={panel} to="first" />
       </div>
     </Presence>
     </OnBody>

@@ -87,7 +87,9 @@ export function Palette({ app, recent: given, onRecent, ids, keysAs, foot }: Pal
     // While a word is being composed (Japanese, Chinese), the keys are the word's.
     if (event.isComposing) return;
     const place = results.position(chosen);
-    if (event.key === 'Escape') {
+    // The box is the palette's one stop: Tab stays in it.
+    if (event.key === 'Tab') event.preventDefault();
+    else if (event.key === 'Escape') {
       event.preventDefault();
       shut();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

@@ -8,6 +8,7 @@ import { shortcutGroups, type ShortcutGroup } from '../core/shortcuts.ts';
 import { KeyChoices } from './keycaps.tsx';
 import { mac } from './palette.tsx';
 import { keepFocus, Presence } from './presence.tsx';
+import { RoundStop } from './roundstops.tsx';
 
 /**
  * The sheet of every keyboard shortcut, searched by name or keys, that `?` opens.
@@ -27,6 +28,7 @@ export function ShortcutsSheet({ app, keysAs, foot, ...options }: {
   const [query, setQuery] = useState('');
   const field = useRef<HTMLInputElement>(null);
   const before = useRef<Element | null>(null);
+  const sheet = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const removeCommand = app.commands.add({
@@ -57,8 +59,9 @@ export function ShortcutsSheet({ app, keysAs, foot, ...options }: {
   return (
     <Presence show={open} kind="fade">
       <div class="mg-scrim" onPointerDown={(event) => event.target === event.currentTarget && shut()} onMouseDown={keepFocus}>
+        <RoundStop of={sheet} to="last" />
         <Presence show={open} kind="pop">
-          <div class="mg-sheet" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onKeyDown={(event) => event.key === 'Escape' && !event.isComposing && (event.preventDefault(), event.stopPropagation(), shut())}>
+          <div ref={sheet} class="mg-sheet" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onKeyDown={(event) => event.key === 'Escape' && !event.isComposing && (event.preventDefault(), event.stopPropagation(), shut())}>
             <header class="mg-sheet-head">
               <h2>Keyboard shortcuts</h2>
               <input spellcheck={false} ref={field} class="mg-sheet-field" placeholder="Search by name or keys" aria-label="Search shortcuts" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
@@ -86,6 +89,7 @@ export function ShortcutsSheet({ app, keysAs, foot, ...options }: {
             {foot && <div class="mg-overlay-foot"><span>{foot}</span><kbd>Esc</kbd>close</div>}
           </div>
         </Presence>
+        <RoundStop of={sheet} to="first" />
       </div>
     </Presence>
   );

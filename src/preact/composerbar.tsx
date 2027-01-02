@@ -94,7 +94,7 @@ function useFolded(bar: RefObject<HTMLElement | null>, room: RefObject<HTMLEleme
  * A menu of lines under (or over) the button that opened it, on the page's body: ↑ ↓ Home End, Enter, Esc back to the
  * button. With `checked` its lines are a choice of one, the one checked marked ✓ at its end and the keyboard on it.
  */
-export function BarMenu({ open, opener, label, lines, choose, close, checked }: { open: boolean; opener: RefObject<HTMLButtonElement | null>; label: string; lines: { id: string; name: string; keys?: string | null; kind?: string }[]; choose: (id: string) => void; close: () => void; checked?: string | null }) {
+export function BarMenu({ open, opener, label, lines, choose, close, checked, tabCloses }: { open: boolean; opener: RefObject<HTMLButtonElement | null>; label: string; lines: { id: string; name: string; keys?: string | null; kind?: string }[]; choose: (id: string) => void; close: () => void; checked?: string | null; /** Tab closes it as Esc does, for a menu opened from a window that keeps the keyboard. */ tabCloses?: boolean }) {
   const list = useRef<HTMLDivElement>(null);
   const choice = checked !== undefined;
   useLayoutEffect(() => {
@@ -104,7 +104,7 @@ export function BarMenu({ open, opener, label, lines, choose, close, checked }: 
     const all = [...(list.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
     const at = all.indexOf(document.activeElement as HTMLElement);
     const to = { ArrowDown: at + 1, ArrowUp: Math.max(at, 0) - 1, Home: 0, End: all.length - 1 }[event.key];
-    if (event.key === 'Escape' || pressedAgain(event, list.current)) {
+    if (event.key === 'Escape' || (tabCloses && event.key === 'Tab') || pressedAgain(event, list.current)) {
       event.preventDefault();
       event.stopPropagation();
       close();
